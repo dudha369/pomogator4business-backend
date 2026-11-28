@@ -14,7 +14,6 @@ from aiogram.types import (
 from app.features.archive.queries import get_recent_archive
 from app.platform.i18n import LANGUAGE_NAMES, t
 from app.platform.telegram.registry import registry
-from app.platform.telegram.webapp import webapp_keyboard
 from app.platform.utils import is_valid_prefix
 from db.models.connection import get_connection_by_owner, set_prefix
 from db.models.module_settings import (
@@ -22,11 +21,9 @@ from db.models.module_settings import (
     enable_module,
     list_disabled_modules,
 )
-from db.models.user_locale import get_locale, has_chosen_locale, set_locale
+from db.models.user_locale import get_locale, set_locale
 
 router = Router(name="settings")
-
-_ONBOARDING_PROMPT = "Выберите язык / Choose language / Оберіть мову"
 
 
 class PrefixState(StatesGroup):
@@ -58,42 +55,12 @@ def _modules_keyboard(disabled):
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def _language_keyboard(onboarding=False):
-    suffix = ":onboarding" if onboarding else ""
+def _language_keyboard():
     buttons = [
-        [InlineKeyboardButton(text=name, callback_data=f"language:{code}{suffix}")]
+        [InlineKeyboardButton(text=name, callback_data=f"language:{code}")]
         for code, name in LANGUAGE_NAMES.items()
     ]
     return InlineKeyboardMarkup(inline_keyboard=buttons)
-
-
-async def _send_greeting(target, owner_id, locale, edit=False):
-    connection = await get_connection_by_owner(owner_id)
-    if connection and connection["is_enabled"]:
-        text = t("start.greeting_connected", locale)
-        markup = webapp_keyboard(t("connection.open_app_button", locale))
-    else:
-        text = t("start.greeting", locale)
-        markup = None
-
-    if edit:
-        await target.edit_text(text, reply_markup=markup)
-    else:
-        await target.answer(text, reply_markup=markup)
-
-
-@router.message(Command("start"))
-async def cmd_start(message: Message):
-    owner_id = message.from_user.id
-
-    if not await has_chosen_locale(owner_id):
-        await message.answer(
-            _ONBOARDING_PROMPT, reply_markup=_language_keyboard(onboarding=True)
-        )
-        return
-
-    locale = await get_locale(owner_id)
-    await _send_greeting(message, owner_id, locale)
 
 
 @router.message(Command("language"))
@@ -104,17 +71,9 @@ async def cmd_language(message: Message):
 
 @router.callback_query(F.data.startswith("language:"))
 async def cb_language(call: CallbackQuery):
-    parts = call.data.split(":")
-    new_locale = parts[1]
-    onboarding = len(parts) > 2 and parts[2] == "onboarding"
-
+    new_locale = call.data.split(":")[1]
     await set_locale(call.from_user.id, new_locale)
-
-    if onboarding:
-        await _send_greeting(call.message, call.from_user.id, new_locale, edit=True)
-    else:
-        await call.message.edit_text(t("language.updated", new_locale))
-
+    await call.message.edit_text(t("language.updated", new_locale))
     await call.answer()
 
 

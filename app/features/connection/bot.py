@@ -53,6 +53,12 @@ async def on_business_connection(connection: BusinessConnection, bot: Bot):
             )
         except Exception:
             log_suppressed("app/features/connection/bot.py:41")
+        try:  # подключили мимо /start: просим согласие (запись архива не блокируется)
+            from app.features.menu.bot import prompt_consent
+
+            await prompt_consent(bot, connection.user.id, connection.user_chat_id)
+        except Exception:
+            logger.exception("Не удалось запросить согласие после подключения")
     else:
         try:
             await bot.send_message(

@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     DB_URL: str
 
     WEBAPP_URL: str = ""
+    # статьи с условиями и политикой (например, на telegra.ph); пусто — ссылок в меню нет
+    TERMS_URL: str = ""
+    PRIVACY_URL: str = ""
+    # как часто обновляется last_seen в bot_users (минут на пользователя)
+    BOT_USERS_TOUCH_MINUTES: int = 10
     VT_API_KEY: str = ""
     DEFAULT_PREFIX: str = "."
 
@@ -196,6 +201,7 @@ TORTOISE_ORM = {
                 "app.features.vault.models",
                 "app.features.userbot.models",
                 "app.features.limits.models",
+                "app.features.menu.models",
                 "aerich.models",
             ],
             "default_connection": "default",

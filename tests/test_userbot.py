@@ -730,19 +730,20 @@ async def test_api_delete_active_waits_for_lock_holder(client, ub, monkeypatch):
 
 
 async def test_chat_status_view_by_state(ub):
-    from app.features.userbot.bot import _status_view
+    from app.features.userbot.bot import status_view
 
-    text, kb = await _status_view(OWNER_ID, "ru")
+    text, kb = await status_view(OWNER_ID, "ru")
     assert "Не подключён" in text
     assert kb.inline_keyboard[0][0].callback_data == "ub:connect"
     await put_session()
     await queries.set_connected(OWNER_ID, True)
-    text, kb = await _status_view(OWNER_ID, "ru")
+    text, kb = await status_view(OWNER_ID, "ru")
     assert "Подключён" in text and "@me" in text
     assert kb.inline_keyboard[0][0].callback_data == "ub:off"
     vault.configure("")
-    text, kb = await _status_view(OWNER_ID, "ru")
-    assert "DATA_MASTER_KEYS" in text and kb.inline_keyboard == []
+    text, kb = await status_view(OWNER_ID, "ru")
+    assert "DATA_MASTER_KEYS" in text
+    assert [b.callback_data for r in kb.inline_keyboard for b in r] == ["m:main"]
 
 
 @pytest.mark.parametrize("lang", ["ru", "en", "uk"])
