@@ -1,10 +1,15 @@
 """Проверка лимита с предупреждением владельцу (`limit_reached:<metric>`)."""
 
+import logging
+import time
+
 from app.features.alerts.bot import report
-from app.features.limits import service
+from app.features.limits import modules, service
 from app.features.limits.plans import MB, METRICS
 from app.platform.i18n import t
 from db.models.user_locale import get_locale
+
+logger = logging.getLogger("limits")
 
 # окно уже объявлено владельцу в этом процессе: не дёргаем БД на каждую ссылку
 _reported: set[tuple[int, str, int]] = set()
@@ -49,3 +54,64 @@ async def enforce(
         return True
     await report_denied(owner_id, result)
     return False
+
+
+# модуль уже объявлен владельцу недавно: не дёргаем БД на каждую заблокированную команду
+_module_reported: dict[tuple[int, str], float] = {}
+_MODULE_REPORT_SECONDS = 3600
+
+
+async def report_module(owner_id: int, module: str, access: modules.Access) -> None:
+    """Alert `limit_reached:mod_<модуль>`: модуль закрыт тарифом или квота исчерпана.
+    Администратор отключил модуль для всех (`off`) — без сообщения."""
+    if access.state not in (modules.State.locked, modules.State.quota):
+        return
+    key = (owner_id, module)
+    now = time.monotonic()
+    if (
+        now - _module_reported.get(key, -_MODULE_REPORT_SECONDS)
+        < _MODULE_REPORT_SECONDS
+    ):
+        return
+    _module_reported[key] = now
+    locale = await get_locale(owner_id)
+    quota = access.state is modules.State.quota
+    limit = (
+        f"{access.quota} / {t(f'limits.period.{access.period}', locale)}"
+        if quota
+        else "0"
+    )
+    await report(
+        owner_id,
+        f"limit_reached:mod_{module}",
+        label=t("limits.module.label", locale, module=module),
+        effect=t(
+            "limits.effect.module_quota" if quota else "limits.effect.module_locked",
+            locale,
+            plan=access.min_plan or "—",
+        ),
+        limit=limit,
+        plan=(await service.plan_of(owner_id))["plan"],
+    )
+
+
+async def gate(owner_id: int, module: str) -> bool:
+    """Можно ли выполнить команду модуля (и засчитать использование). Отказ — alert
+    владельцу. Сбой проверки не должен ломать команды: пропускаем и пишем в журнал."""
+    try:
+        access = await modules.use(owner_id, module)
+        if not access.allowed:
+            await report_module(owner_id, module, access)
+        return access.allowed
+    except Exception:
+        logger.exception("Проверка доступа к модулю %s", module)
+        return True
+
+
+async def can_use(owner_id: int, module: str) -> bool:
+    """То же без учёта использования (запасные обработчики вроде wordle)."""
+    try:
+        return (await modules.peek(owner_id, module)).allowed
+    except Exception:
+        logger.exception("Проверка доступа к модулю %s", module)
+        return True

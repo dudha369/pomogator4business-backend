@@ -2,10 +2,12 @@
 
 Лимит `None` — без ограничений, `0` — запрещено. В env: `PLAN_LIMITS_FREE="mirrors=1,
 linkscan_checks_day=50"`; `-1` значит «без лимита», не названные метрики берут значение
-из `DEFAULTS`."""
+из `DEFAULTS`.
+Доступ тарифов к модулям команд — в БД (`PlanFeature`, см. `limits.modules`)."""
 
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Literal
 
@@ -114,3 +116,19 @@ def retention(plan: str) -> tuple[int | None, int | None]:
     if text is not None and (media is None or media > text):
         media = text
     return text, media
+
+
+# порядок тарифов от младшего к старшему: «с какого тарифа доступно»
+PLAN_ORDER = ("free", "pro", "max")
+PERIODS = ("day", "week", "month")
+
+
+def window_start(period: str, now: int) -> int:
+    """Начало окна квоты (UTC): сутки, неделя с понедельника или календарный месяц."""
+    if period == "month":
+        moment = datetime.fromtimestamp(now, UTC)
+        return int(moment.replace(day=1, hour=0, minute=0, second=0).timestamp())
+    day = now // WINDOW_SECONDS
+    if period == "week":
+        day -= (day + 3) % 7  # 1970-01-01 — четверг
+    return day * WINDOW_SECONDS

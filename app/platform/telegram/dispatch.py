@@ -4,6 +4,7 @@
 import logging
 
 from app.features.alerts.bot import report
+from app.features.limits.bot import can_use, gate
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.incoming import Incoming
 from app.platform.telegram.registry import registry
@@ -39,6 +40,8 @@ async def dispatch_command(message, inc: Incoming):
 
     if cmd.module in inc.disabled or (cmd.owner_only and not inc.is_owner):
         return
+    if not await gate(inc.connection["owner_id"], cmd.module):
+        return  # тариф: модуль закрыт или квота исчерпана (владельцу ушёл alert)
 
     ctx = CommandContext(
         bot=inc.bot,
@@ -59,6 +62,6 @@ async def dispatch_command(message, inc: Incoming):
 
 async def _run_fallbacks(inc: Incoming, alias: str):
     for module, handler in registry.fallbacks():
-        if inc.enabled(module):
+        if inc.enabled(module) and await can_use(inc.connection["owner_id"], module):
             locale = await get_locale(inc.connection["owner_id"])
             await handler(inc.bot, inc.connection, inc.message, locale, alias)

@@ -1,4 +1,10 @@
 RU = {
+    "limits.module.label": "модуль «{module}»",
+    "limits.effect.module_locked": "Модуль недоступен на вашем тарифе (доступен с тарифа «{plan}»). Команды модуля не выполняются.",
+    "limits.effect.module_quota": "До конца периода команды модуля не выполняются.",
+    "limits.period.day": "сутки",
+    "limits.period.week": "неделю",
+    "limits.period.month": "месяц",
     "alert.limit_reached.title": "⚠️ Лимит тарифа: {label}",
     "alert.limit_reached.text": "Достигнут лимит ({limit}) на тарифе «{plan}». {effect}",
     "limits.metric.mirrors": "число зеркал",
@@ -17,6 +23,12 @@ RU = {
 }
 
 EN = {
+    "limits.module.label": "module “{module}”",
+    "limits.effect.module_locked": "The module is not available on your plan (available from the “{plan}” plan). Its commands are not executed.",
+    "limits.effect.module_quota": "The module's commands are not executed until the end of the period.",
+    "limits.period.day": "day",
+    "limits.period.week": "week",
+    "limits.period.month": "month",
     "alert.limit_reached.title": "⚠️ Plan limit: {label}",
     "alert.limit_reached.text": "The limit ({limit}) of the “{plan}” plan is reached. {effect}",
     "limits.metric.mirrors": "number of mirrors",
@@ -35,6 +47,12 @@ EN = {
 }
 
 UK = {
+    "limits.module.label": "модуль «{module}»",
+    "limits.effect.module_locked": "Модуль недоступний на вашому тарифі (доступний з тарифу «{plan}»). Команди модуля не виконуються.",
+    "limits.effect.module_quota": "До кінця періоду команди модуля не виконуються.",
+    "limits.period.day": "добу",
+    "limits.period.week": "тиждень",
+    "limits.period.month": "місяць",
     "alert.limit_reached.title": "⚠️ Ліміт тарифу: {label}",
     "alert.limit_reached.text": "Досягнуто ліміт ({limit}) на тарифі «{plan}». {effect}",
     "limits.metric.mirrors": "кількість дзеркал",

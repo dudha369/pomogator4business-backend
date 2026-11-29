@@ -15,7 +15,12 @@ from app.features.menu import bot as menu_bot
 from app.features.menu import queries, screens, service, start_args
 from app.features.menu.models import BotUser
 from app.features.menu.screens import Ctx
-from app.features.menu.service import CONSENT_VERSION, REQUIRED_RIGHTS, State
+from app.features.menu.service import (
+    CONSENT_VERSION,
+    OPTIONAL_RIGHTS,
+    REQUIRED_RIGHTS,
+    State,
+)
 from app.features.mirror.bot import MirrorState
 from app.features.mirror.manager import mirror_manager
 from app.features.mirror.queries import save_mirror
@@ -27,7 +32,7 @@ from tests import html_guard
 from tests.conftest import CONNECTION_ID, OWNER_ID
 
 USER = 777
-ALL_RIGHTS = dict.fromkeys(REQUIRED_RIGHTS, True)
+ALL_RIGHTS = dict.fromkeys(REQUIRED_RIGHTS + OPTIONAL_RIGHTS, True)
 
 
 @pytest.fixture(autouse=True)
@@ -247,13 +252,22 @@ async def test_business_status_matrix(database):
     )
     assert (await service.business_status(OWNER_ID)).state is State.ok
 
-    partial = {**ALL_RIGHTS, "can_delete_all_messages": False, "can_edit_bio": None}
+    # необязательные права кнопку не краснят, но попадают в пометку
+    optional = {**ALL_RIGHTS, "can_delete_all_messages": False, "can_edit_bio": None}
+    await upsert_connection(
+        CONNECTION_ID, OWNER_ID, OWNER_ID, True, rights_json=json.dumps(optional)
+    )
+    status = await service.business_status(OWNER_ID)
+    assert status.state is State.ok and not status.missing
+    assert status.optional == ("can_delete_all_messages", "can_edit_bio")
+
+    partial = {**ALL_RIGHTS, "can_read_messages": False, "can_reply": None}
     await upsert_connection(
         CONNECTION_ID, OWNER_ID, OWNER_ID, True, rights_json=json.dumps(partial)
     )
     status = await service.business_status(OWNER_ID)
     assert status.state is State.problem
-    assert status.missing == ("can_delete_all_messages", "can_edit_bio")
+    assert status.missing == ("can_read_messages", "can_reply")
 
 
 async def test_no_rights_data_is_not_a_problem(database):
@@ -432,7 +446,7 @@ async def test_main_menu_buttons_and_colours(database, monkeypatch):
     assert not any("Юзербот" in text for text in by_text)  # на сервере выключен
     assert by_text["Архив диалогов"].web_app.url == "https://app.example/archive"
     assert by_text["Мини-приложение"].web_app.url == "https://app.example"
-    assert {"m:mirror", "m:tut", "m:lang"} <= set(callbacks(markup))
+    assert {"m:mirror", "m:tut", "m:fn", "m:set"} <= set(callbacks(markup))
 
 
 async def test_userbot_button_leads_to_existing_screen(database, monkeypatch):
@@ -494,19 +508,26 @@ async def test_business_screen_variants(database):
     text, _ = await screens.render("biz", ctx)
     assert "Бот отключён" in text and "@helperbot" in text
 
-    partial = {**ALL_RIGHTS, "can_reply": False, "can_manage_stories": False}
+    partial = {**ALL_RIGHTS, "can_reply": False, "can_read_messages": False}
     await upsert_connection(
         CONNECTION_ID, USER, USER, True, rights_json=json.dumps(partial)
     )
     text, markup = await screens.render("biz", ctx)
-    assert "отвечать на сообщения, управлять историями" in text
+    assert "читать сообщения, отвечать на сообщения" in text
     assert callbacks(markup) == ["m:biz:check", "m:main"]
 
     await upsert_connection(
         CONNECTION_ID, USER, USER, True, rights_json=json.dumps(ALL_RIGHTS)
     )
     text, _ = await screens.render("biz", ctx)
-    assert "Бизнес-бот подключён" in text
+    assert "Бизнес-бот подключён" in text and "Не выдано" not in text
+
+    optional = {**ALL_RIGHTS, "can_manage_stories": False}
+    await upsert_connection(
+        CONNECTION_ID, USER, USER, True, rights_json=json.dumps(optional)
+    )
+    text, _ = await screens.render("biz", ctx)
+    assert "Бизнес-бот подключён" in text and "Историй" in text
 
 
 async def test_check_button_answers_with_current_state(database):
