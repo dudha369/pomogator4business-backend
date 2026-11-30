@@ -80,6 +80,19 @@ async def register(
     return created
 
 
+async def toggle_reply_keyboard(user_id: int) -> bool:
+    """Переключает reply-клавиатуру; новое значение."""
+    user = await queries.get_user(user_id)
+    enabled = not (user and user["reply_kb"])
+    await queries.set_reply_kb(user_id, enabled)
+    return enabled
+
+
+async def reply_keyboard_enabled(user_id: int) -> bool:
+    user = await queries.get_user(user_id)
+    return bool(user and user["reply_kb"])
+
+
 # --- согласие и первый запуск ----------------------------------------------------------------
 
 

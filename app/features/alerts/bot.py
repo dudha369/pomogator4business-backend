@@ -70,6 +70,20 @@ def _action_rows(code: str, alert_id: int, locale: str) -> list:
     return action_rows(code, alert_id, locale)
 
 
+def _plan_row(code: str, locale: str) -> list:
+    """«Тариф» под предупреждениями о лимитах и закрытых модулях: экран приходит
+    отдельным сообщением (`m:plan:new`), само предупреждение остаётся."""
+    if not code.startswith(("limit_reached:", "module_locked:")):
+        return []
+    return [
+        [
+            InlineKeyboardButton(
+                text=t("alert.btn.plan", locale), callback_data="m:plan:new"
+            )
+        ]
+    ]
+
+
 def keyboard(
     alert_id: int, locale: str, details: dict | None = None, code: str = ""
 ) -> InlineKeyboardMarkup:
@@ -77,6 +91,7 @@ def keyboard(
         inline_keyboard=[
             *_message_row(details or {}, locale),
             *_action_rows(code, alert_id, locale),
+            *_plan_row(code, locale),
             [
                 InlineKeyboardButton(
                     text=t("alert.btn.ok", locale),

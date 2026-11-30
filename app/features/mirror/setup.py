@@ -6,7 +6,7 @@ from aiogram import Bot as AiogramBot
 from app.features.alerts import service as alerts
 from app.features.limits.bot import enforce
 from app.features.mirror.manager import MirrorStartError, mirror_manager
-from app.features.mirror.queries import save_mirror
+from app.features.mirror.queries import delete_mirror, get_mirror, save_mirror
 from app.platform.crypto import encrypt_token
 
 _TOKEN_PATTERN = re.compile(r"^\d+:[A-Za-z0-9_-]{30,50}$")
@@ -49,3 +49,13 @@ async def connect_mirror(owner_id: int, token: str) -> str:
     )
     await alerts.resolve(owner_id, "mirror_not_running")
     return me.username
+
+
+async def disconnect_mirror(owner_id: int) -> bool:
+    """Останавливает и удаляет зеркало владельца (бот, меню и мини-приложение).
+    True — зеркало было."""
+    existing = await get_mirror(owner_id)
+    await mirror_manager.stop_mirror(owner_id)
+    await delete_mirror(owner_id)
+    await alerts.resolve(owner_id, "mirror_not_running")
+    return bool(existing)

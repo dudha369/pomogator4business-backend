@@ -6,8 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.features.mirror.manager import mirror_manager
-from app.features.mirror.queries import delete_mirror, get_mirror
-from app.features.mirror.setup import MirrorSetupError, connect_mirror
+from app.features.mirror.queries import get_mirror
+from app.features.mirror.setup import (
+    MirrorSetupError,
+    connect_mirror,
+    disconnect_mirror,
+)
 from app.platform.api.deps import require_user
 from app.platform.api.schemas import MirrorStatus
 
@@ -58,6 +62,5 @@ async def api_connect_mirror(
 
 @router.post("/mirror/disconnect", response_model=MirrorDisconnected)
 async def api_disconnect_mirror(user: dict = Depends(require_user)):
-    await mirror_manager.stop_mirror(user["id"])
-    await delete_mirror(user["id"])
+    await disconnect_mirror(user["id"])
     return {"connected": False}

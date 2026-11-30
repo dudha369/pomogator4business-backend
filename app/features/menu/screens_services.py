@@ -1,0 +1,125 @@
+"""Экраны «Зеркало», «Юзербот» и «Тариф» (Меню.3)."""
+
+import html
+from datetime import UTC, datetime
+
+from app.features.limits.overview import overview
+from app.features.limits.plans import MB
+from app.features.menu import keyboards as k
+from app.features.menu import service
+from app.features.menu.screens import Ctx, Screen
+from app.features.menu.service import State
+from app.platform.i18n import t
+
+
+def _date(timestamp: int) -> str:
+    return datetime.fromtimestamp(timestamp, UTC).strftime("%d.%m.%Y")
+
+
+# --- зеркало --------------------------------------------------------------------------
+
+
+async def mirror(ctx: Ctx) -> Screen:
+    from app.features.limits import plans
+    from app.features.limits import service as limits
+    from app.features.mirror.queries import get_mirror
+
+    loc = ctx.locale
+    st = await service.mirror_status(ctx.owner_id)
+    row = await get_mirror(ctx.owner_id)
+    text = t("menu.mirror.info", loc)
+    limit = plans.limit_for((await limits.plan_of(ctx.owner_id))["plan"], "mirrors")
+    if limit is not None:
+        used = 1 if st.state is not State.off else 0
+        text += t("menu.mirror.limit", loc, used=used, limit=limit)
+    if st.state is State.off:
+        return text, k.kb(
+            [k.btn(loc, "menu.btn.mirror_add", "m:mirror:add")], k.back(loc)
+        )
+    name = html.escape(
+        (row or {}).get("bot_username") or t("menu.mirror.name_unknown", loc)
+    )
+    text += t(f"menu.mirror.{st.state}", loc, username=name)
+    if row and row.get("created_at"):
+        text += t("menu.mirror.since", loc, date=_date(row["created_at"]))
+    return text, k.kb(
+        [
+            k.btn(loc, "menu.btn.mirror_check", "m:mirror:check"),
+            k.btn(loc, "menu.btn.mirror_replace", "m:mirror:add"),
+        ],
+        [k.btn(loc, "menu.btn.mirror_off", "m:mirror:off")],
+        k.back(loc),
+    )
+
+
+async def mirror_off(ctx: Ctx) -> Screen:
+    """Подтверждение отключения зеркала."""
+    from app.features.mirror.queries import get_mirror
+
+    loc = ctx.locale
+    row = await get_mirror(ctx.owner_id)
+    if not row:
+        return await mirror(ctx)
+    name = html.escape(row.get("bot_username") or t("menu.mirror.name_unknown", loc))
+    return t("menu.mirror.confirm_off", loc, username=name), k.kb(
+        [k.btn(loc, "menu.btn.mirror_off_yes", "m:mirror:yes")],
+        [k.btn(loc, "menu.btn.cancel", "m:mirror")],
+    )
+
+
+# --- юзербот --------------------------------------------------------------------------
+
+
+async def userbot(ctx: Ctx) -> Screen:
+    """Экран юзербота внутри меню: то же состояние и кнопки входа, что у `/userbot`."""
+    from app.features.userbot.bot import status_view
+
+    return await status_view(ctx.owner_id, ctx.locale)
+
+
+# --- тариф ----------------------------------------------------------------------------
+
+_PLAN_NAMES = ("free", "pro", "max", "admin")
+
+
+def _value(metric: str, limit: int, used: int | None, loc: str) -> str:
+    """Строка значения лимита: «2 из 3», «100 МБ», «14 дн.»."""
+    if metric.startswith("retention"):
+        return t("menu.plan.days", loc, n=limit)
+    unit = f" {t('limits.unit.mb', loc)}" if metric.endswith("_bytes") else ""
+    scale = MB if unit else 1
+    cap = f"{limit / scale:g}{unit}"
+    if used is None:
+        return cap
+    return t("menu.plan.of", loc, used=f"{used / scale:g}", limit=cap)
+
+
+async def plan(ctx: Ctx) -> Screen:
+    loc = ctx.locale
+    data = await overview(ctx.owner_id)
+    name = "admin" if data["is_admin"] else data["plan"]
+    label = (
+        t(f"menu.plan.name.{name}", loc) if name in _PLAN_NAMES else html.escape(name)
+    )
+    text = t("menu.plan.title", loc, plan=label)
+    if data["expires_at"]:
+        text += t("menu.plan.until", loc, date=_date(data["expires_at"]))
+    if data["is_admin"]:
+        text += "\n\n" + t("menu.plan.admin", loc)
+    else:
+        lines = [
+            t(
+                "menu.plan.line",
+                loc,
+                label=t(f"limits.metric.{item['metric']}", loc),
+                value=(
+                    t("menu.plan.unlimited", loc)
+                    if item["limit"] is None
+                    else _value(item["metric"], item["limit"], item["used"], loc)
+                ),
+            )
+            for item in data["limits"]
+        ]
+        text += "\n\n" + t("menu.plan.limits", loc) + "\n" + "\n".join(lines)
+        text += "\n\n" + t("menu.plan.hint", loc)
+    return text, k.kb(k.back(loc))

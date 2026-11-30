@@ -199,7 +199,7 @@ async def test_dispatch_blocks_locked_module_and_alerts_once(
     assert spy_ping == []
     (sent,) = alerts_bot.sent  # один alert, повтор молчит
     assert "ping" in sent["text"]
-    assert await Alert.filter(code="limit_reached:mod_ping").exists()
+    assert await Alert.filter(code="module_locked:ping").exists()
 
 
 async def test_dispatch_quota_then_next_period(connection, bot, spy_ping):

@@ -49,9 +49,7 @@ async def main(ctx: Ctx) -> Screen:
     loc = ctx.locale
     row_services = [k.status_button(loc, "mirror", st.mirror.state, "m:mirror")]
     if st.userbot:
-        row_services.append(
-            k.status_button(loc, "userbot", st.userbot.state, "ub:menu")
-        )
+        row_services.append(k.status_button(loc, "userbot", st.userbot.state, "m:ub"))
     return text, k.kb(
         [k.status_button(loc, "biz", st.business.state, "m:biz")],
         [
@@ -61,9 +59,12 @@ async def main(ctx: Ctx) -> Screen:
         row_services,
         [
             k.btn(loc, "menu.btn.functions", "m:fn"),
-            k.btn(loc, "menu.btn.settings", "m:set"),
+            k.btn(loc, "menu.btn.plan", "m:plan"),
         ],
-        [k.btn(loc, "menu.btn.guide", "m:tut")],
+        [
+            k.btn(loc, "menu.btn.settings", "m:set"),
+            k.btn(loc, "menu.btn.guide", "m:tut"),
+        ],
     )
 
 
@@ -89,32 +90,6 @@ async def business(ctx: Ctx) -> Screen:
     head = t("menu.biz.disabled" if st.disabled else "menu.biz.off", loc)
     text = head + t("menu.biz.steps", loc, username=ctx.username)
     return text, k.kb([k.copy_button(loc, ctx.username)], check, k.back(loc))
-
-
-async def mirror(ctx: Ctx) -> Screen:
-    from app.features.limits import plans
-    from app.features.limits import service as limits
-    from app.features.mirror.queries import get_mirror
-
-    loc = ctx.locale
-    st = await service.mirror_status(ctx.owner_id)
-    row = await get_mirror(ctx.owner_id)
-    text = t("menu.mirror.info", loc)
-    limit = plans.limit_for((await limits.plan_of(ctx.owner_id))["plan"], "mirrors")
-    if limit is not None:
-        used = 1 if st.state is not State.off else 0
-        text += t("menu.mirror.limit", loc, used=used, limit=limit)
-    if st.state is not State.off:
-        name = html.escape(
-            (row or {}).get("bot_username") or t("menu.mirror.name_unknown", loc)
-        )
-        text += t(f"menu.mirror.{st.state}", loc, username=name)
-    rows = (
-        [[k.btn(loc, "menu.btn.mirror_add", "m:mirror:add")]]
-        if st.state is State.off
-        else []
-    )
-    return text, k.kb(*rows, k.back(loc))
 
 
 async def tutorials(ctx: Ctx) -> Screen:
@@ -164,7 +139,7 @@ def declined(ctx: Ctx) -> Screen:
 
 
 async def render(screen: str, ctx: Ctx) -> Screen:
-    """Экран по имени: main, biz, mirror, mirror_add, tut, tut:<тема>, lang, consent, declined,
+    """Экран по имени: main, biz, mirror, mirror_add, mirror_off, userbot, plan, tut, tut:<тема>, lang, consent, declined,
     fn/fg:<группа>/fm:<модуль> (Функционал), set* (Настройки)."""
     if screen.startswith("tut:") and screen[4:] in TOPICS:
         return tutorial(ctx, screen[4:])
@@ -179,11 +154,9 @@ async def render(screen: str, ctx: Ctx) -> Screen:
     simple = {"consent": consent, "declined": declined, "mirror_add": mirror_add}
     if screen in simple:
         return simple[screen](ctx)
-    asynchronous = {
-        "main": main,
-        "biz": business,
-        "mirror": mirror,
-        "tut": tutorials,
-        "lang": language,
-    }
+    if screen in ("mirror", "mirror_off", "userbot", "plan"):
+        from app.features.menu import screens_services
+
+        return await getattr(screens_services, screen)(ctx)
+    asynchronous = {"main": main, "biz": business, "tut": tutorials, "lang": language}
     return await asynchronous.get(screen, main)(ctx)

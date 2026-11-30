@@ -62,7 +62,7 @@ _MODULE_REPORT_SECONDS = 3600
 
 
 async def report_module(owner_id: int, module: str, access: modules.Access) -> None:
-    """Alert `limit_reached:mod_<модуль>`: модуль закрыт тарифом или квота исчерпана.
+    """Alert `module_locked:<модуль>`: модуль закрыт тарифом или квота исчерпана.
     Администратор отключил модуль для всех (`off`) — без сообщения."""
     if access.state not in (modules.State.locked, modules.State.quota):
         return
@@ -83,14 +83,14 @@ async def report_module(owner_id: int, module: str, access: modules.Access) -> N
     )
     await report(
         owner_id,
-        f"limit_reached:mod_{module}",
+        f"module_locked:{module}",
         label=t("limits.module.label", locale, module=module),
         effect=t(
             "limits.effect.module_quota" if quota else "limits.effect.module_locked",
             locale,
             plan=access.min_plan or "—",
+            limit=limit,
         ),
-        limit=limit,
         plan=(await service.plan_of(owner_id))["plan"],
     )
 

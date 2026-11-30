@@ -4,9 +4,12 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import Message
 
-from app.features.mirror.manager import mirror_manager
-from app.features.mirror.queries import delete_mirror, get_mirror
-from app.features.mirror.setup import MirrorSetupError, connect_mirror
+from app.features.mirror.queries import get_mirror
+from app.features.mirror.setup import (
+    MirrorSetupError,
+    connect_mirror,
+    disconnect_mirror,
+)
 from app.platform.i18n import t
 from app.platform.utils import log_suppressed
 from db.models.user_locale import get_locale
@@ -51,13 +54,9 @@ async def cmd_mirror(message: Message, state: FSMContext):
 @router.message(Command("unmirror"))
 async def cmd_unmirror(message: Message):
     locale = await get_locale(message.from_user.id)
-    existing = await get_mirror(message.from_user.id)
-    if not existing:
+    if not await disconnect_mirror(message.from_user.id):
         await message.answer(t("mirror.not_connected", locale))
         return
-
-    await mirror_manager.stop_mirror(message.from_user.id)
-    await delete_mirror(message.from_user.id)
     await message.answer(t("mirror.disconnected", locale))
 
 

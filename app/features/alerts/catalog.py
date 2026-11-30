@@ -31,6 +31,8 @@ CATALOG: dict[str, AlertSpec] = {
     "dangerous_file": AlertSpec("event", html=True),
     "file_unchecked": AlertSpec("event", html=True),
     "limit_reached": AlertSpec("event", cooldown_hours=24),
+    # модуль закрыт тарифом или исчерпана его квота (код `module_locked:<модуль>`)
+    "module_locked": AlertSpec("event", cooldown_hours=24),
 }
 
 MAX_CODE_LEN = 64

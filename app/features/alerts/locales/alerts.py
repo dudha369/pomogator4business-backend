@@ -1,4 +1,5 @@
 RU = {
+    "alert.btn.plan": "Тариф",
     "alert.btn.ok": "Понятно",
     "alert.btn.mute": "Больше не показывать",
     "alert.toast.ok": "Ок",
@@ -22,6 +23,7 @@ RU = {
 }
 
 EN = {
+    "alert.btn.plan": "Plan",
     "alert.btn.ok": "Got it",
     "alert.btn.mute": "Don't show again",
     "alert.toast.ok": "OK",
@@ -45,6 +47,7 @@ EN = {
 }
 
 UK = {
+    "alert.btn.plan": "Тариф",
     "alert.btn.ok": "Зрозуміло",
     "alert.btn.mute": "Більше не показувати",
     "alert.toast.ok": "Ок",
