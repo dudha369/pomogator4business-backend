@@ -1,7 +1,7 @@
 RU = {
     "limits.module.label": "модуль «{module}»",
     "limits.effect.module_locked": "Модуль недоступен на вашем тарифе (доступен с тарифа «{plan}»). Команды модуля не выполняются.",
-    "limits.effect.module_quota": "До конца периода команды модуля не выполняются.",
+    "limits.effect.module_quota": "Исчерпан лимит: {limit}. До конца периода команды модуля не выполняются.",
     "limits.period.day": "сутки",
     "limits.period.week": "неделю",
     "limits.period.month": "месяц",
@@ -25,7 +25,7 @@ RU = {
 EN = {
     "limits.module.label": "module “{module}”",
     "limits.effect.module_locked": "The module is not available on your plan (available from the “{plan}” plan). Its commands are not executed.",
-    "limits.effect.module_quota": "The module's commands are not executed until the end of the period.",
+    "limits.effect.module_quota": "Limit reached: {limit}. The module's commands are not executed until the end of the period.",
     "limits.period.day": "day",
     "limits.period.week": "week",
     "limits.period.month": "month",
@@ -49,7 +49,7 @@ EN = {
 UK = {
     "limits.module.label": "модуль «{module}»",
     "limits.effect.module_locked": "Модуль недоступний на вашому тарифі (доступний з тарифу «{plan}»). Команди модуля не виконуються.",
-    "limits.effect.module_quota": "До кінця періоду команди модуля не виконуються.",
+    "limits.effect.module_quota": "Вичерпано ліміт: {limit}. До кінця періоду команди модуля не виконуються.",
     "limits.period.day": "добу",
     "limits.period.week": "тиждень",
     "limits.period.month": "місяць",

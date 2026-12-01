@@ -4,6 +4,7 @@ from aiogram.types import InlineKeyboardButton
 
 from app.features.menu import keyboards as k
 from app.features.menu import prefs_service as p
+from app.features.menu import service
 from app.features.menu.screens import Ctx, Screen
 from app.platform.i18n import LANGUAGE_NAMES, t
 from db.models.connection import get_connection_by_owner
@@ -43,6 +44,14 @@ async def main(ctx: Ctx) -> Screen:
         )
     else:
         lines.append(t("menu.set.no_conn", loc))
+    rk = await service.reply_keyboard_enabled(ctx.owner_id)
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text=f"{_onoff(rk)} {t('menu.btn.set_rk', loc)}", callback_data="m:rk"
+            )
+        ]
+    )
     rows.append([k.webapp_button(loc, "menu.btn.more_settings", "/settings")])
     return "\n".join(lines), k.kb(*rows, k.back(loc))
 

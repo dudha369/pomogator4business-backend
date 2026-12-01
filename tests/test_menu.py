@@ -446,18 +446,18 @@ async def test_main_menu_buttons_and_colours(database, monkeypatch):
     assert not any("Юзербот" in text for text in by_text)  # на сервере выключен
     assert by_text["Архив диалогов"].web_app.url == "https://app.example/archive"
     assert by_text["Мини-приложение"].web_app.url == "https://app.example"
-    assert {"m:mirror", "m:tut", "m:fn", "m:set"} <= set(callbacks(markup))
+    assert {"m:mirror", "m:tut", "m:fn", "m:set", "m:plan"} <= set(callbacks(markup))
 
 
-async def test_userbot_button_leads_to_existing_screen(database, monkeypatch):
+async def test_userbot_button_leads_to_menu_screen(database, monkeypatch):
     await onboard()
     monkeypatch.setattr(settings, "TELEGRAM_API_ID", 1)
     monkeypatch.setattr(settings, "TELEGRAM_API_HASH", "h")
     message, _ = await start()
     markup = message.last["reply_markup"]
-    assert "ub:menu" in callbacks(markup)
+    assert "m:ub" in callbacks(markup)
     button = next(
-        b for r in markup.inline_keyboard for b in r if b.callback_data == "ub:menu"
+        b for r in markup.inline_keyboard for b in r if b.callback_data == "m:ub"
     )
     assert button.style == "primary"
 
@@ -571,7 +571,8 @@ async def test_mirror_screen_shows_running_mirror(database, monkeypatch):
     monkeypatch.setattr(mirror_manager, "is_running", lambda owner: True)
     text, markup = await screens.render("mirror", Ctx(USER, "ru", "helperbot"))
     assert "@mirrorbot работает" in text
-    assert "m:mirror:add" not in callbacks(markup)
+    # работающее зеркало: действия вместо «Создать» (замена токена, отключение)
+    assert {"m:mirror:check", "m:mirror:off"} <= set(callbacks(markup))
 
 
 async def test_tutorials(database):

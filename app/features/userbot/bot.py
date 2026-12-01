@@ -20,6 +20,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
+from app.features.menu import media
 from app.features.userbot import login, qr, service
 from app.platform.i18n import t
 from app.platform.tasks import spawn
@@ -75,17 +76,17 @@ async def status_view(owner_id: int, locale: str) -> tuple[str, InlineKeyboardMa
 
 
 @router.message(Command("userbot"), F.chat.type == "private")
-async def cmd_userbot(message: Message):
+async def cmd_userbot(message: Message, bot: Bot):
     locale = await get_locale(message.from_user.id)
     text, markup = await status_view(message.from_user.id, locale)
-    await message.answer(text, reply_markup=markup)
+    await media.present(bot, message, "userbot", text, markup, edit=False)
 
 
 @router.callback_query(F.data == "ub:menu")
-async def cb_menu(call: CallbackQuery):
+async def cb_menu(call: CallbackQuery, bot: Bot):
     locale = await get_locale(call.from_user.id)
     text, markup = await status_view(call.from_user.id, locale)
-    await _edit(call.message, text, markup)
+    await media.present(bot, call.message, "userbot", text, markup, edit=True)
     await call.answer()
 
 
@@ -117,9 +118,9 @@ async def cb_agree(call: CallbackQuery, bot: Bot):
 
 
 @router.callback_query(F.data == "ub:cancel")
-async def cb_cancel(call: CallbackQuery):
+async def cb_cancel(call: CallbackQuery, bot: Bot):
     await login.cancel(call.from_user.id)
-    await cb_menu(call)
+    await cb_menu(call, bot)
 
 
 @router.callback_query(F.data == "ub:off")
@@ -134,22 +135,23 @@ async def cb_off(call: CallbackQuery):
 
 
 @router.callback_query(F.data == "ub:off:yes")
-async def cb_off_yes(call: CallbackQuery):
+async def cb_off_yes(call: CallbackQuery, bot: Bot):
     locale = await get_locale(call.from_user.id)
     await call.answer()
     await service.disconnect(call.from_user.id)
     text, markup = await status_view(call.from_user.id, locale)
-    await _edit(call.message, t("userbot.off_done", locale) + "\n\n" + text, markup)
+    text = t("userbot.off_done", locale) + "\n\n" + text
+    await media.present(bot, call.message, "userbot", text, markup, edit=True)
 
 
 async def _edit(message: Message, text: str, markup) -> None:
-    """Экран заменяется на месте; сообщение с QR (фото) пересоздаётся."""
+    """Экран заменяется на месте; сообщение с медиа (QR, оформление) пересоздаётся."""
     try:
-        if message.photo:
+        if media.has_media(message):
+            await message.answer(text, reply_markup=markup, parse_mode="html")
             await message.delete()
-            await message.answer(text, reply_markup=markup)
         else:
-            await message.edit_text(text, reply_markup=markup)
+            await message.edit_text(text, reply_markup=markup, parse_mode="html")
     except TelegramBadRequest as exc:
         if "not modified" not in str(exc):
             raise
@@ -172,16 +174,22 @@ async def _show_qr(bot: Bot, message: Message, locale: str, url: str) -> Message
         markup = await _qr_markup(locale, url, with_link)
         try:
             if message.photo:
-                media = InputMediaPhoto(media=photo, caption=caption)
+                input_media = InputMediaPhoto(
+                    media=photo, caption=caption, parse_mode="html"
+                )
                 return await bot.edit_message_media(
-                    media,
+                    input_media,
                     chat_id=message.chat.id,
                     message_id=message.message_id,
                     reply_markup=markup,
                 )
             await message.delete()
             return await bot.send_photo(
-                message.chat.id, photo, caption=caption, reply_markup=markup
+                message.chat.id,
+                photo,
+                caption=caption,
+                reply_markup=markup,
+                parse_mode="html",
             )
         except TelegramBadRequest:
             if not with_link:
@@ -205,18 +213,20 @@ async def _follow_login(bot: Bot, message: Message, owner_id: int, locale: str) 
                 await _edit(message, t("userbot.password", locale), markup)
                 shown = -1
             elif flow.state in (login.DONE, login.ERROR):
-                await _finish(message, owner_id, locale, flow)
+                await _finish(bot, message, owner_id, locale, flow)
                 return
             await asyncio.sleep(POLL)
     except Exception:
         logger.exception("Не удалось показать ход входа юзербота")
 
 
-async def _finish(message: Message, owner_id: int, locale: str, flow) -> None:
+async def _finish(bot: Bot, message: Message, owner_id: int, locale: str, flow) -> None:
     if flow.state == login.DONE:
         info = (await service.get_status(owner_id))["username"]
         text = t("userbot.done", locale, name=_name(info))
     else:
         text = t(f"userbot.error.{flow.error}", locale)
     status_text, markup = await status_view(owner_id, locale)
-    await _edit(message, text + "\n\n" + status_text, markup)
+    await media.present(
+        bot, message, "userbot", text + "\n\n" + status_text, markup, edit=True
+    )

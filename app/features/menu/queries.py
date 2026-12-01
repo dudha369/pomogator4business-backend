@@ -2,7 +2,7 @@ from datetime import datetime
 
 from tortoise.exceptions import IntegrityError
 
-from app.features.menu.models import BotUser
+from app.features.menu.models import BotAsset, BotUser
 from db.models.connection import Connection
 
 
@@ -51,3 +51,29 @@ async def latest_connection(owner_id: int) -> dict | None:
         .values()
     )
     return rows[0] if rows else None
+
+
+async def get_asset(bot_id: int, key: str, version: str) -> str | None:
+    row = await BotAsset.filter(bot_id=bot_id, key=key, version=version).first()
+    return row.file_id if row else None
+
+
+async def save_asset(
+    bot_id: int, key: str, version: str, kind: str, file_id: str
+) -> None:
+    await BotAsset.update_or_create(
+        bot_id=bot_id,
+        key=key,
+        version=version,
+        defaults={"kind": kind, "file_id": file_id},
+    )
+    # старые версии файла этого экрана больше не нужны
+    await BotAsset.filter(bot_id=bot_id, key=key).exclude(version=version).delete()
+
+
+async def drop_asset(bot_id: int, key: str, version: str) -> None:
+    await BotAsset.filter(bot_id=bot_id, key=key, version=version).delete()
+
+
+async def set_reply_kb(user_id: int, enabled: bool) -> None:
+    await BotUser.filter(user_id=user_id).update(reply_kb=enabled)

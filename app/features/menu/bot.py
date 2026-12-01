@@ -7,17 +7,23 @@
 import logging
 
 from aiogram import BaseMiddleware, Bot, F, Router
-from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import (
+    CallbackQuery,
+    KeyboardButton,
+    Message,
+    ReplyKeyboardMarkup,
+    ReplyKeyboardRemove,
+)
 
-from app.features.menu import catalog, screens, service, start_args
+from app.features.menu import catalog, media, screens, service, start_args
 from app.features.menu import prefs_service as prefs
 from app.features.menu.screens import Ctx
 from app.features.mirror.bot import MirrorState
-from app.platform.i18n import LANGUAGE_NAMES, t
+from app.features.mirror.setup import disconnect_mirror
+from app.platform.i18n import LANGUAGE_NAMES, LOCALES, t
 from app.platform.utils import log_suppressed
 from db.models.user_locale import get_locale, set_locale
 
@@ -69,22 +75,7 @@ async def _ctx(user, bot: Bot) -> Ctx:
 
 
 async def _render(screen: str, ctx: Ctx):
-    if screen == "userbot":
-        from app.features.userbot.bot import status_view
-
-        return await status_view(ctx.owner_id, ctx.locale)
     return await screens.render(screen, ctx)
-
-
-async def _present(message: Message, text, markup, *, edit: bool) -> None:
-    if edit:
-        try:
-            await message.edit_text(text, reply_markup=markup, parse_mode="html")
-        except TelegramBadRequest as exc:
-            if "not modified" not in str(exc):
-                raise
-    else:
-        await message.answer(text, reply_markup=markup, parse_mode="html")
 
 
 async def _take_pending(state: FSMContext) -> str | None:
@@ -115,7 +106,7 @@ async def _show(
     else:
         await state.set_state(None)  # вышли из ввода токена зеркала, если были в нём
     text, markup = await _render(screen, await _ctx(user, bot))
-    await _present(message, text, markup, edit=edit)
+    await media.present(bot, message, screen, text, markup, edit=edit)
     return screen
 
 
@@ -149,7 +140,17 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
     requested = {
         "main": "main",
         "biz": "biz",
-        "mirror": {None: "mirror", "add": "mirror_add", "cancel": "mirror"}.get(arg),
+        "mirror": {
+            None: "mirror",
+            "add": "mirror_add",
+            "cancel": "mirror",
+            "off": "mirror_off",
+            "yes": "mirror",
+            "check": "mirror",
+        }.get(arg),
+        "ub": "userbot",
+        "plan": "plan",
+        "rk": "set",
         "tut": f"tut:{arg}" if arg else "tut",
         "lang": "lang" if arg is None else None,
         "consent": "consent",
@@ -173,6 +174,11 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         await service.accept_consent(user.id)
     elif action == "mirror" and arg == "cancel":
         await state.clear()
+    elif action == "mirror" and arg == "yes":
+        await disconnect_mirror(user.id)
+        toast = t("menu.mirror.toast.off", await get_locale(user.id))
+    elif action == "rk":
+        await _toggle_reply_keyboard(call.message, user.id)
     elif action == "ft" and arg:
         toast = await _toggle_module(user.id, arg)
     elif action == "tz" and arg and arg.isdigit():
@@ -180,10 +186,15 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
     elif action == "ar" and arg:
         await prefs.toggle_archive(user.id, arg)
 
-    screen = await _show(call.message, user, state, bot, requested, edit=True)
+    # «Тариф» из предупреждения: экран приходит новым сообщением, предупреждение остаётся
+    edit = not (action == "plan" and arg == "new")
+    screen = await _show(call.message, user, state, bot, requested, edit=edit)
     if action == "biz" and arg == "check" and screen == "biz":
         status = await service.business_status(user.id)
         toast = t(f"menu.check.{status.state}", await get_locale(user.id))
+    elif action == "mirror" and arg == "check" and screen == "mirror":
+        status = await service.mirror_status(user.id)
+        toast = t(f"menu.mirror.check.{status.state}", await get_locale(user.id))
     await call.answer(toast)
 
 
@@ -194,6 +205,51 @@ async def _toggle_module(user_id: int, module: str) -> str:
     if result is None:
         return t("menu.fn.toast.denied", locale)
     return t("menu.fn.toast.on" if result else "menu.fn.toast.off", locale)
+
+
+_RK_SCREENS = {
+    "menu.rk.menu": "main",
+    "menu.rk.fn": "fn",
+    "menu.rk.plan": "plan",
+    "menu.rk.set": "set",
+}
+# тексты кнопок на всех языках: нажатие приходит обычным сообщением
+_RK_TEXTS = {
+    strings[key]: screen
+    for key, screen in _RK_SCREENS.items()
+    for strings in LOCALES.values()
+    if key in strings
+}
+
+
+def reply_keyboard(locale: str) -> ReplyKeyboardMarkup:
+    """Постоянная клавиатура внизу чата (необязательная настройка)."""
+    row = [KeyboardButton(text=t(key, locale)) for key in _RK_SCREENS]
+    return ReplyKeyboardMarkup(
+        keyboard=[row[:2], row[2:]], resize_keyboard=True, is_persistent=True
+    )
+
+
+async def _toggle_reply_keyboard(message: Message, user_id: int) -> None:
+    """Включает или убирает клавиатуру; Telegram меняет её только вместе с сообщением."""
+    locale = await get_locale(user_id)
+    enabled = await service.toggle_reply_keyboard(user_id)
+    if enabled:
+        await message.answer(
+            t("menu.rk.on", locale), reply_markup=reply_keyboard(locale)
+        )
+    else:
+        await message.answer(
+            t("menu.rk.off", locale), reply_markup=ReplyKeyboardRemove()
+        )
+
+
+@router.message(StateFilter(None), F.text.in_(_RK_TEXTS), F.chat.type == "private")
+async def on_reply_button(message: Message, state: FSMContext, bot: Bot):
+    await service.register(message.from_user.id)
+    await _show(
+        message, message.from_user, state, bot, _RK_TEXTS[message.text], edit=False
+    )
 
 
 @router.message(Command("settings"), F.chat.type == "private")
