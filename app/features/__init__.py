@@ -24,6 +24,7 @@ FEATURES = (
     "history",
     "limits",
     "linkscan",
+    "menu",
     "miniapp",
     "mirror",
     "mute",

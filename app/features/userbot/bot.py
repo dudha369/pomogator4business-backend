@@ -55,10 +55,11 @@ def _name(username: str | None) -> str:
     return f" (@{html.escape(username)})" if username else ""
 
 
-async def _status_view(owner_id: int, locale: str) -> tuple[str, InlineKeyboardMarkup]:
+async def status_view(owner_id: int, locale: str) -> tuple[str, InlineKeyboardMarkup]:
     state = await service.get_status(owner_id)
+    back = [_btn(locale, "menu.btn.back", "m:main")]
     if state["reason"]:
-        return t(f"userbot.unavailable.{state['reason']}", locale), _kb()
+        return t(f"userbot.unavailable.{state['reason']}", locale), _kb(back)
     status = state["status"]
     key = "none" if status == "login" else status
     text = t(f"userbot.status.{key}", locale, name=_name(state["username"]))
@@ -69,20 +70,21 @@ async def _status_view(owner_id: int, locale: str) -> tuple[str, InlineKeyboardM
     else:
         rows = [[_btn(locale, "userbot.btn.off", "ub:off")]]
     rows.append(_app_row(locale))
+    rows.append(back)
     return text, _kb(*[r for r in rows if r])
 
 
 @router.message(Command("userbot"), F.chat.type == "private")
 async def cmd_userbot(message: Message):
     locale = await get_locale(message.from_user.id)
-    text, markup = await _status_view(message.from_user.id, locale)
+    text, markup = await status_view(message.from_user.id, locale)
     await message.answer(text, reply_markup=markup)
 
 
 @router.callback_query(F.data == "ub:menu")
 async def cb_menu(call: CallbackQuery):
     locale = await get_locale(call.from_user.id)
-    text, markup = await _status_view(call.from_user.id, locale)
+    text, markup = await status_view(call.from_user.id, locale)
     await _edit(call.message, text, markup)
     await call.answer()
 
@@ -136,7 +138,7 @@ async def cb_off_yes(call: CallbackQuery):
     locale = await get_locale(call.from_user.id)
     await call.answer()
     await service.disconnect(call.from_user.id)
-    text, markup = await _status_view(call.from_user.id, locale)
+    text, markup = await status_view(call.from_user.id, locale)
     await _edit(call.message, t("userbot.off_done", locale) + "\n\n" + text, markup)
 
 
@@ -216,5 +218,5 @@ async def _finish(message: Message, owner_id: int, locale: str, flow) -> None:
         text = t("userbot.done", locale, name=_name(info))
     else:
         text = t(f"userbot.error.{flow.error}", locale)
-    status_text, markup = await _status_view(owner_id, locale)
+    status_text, markup = await status_view(owner_id, locale)
     await _edit(message, text + "\n\n" + status_text, markup)

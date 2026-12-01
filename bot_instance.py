@@ -9,6 +9,7 @@ from app.features.connection.bot import router as connection_router
 from app.features.games.bot import router as games_router
 from app.features.history.outgoing import install_outgoing_recorder
 from app.features.linkscan.bot import router as linkscan_router
+from app.features.menu.bot import router as menu_router
 from app.features.mirror.bot import router as mirror_router
 from app.features.ops.bot import router as ops_router
 from app.features.ops.middleware import OpsContextMiddleware
@@ -44,6 +45,7 @@ def setup_routes() -> Dispatcher:
     dp.include_router(archive_router)
     dp.include_router(alerts_router)
     dp.include_router(ops_router)
+    dp.include_router(menu_router)  # до зеркала: /start работает и при вводе токена
     dp.include_router(mirror_router)
     dp.include_router(games_router)
     dp.include_router(settings_router)
