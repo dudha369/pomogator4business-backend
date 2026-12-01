@@ -60,9 +60,10 @@ async def main(ctx: Ctx) -> Screen:
         ],
         row_services,
         [
-            k.btn(loc, "menu.btn.guide", "m:tut"),
-            k.btn(loc, "menu.btn.language", "m:lang"),
+            k.btn(loc, "menu.btn.functions", "m:fn"),
+            k.btn(loc, "menu.btn.settings", "m:set"),
         ],
+        [k.btn(loc, "menu.btn.guide", "m:tut")],
     )
 
 
@@ -75,7 +76,13 @@ async def business(ctx: Ctx) -> Screen:
     st = await service.business_status(ctx.owner_id)
     check = [k.btn(loc, "menu.btn.check", "m:biz:check")]
     if st.state is State.ok:
-        return t("menu.biz.ok", loc), k.kb(check, k.back(loc))
+        text = t("menu.biz.ok", loc)
+        if st.optional:
+            notes = "\n".join(
+                f"• {t(f'menu.right.note.{r}', loc)}" for r in st.optional
+            )
+            text += t("menu.biz.optional", loc, notes=notes)
+        return text, k.kb(check, k.back(loc))
     if st.missing:
         missing = ", ".join(t(f"menu.right.{name}", loc) for name in st.missing)
         return t("menu.biz.rights", loc, missing=missing), k.kb(check, k.back(loc))
@@ -157,9 +164,18 @@ def declined(ctx: Ctx) -> Screen:
 
 
 async def render(screen: str, ctx: Ctx) -> Screen:
-    """Экран по имени: main, biz, mirror, mirror_add, tut, tut:<тема>, lang, consent, declined."""
+    """Экран по имени: main, biz, mirror, mirror_add, tut, tut:<тема>, lang, consent, declined,
+    fn/fg:<группа>/fm:<модуль> (Функционал), set* (Настройки)."""
     if screen.startswith("tut:") and screen[4:] in TOPICS:
         return tutorial(ctx, screen[4:])
+    if screen.split(":")[0] in ("fn", "fg", "fm"):
+        from app.features.menu import screens_commands
+
+        return await screens_commands.render(screen, ctx)
+    if screen.startswith("set"):
+        from app.features.menu import screens_settings
+
+        return await screens_settings.render(screen, ctx)
     simple = {"consent": consent, "declined": declined, "mirror_add": mirror_add}
     if screen in simple:
         return simple[screen](ctx)

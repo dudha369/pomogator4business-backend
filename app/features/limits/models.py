@@ -28,3 +28,20 @@ class UsageCounter(Model):
     class Meta:
         table = "usage_counters"
         unique_together = (("owner_id", "metric", "period_start"),)
+
+
+class PlanFeature(Model):
+    """Доступ тарифа к функции (сейчас — к модулям команд): включена ли и сколько раз
+    за период. Нет строки — функция доступна без ограничений. Таблицу правит админ-панель
+    (задача 30); читает `limits.modules`."""
+
+    id = fields.IntField(pk=True)
+    plan = fields.CharField(max_length=16)  # free | pro | max (plans.PLAN_ORDER)
+    feature = fields.CharField(max_length=32)  # имя модуля
+    enabled = fields.BooleanField(default=True)
+    quota = fields.IntField(null=True)  # NULL — без ограничения числа использований
+    period = fields.CharField(max_length=8, default="day")  # day | week | month
+
+    class Meta:
+        table = "plan_features"
+        unique_together = (("plan", "feature"),)

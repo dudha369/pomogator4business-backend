@@ -11,6 +11,7 @@ import logging
 from aiogram import Bot, F, Router
 from aiogram.types import Message
 
+from app.features.limits.bot import gate
 from app.platform.i18n import t
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.registry import registry
@@ -80,6 +81,8 @@ async def on_dm_command(message: Message, bot: Bot):
 
     if cmd.module in await list_disabled_modules(connection["connection_id"]):
         await message.answer(t("common.module_disabled", locale))
+        return
+    if not await gate(user.id, cmd.module):
         return
 
     ctx = CommandContext(

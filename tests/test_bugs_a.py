@@ -165,12 +165,12 @@ async def test_new_prefix_handler_ignores_non_text():
     """Фото/стикер в состоянии ввода префикса: хендлер не должен падать на .text=None."""
     import types
 
-    from app.features.settings.bot import router
+    from app.features.menu.bot import router
 
     handler = next(
         h for h in router.message.handlers if h.callback.__name__ == "on_new_prefix"
     )
-    text_filter = handler.filters[-1].callback  # F.text
+    text_filter = handler.filters[1].callback  # F.text
     assert not text_filter(types.SimpleNamespace(text=None))
     assert text_filter(types.SimpleNamespace(text="!"))
 

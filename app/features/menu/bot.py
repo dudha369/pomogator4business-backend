@@ -8,11 +8,13 @@ import logging
 
 from aiogram import BaseMiddleware, Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import CommandObject, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
-from app.features.menu import screens, service, start_args
+from app.features.menu import catalog, screens, service, start_args
+from app.features.menu import prefs_service as prefs
 from app.features.menu.screens import Ctx
 from app.features.mirror.bot import MirrorState
 from app.platform.i18n import LANGUAGE_NAMES, t
@@ -21,6 +23,19 @@ from db.models.user_locale import get_locale, set_locale
 
 logger = logging.getLogger("bot.menu")
 router = Router(name="menu")
+
+
+class SettingsState(StatesGroup):
+    """Ожидание текста: новый префикс или часовой пояс."""
+
+    waiting_prefix = State()
+    waiting_tz = State()
+
+
+_INPUT_STATES = {
+    "set_prefix": SettingsState.waiting_prefix,
+    "set_tz_input": SettingsState.waiting_tz,
+}
 
 # экраны, которые показываются и до языка/согласия
 _OPEN = {"lang", "consent", "declined"}
@@ -95,6 +110,8 @@ async def _show(
     screen = await _resolve(user.id, state, requested)
     if screen == "mirror_add":
         await state.set_state(MirrorState.waiting_for_token)
+    elif screen in _INPUT_STATES:
+        await state.set_state(_INPUT_STATES[screen])
     else:
         await state.set_state(None)  # вышли из ввода токена зеркала, если были в нём
     text, markup = await _render(screen, await _ctx(user, bot))
@@ -138,21 +155,77 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         "consent": "consent",
         "no": "declined",
         "agree": None,
+        "fn": "fn",
+        "fg": f"fg:{arg}",
+        "fm": f"fm:{arg}",
+        "ft": f"fm:{arg}",
+        "set": "set",
+        "sl": "set_lang" if arg is None else "set",
+        "tz": {None: "set_tz", "man": "set_tz_input"}.get(arg, "set"),
+        "pf": "set_prefix",
+        "ar": "set_archive",
     }.get(action, "main")
 
-    if action == "lang" and arg in LANGUAGE_NAMES:
+    toast = None
+    if action in ("lang", "sl") and arg in LANGUAGE_NAMES:
         await set_locale(user.id, arg)
     elif action == "agree":
         await service.accept_consent(user.id)
     elif action == "mirror" and arg == "cancel":
         await state.clear()
+    elif action == "ft" and arg:
+        toast = await _toggle_module(user.id, arg)
+    elif action == "tz" and arg and arg.isdigit():
+        await prefs.save_preset(user.id, int(arg))
+    elif action == "ar" and arg:
+        await prefs.toggle_archive(user.id, arg)
 
     screen = await _show(call.message, user, state, bot, requested, edit=True)
-    toast = None
     if action == "biz" and arg == "check" and screen == "biz":
         status = await service.business_status(user.id)
         toast = t(f"menu.check.{status.state}", await get_locale(user.id))
     await call.answer(toast)
+
+
+async def _toggle_module(user_id: int, module: str) -> str:
+    """Переключает модуль; текст всплывающей подсказки."""
+    locale = await get_locale(user_id)
+    result = await catalog.toggle(user_id, module)
+    if result is None:
+        return t("menu.fn.toast.denied", locale)
+    return t("menu.fn.toast.on" if result else "menu.fn.toast.off", locale)
+
+
+@router.message(Command("settings"), F.chat.type == "private")
+async def cmd_settings(message: Message, state: FSMContext, bot: Bot):
+    user = message.from_user
+    await service.register(user.id)
+    await _show(message, user, state, bot, "set", edit=False)
+
+
+@router.message(
+    SettingsState.waiting_prefix,
+    F.text,
+    ~F.text.startswith("/"),
+    F.chat.type == "private",
+)
+async def on_new_prefix(message: Message, state: FSMContext, bot: Bot):
+    locale = await get_locale(message.from_user.id)
+    if not await prefs.save_prefix(message.from_user.id, message.text.strip()):
+        await message.answer(t("menu.prefix.invalid", locale), parse_mode="html")
+        return
+    await _show(message, message.from_user, state, bot, "set", edit=False)
+
+
+@router.message(
+    SettingsState.waiting_tz, F.text, ~F.text.startswith("/"), F.chat.type == "private"
+)
+async def on_new_timezone(message: Message, state: FSMContext, bot: Bot):
+    locale = await get_locale(message.from_user.id)
+    if not await prefs.save_timezone(message.from_user.id, message.text):
+        await message.answer(t("menu.tz.invalid", locale), parse_mode="html")
+        return
+    await _show(message, message.from_user, state, bot, "set", edit=False)
 
 
 async def prompt_consent(bot: Bot, user_id: int, chat_id: int) -> bool:

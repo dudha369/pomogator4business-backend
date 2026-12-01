@@ -16,10 +16,11 @@ from db.models.user_locale import get_timezone_offset, has_chosen_locale
 # поднять при изменении условий или политики: согласие спросят заново
 CONSENT_VERSION = 1
 
-# права бизнес-бота, на которых работают функции бота (команды, профиль, истории)
-REQUIRED_RIGHTS = (
-    "can_reply",
-    "can_read_messages",
+# права, без которых бот не работает вовсе: нет чтения — не видно переписки (архив),
+# нет ответов — не выполняются команды и автоответчик. Красная кнопка — только за них.
+REQUIRED_RIGHTS = ("can_read_messages", "can_reply")
+# остальные права нужны отдельным функциям: кнопка зелёная, на экране — пометка
+OPTIONAL_RIGHTS = (
     "can_delete_sent_messages",
     "can_delete_all_messages",
     "can_edit_name",
@@ -38,7 +39,8 @@ class State(StrEnum):
 @dataclass(frozen=True)
 class Status:
     state: State
-    missing: tuple[str, ...] = ()  # нехватающие права (бизнес-бот)
+    missing: tuple[str, ...] = ()  # нехватающие обязательные права (бизнес-бот)
+    optional: tuple[str, ...] = ()  # нехватающие необязательные права (бизнес-бот)
     disabled: bool = False  # подключение есть, но выключено (бизнес-бот)
 
 
@@ -109,19 +111,30 @@ async def business_status(owner_id: int) -> Status:
         return Status(State.off)
     if not connection["is_enabled"]:
         return Status(State.problem, disabled=True)
-    missing = missing_rights(connection.get("rights_json"))
-    return Status(State.problem, missing=missing) if missing else Status(State.ok)
+    rights_json = connection.get("rights_json")
+    missing = missing_rights(rights_json)
+    if missing:
+        return Status(State.problem, missing=missing)
+    return Status(State.ok, optional=missing_optional(rights_json))
 
 
-def missing_rights(rights_json: str | None) -> tuple[str, ...]:
-    """Права из REQUIRED_RIGHTS, которых нет. Нет данных о правах — не придираемся."""
+def _lacking(rights_json: str | None, names: tuple[str, ...]) -> tuple[str, ...]:
+    """Права из `names`, которых нет. Нет данных о правах — не придираемся."""
     try:
         rights = json.loads(rights_json) if rights_json else {}
     except ValueError:
         rights = {}
     if not rights:
         return ()
-    return tuple(name for name in REQUIRED_RIGHTS if not rights.get(name))
+    return tuple(name for name in names if not rights.get(name))
+
+
+def missing_rights(rights_json: str | None) -> tuple[str, ...]:
+    return _lacking(rights_json, REQUIRED_RIGHTS)
+
+
+def missing_optional(rights_json: str | None) -> tuple[str, ...]:
+    return _lacking(rights_json, OPTIONAL_RIGHTS)
 
 
 async def userbot_status(owner_id: int) -> Status | None:

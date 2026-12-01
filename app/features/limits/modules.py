@@ -1,0 +1,121 @@
+"""Доступ к модулям команд по тарифу: надстройка над любым модулем, без правок самих команд.
+
+Правила лежат в БД (`PlanFeature`: тариф × модуль → включён, квота за период). Нет строки —
+доступно без ограничений, поэтому до настройки поведение прежнее. Решение принимает одна
+функция: диспетчер вызывает `use` (засчитывает использование), меню — `peek` (только
+смотрит). Без aiogram. Пассивные модули без команд (архив, проверка ссылок) не закрываются
+никогда: тариф не должен случайно отключить архив.
+
+Админ-панель (задача 30) заменит `overrides()` чтением таблицы: скрыть модуль, выключить
+для всех, подменить описание."""
+
+import time
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from app.features.limits import queries
+from app.features.limits.plans import ADMIN, PLAN_ORDER, window_start
+from app.features.limits.service import plan_of
+from app.platform.telegram.registry import registry
+from app.platform.ttl_cache import ttl_cache
+
+
+class State(StrEnum):
+    ok = "ok"
+    locked = "locked"  # на тарифе модуль выключен
+    quota = "quota"  # квота за период исчерпана
+    off = "off"  # выключен для всех администратором
+
+
+@dataclass(frozen=True)
+class Access:
+    state: State
+    min_plan: str | None = None  # с какого тарифа доступно (для locked)
+    quota: int | None = None
+    period: str | None = None
+    used: int = 0
+
+    @property
+    def allowed(self) -> bool:
+        return self.state is State.ok
+
+
+@dataclass(frozen=True)
+class ModuleOverride:
+    """Переопределение от администратора (задача 30): для всех пользователей."""
+
+    hidden: bool = False  # не показывать в списках
+    disabled: bool = False  # выключен для всех
+    description: dict[str, str] = field(default_factory=dict)  # язык → текст
+
+
+async def overrides() -> dict[str, ModuleOverride]:
+    """Точка подключения админ-панели. Пока переопределений нет."""
+    return {}
+
+
+@ttl_cache
+async def _rules() -> dict[tuple[str, str], dict]:
+    return await queries.feature_rules()
+
+
+def metric(module: str) -> str:
+    """Имя счётчика использований в `usage_counters`."""
+    return f"mod:{module}"
+
+
+def gateable(module: str) -> bool:
+    """Закрыть тарифом можно только модуль с командами."""
+    return bool(registry.modules().get(module))
+
+
+def min_plan(module: str, rules: dict) -> str | None:
+    for plan in PLAN_ORDER:
+        rule = rules.get((plan, module))
+        if rule is None or rule["enabled"]:
+            return plan
+    return None  # не доступен ни на одном тарифе
+
+
+async def _decide(
+    owner_id: int, module: str, consume: bool, now: int | None = None
+) -> Access:
+    if not gateable(module):
+        return Access(State.ok)
+    plan = (await plan_of(owner_id))["plan"]
+    if plan == ADMIN:
+        return Access(State.ok)
+    override = (await overrides()).get(module)
+    if override and override.disabled:
+        return Access(State.off)
+    rules = await _rules()
+    rule = rules.get((plan, module))
+    if rule is None:
+        return Access(State.ok)
+    if not rule["enabled"]:
+        return Access(State.locked, min_plan=min_plan(module, rules))
+    quota, period = rule["quota"], rule["period"]
+    if quota is None:
+        return Access(State.ok)
+    start = window_start(period, int(time.time()) if now is None else now)
+    name = metric(module)
+    if consume:
+        if await queries.consume(owner_id, name, start, 1, quota):
+            return Access(State.ok, quota=quota, period=period)
+        used = quota
+    else:
+        used = await queries.get_used(owner_id, name, start)
+        if used < quota:
+            return Access(State.ok, quota=quota, period=period, used=used)
+    return Access(State.quota, quota=quota, period=period, used=used)
+
+
+async def peek(owner_id: int, module: str, now: int | None = None) -> Access:
+    """Состояние доступа без учёта использования (меню, запасные обработчики)."""
+    return await _decide(owner_id, module, False, now)
+
+
+async def use(owner_id: int, module: str, now: int | None = None) -> Access:
+    """Доступ на одно использование. ВНИМАНИЕ: разрешённое использование сразу
+    засчитывается в квоту; вызывать один раз на выполнение команды."""
+    return await _decide(owner_id, module, True, now)

@@ -1,7 +1,7 @@
 from tortoise.exceptions import IntegrityError
 from tortoise.expressions import F
 
-from app.features.limits.models import OwnerPlan, UsageCounter
+from app.features.limits.models import OwnerPlan, PlanFeature, UsageCounter
 from app.platform.ttl_cache import clear_all
 
 
@@ -51,3 +51,35 @@ async def consume(owner_id: int, metric: str, period: int, need: int, limit: int
 
 async def purge_before(period: int) -> int:
     return await UsageCounter.filter(period_start__lt=period).delete()
+
+
+async def feature_rules() -> dict[tuple[str, str], dict]:
+    """Все правила доступа: (тариф, функция) → {enabled, quota, period}."""
+    rows = await PlanFeature.all().values(
+        "plan", "feature", "enabled", "quota", "period"
+    )
+    return {
+        (r["plan"], r["feature"]): {k: r[k] for k in ("enabled", "quota", "period")}
+        for r in rows
+    }
+
+
+async def set_feature(
+    plan: str,
+    feature: str,
+    enabled: bool = True,
+    quota: int | None = None,
+    period: str = "day",
+) -> None:
+    await PlanFeature.update_or_create(
+        plan=plan,
+        feature=feature,
+        defaults={"enabled": enabled, "quota": quota, "period": period},
+    )
+    clear_all()
+
+
+async def delete_feature(plan: str, feature: str) -> bool:
+    deleted = bool(await PlanFeature.filter(plan=plan, feature=feature).delete())
+    clear_all()
+    return deleted
