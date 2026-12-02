@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.features.admin import gate
 from app.features.mirror.manager import mirror_manager
 from app.features.mirror.queries import get_mirror
 from app.features.mirror.setup import (
@@ -50,6 +51,9 @@ async def api_connect_mirror(
     except MirrorSetupError as exc:
         if exc.code == "start_failed":
             raise HTTPException(status_code=503, detail="start_failed") from exc
+        if exc.code == "feature_disabled":
+            block = await gate.feature_block("mirrors", user["id"])
+            raise gate.block_error(block or gate.Block("feature_disabled")) from exc
         if exc.code == "limit_reached":
             raise HTTPException(status_code=403, detail="limit_reached") from exc
         detail = (

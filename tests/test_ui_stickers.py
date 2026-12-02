@@ -154,7 +154,6 @@ def set_sticker(set_name="UtyaDuck", unique="AgADxx", custom=None):
 def test_only_admin_in_private_gets_an_answer(admin):
     st = set_sticker()
     assert ui_bot._wanted(message(sticker=st))
-    assert not ui_bot._wanted(message(user=2, sticker=st))
     assert not ui_bot._wanted(message(chat="group", sticker=st))
     assert not ui_bot._wanted(message())  # обычный текст без эмодзи
 

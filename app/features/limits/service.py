@@ -3,11 +3,11 @@
 import time
 from dataclasses import dataclass
 
+from app.features.admin.roles import is_admin
 from app.features.limits import queries
 from app.features.limits.plans import (
     ADMIN,
     METRICS,
-    admin_ids,
     limit_for,
     period_start,
 )
@@ -32,7 +32,7 @@ class Denied:
 async def plan_of(owner_id: int) -> dict:
     """{plan, source, expires_at}. Владелец проекта — виртуальный план `admin`;
     нет строки или срок истёк — free (мягко: данные при этом не трогаем)."""
-    if owner_id in admin_ids():
+    if await is_admin(owner_id):
         return {"plan": ADMIN, "source": "admin", "expires_at": None}
     row = await queries.get_plan(owner_id)
     if row and (row["expires_at"] is None or row["expires_at"] > time.time()):

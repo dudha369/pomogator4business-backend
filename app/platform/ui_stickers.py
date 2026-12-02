@@ -30,9 +30,8 @@ def sticker(set_name: str, file_unique_id: str) -> StickerRef:
 
 
 REGISTRY: dict[str, StickerRef] = {
-    "error_forbidden": sticker("UtyaDuck", "AgADWhYAAqKeqUk"),  # уточка, запрет
-    "error_crying": sticker("UtyaDuck", "AgADRh4AAvyUOEk"),  # уточка плачет
+    "error_forbidden": sticker("UtyaDuckFull", "AgADWhYAAqKeqUk"),
+    "error_crying": sticker("UtyaDuck", "AgADRh4AAvyUOEk"),
 }
 
-# Имена для OpenAPI: из реестра, поэтому TypeScript-тип обновляется сам.
 StickerName = StrEnum("StickerName", {name: name for name in REGISTRY})

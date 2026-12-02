@@ -6,9 +6,21 @@ from app.features.menu.models import BotAsset, BotUser
 from db.models.connection import Connection
 
 
-async def touch(user_id: int, now: datetime) -> bool:
-    """Обновляет last_seen; строку НЕ создаёт (её создаёт `/start`). True — строка есть."""
-    return bool(await BotUser.filter(user_id=user_id).update(last_seen=now))
+async def touch(
+    user_id: int,
+    now: datetime,
+    *,
+    username: str | None = None,
+    name: str | None = None,
+    profile: bool = False,
+) -> bool:
+    """Обновляет last_seen; строку НЕ создаёт (её создаёт `/start`). True — строка есть.
+    С `profile=True` обновляет и публичные username/name (None — их нет у человека)."""
+    values: dict = {"last_seen": now}
+    if profile or username or name:
+        values["username"] = username.lower()[:32] if username else None
+        values["name"] = name[:64] if name else None
+    return bool(await BotUser.filter(user_id=user_id).update(**values))
 
 
 async def register(

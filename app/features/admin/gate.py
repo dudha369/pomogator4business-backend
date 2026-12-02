@@ -1,0 +1,114 @@
+"""Единая точка решений «можно ли этому пользователю/владельцу сейчас». Без aiogram.
+
+Используют: middleware бота (`admin/middleware.py`), `require_user` (REST), фоновые циклы,
+менеджеры юзербота и зеркал, kill-switch функций. Все чтения — через кэш 5 с."""
+
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from app.features.admin import flags
+from app.features.admin.models import Ban, UserLabel
+from app.features.admin.roles import is_staff
+from app.platform.api.errors import ApiErrorCode, api_error
+from app.platform.ttl_cache import ttl_cache
+
+BETA = "beta"
+
+
+@dataclass(frozen=True)
+class Block:
+    code: str  # banned | maintenance | not_allowed | feature_disabled
+    message: str | None = None  # причина бана, текст перерыва, причина выключения
+    until: int | None = None
+
+
+@ttl_cache
+async def active_bans() -> dict[int, dict]:
+    """user_id → {reason, until} по всем действующим банам (их единицы, один запрос на 5 с)."""
+    now = time.time()
+    rows = await Ban.filter(lifted_at=None).values("user_id", "reason", "until")
+    return {r["user_id"]: r for r in rows if r["until"] is None or r["until"] > now}
+
+
+@ttl_cache
+async def labels_of(user_id: int) -> frozenset[str]:
+    return frozenset(
+        await UserLabel.filter(user_id=user_id).values_list("label", flat=True)
+    )
+
+
+async def ban_of(user_id: int) -> Block | None:
+    row = (await active_bans()).get(user_id)
+    if row is None:
+        return None
+    return Block("banned", row["reason"], row["until"])
+
+
+async def user_block(user_id: int) -> Block | None:
+    """Для личных сообщений боту и мини-приложения. Персонал проходит всегда."""
+    if await is_staff(user_id):
+        return None
+    if block := await ban_of(user_id):
+        return block
+    maintenance = await flags.maintenance()
+    if maintenance and maintenance.active:
+        return Block("maintenance", maintenance.text, maintenance.until)
+    access = await flags.access()
+    if access["mode"] == "admins" or (
+        access["mode"] == "beta" and BETA not in await labels_of(user_id)
+    ):
+        return Block("not_allowed")
+    return None
+
+
+async def paused(owner_id: int) -> bool:
+    """Фоновые «ответы» владельцу (часы, напоминания, отложенные): забанен или идёт перерыв."""
+    if owner_id in await active_bans():
+        return True
+    maintenance = await flags.maintenance()
+    return bool(maintenance and maintenance.active and not await is_staff(owner_id))
+
+
+async def feature_block(name: str, user_id: int) -> Block | None:
+    """Kill-switch функции: выкл для всех, либо только для персонала и метки beta."""
+    state = await flags.feature(name)
+    if state["mode"] == "on" or await is_staff(user_id):
+        return None
+    if state["mode"] == "list" and BETA in await labels_of(user_id):
+        return None
+    return Block("feature_disabled", state["reason"])
+
+
+async def feature_on(name: str, user_id: int) -> bool:
+    return await feature_block(name, user_id) is None
+
+
+async def registration_closed() -> bool:
+    """Исчерпан суточный лимит НОВЫХ пользователей (существующих не касается)."""
+    limit = (await flags.access())["new_per_day"]
+    if not limit:
+        return False
+    from app.features.menu.models import BotUser
+
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    return await BotUser.filter(first_seen__gte=start).count() >= limit
+
+
+def block_error(block: Block):
+    """Ошибка REST для блокировки: код и поля (`until`, `message`) читает фронтенд."""
+    if block.code == "banned":
+        return api_error(
+            403, ApiErrorCode.banned, message=block.message, until=block.until
+        )
+    if block.code == "maintenance":
+        return api_error(
+            503,
+            ApiErrorCode.maintenance,
+            message=block.message,
+            until=block.until,
+            reason="maintenance_mode",  # прежний фронтенд читал причину
+        )
+    if block.code == "feature_disabled":
+        return api_error(403, ApiErrorCode.feature_disabled, message=block.message)
+    return api_error(403, ApiErrorCode.not_allowed, message=block.message)

@@ -37,6 +37,13 @@ class Settings(BaseSettings):
 
     # владелец проекта: id через запятую; безлимитный план (app/features/limits)
     ADMIN_USER_IDS: str = ""
+    # админ-панель (app/features/admin): аварийный выход, пороги, сроки хранения
+    ADMIN_FLAGS_OFF: bool = False  # игнорировать app_flags (перерыв, доступ, функции)
+    ADMIN_WARN_LIMIT: int = 3  # предупреждений до автобана
+    ADMIN_WARN_BAN_HOURS: int = 24  # срок автобана
+    ADMIN_ACTIONS_PER_MINUTE: int = 30  # лимит изменяющих действий одного админа
+    ADMIN_AUDIT_RETENTION_DAYS: int = 365
+    USER_DAILY_RETENTION_DAYS: int = 400
     # лимиты планов: `метрика=число,…` (-1 — без лимита), см. app/features/limits/plans.py;
     # не названные метрики берут значения из кода
     PLAN_LIMITS_FREE: str = ""
@@ -202,6 +209,7 @@ TORTOISE_ORM = {
                 "app.features.userbot.models",
                 "app.features.limits.models",
                 "app.features.menu.models",
+                "app.features.admin.models",
                 "aerich.models",
             ],
             "default_connection": "default",

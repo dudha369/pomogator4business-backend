@@ -4,7 +4,8 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from app.features.limits.plans import admin_ids
+from app.features.admin.filters import IsAdmin
+from app.features.admin.roles import is_admin
 from app.features.ops import notify, service
 from app.features.ops.models import ErrorEvent
 from app.platform.i18n import t
@@ -13,14 +14,10 @@ from db.models.user_locale import get_locale
 router = Router(name="ops")
 
 
-def _is_admin(user) -> bool:
-    return bool(user and user.id in admin_ids())
-
-
 @router.callback_query(F.data.startswith("ops:"))
 async def on_button(cq: CallbackQuery) -> None:
     locale = await get_locale(cq.from_user.id)
-    if not _is_admin(cq.from_user):
+    if not await is_admin(cq.from_user.id):
         await cq.answer(t("ops.cb.denied", locale), show_alert=True)
         return
     try:
@@ -51,9 +48,7 @@ async def on_button(cq: CallbackQuery) -> None:
         await cq.answer()
 
 
-@router.message(
-    Command("status"), F.chat.type == "private", F.from_user.func(_is_admin)
-)
+@router.message(Command("status"), F.chat.type == "private", IsAdmin())
 async def on_status(message: Message) -> None:
     await message.answer(
         await notify.status_message(message.from_user.id), parse_mode="html"

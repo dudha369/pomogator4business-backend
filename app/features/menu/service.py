@@ -3,11 +3,11 @@
 Состояния «проблема» берутся из тех же проверок, что и предупреждения (`alerts.states`)."""
 
 import json
-import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 
+from app.features.admin import activity as activity_state
 from app.features.alerts.states import CHECKS
 from app.features.menu import queries
 from config import settings
@@ -57,26 +57,26 @@ def _now() -> datetime:
 
 # --- реестр пользователей ----------------------------------------------------------------
 
-_last_touch: dict[int, float] = {}
+# троттлинг и учёт дней живут в admin.activity (общие для бота и мини-приложения)
+_last_touch = activity_state._last_touch
 
 
-async def activity(user_id: int) -> None:
+async def activity(
+    user_id: int,
+    username: str | None = None,
+    name: str | None = None,
+    *,
+    profile: bool = False,
+) -> None:
     """Отметка активности не чаще раза в BOT_USERS_TOUCH_MINUTES на пользователя."""
-    now = time.monotonic()
-    last = _last_touch.get(user_id)
-    if last is not None and now - last < settings.BOT_USERS_TOUCH_MINUTES * 60:
-        return
-    await queries.touch(user_id, _now())
-    _last_touch[user_id] = (
-        now  # после успешной записи: сбой повторится на следующем событии
-    )
+    await activity_state.seen(user_id, username, name, profile=profile)
 
 
 async def register(
     user_id: int, source: str | None = None, start_arg: str | None = None
 ) -> bool:
     created = await queries.register(user_id, _now(), source, start_arg)
-    _last_touch[user_id] = time.monotonic()
+    activity_state.remember_touch(user_id)
     return created
 
 

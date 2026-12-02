@@ -10,6 +10,7 @@ from aiogram.exceptions import (
     TelegramServerError,
 )
 
+from app.features.admin import gate
 from app.features.alerts.bot import report
 from app.features.emoji_clock import DEFAULT_STYLE_ID as DEFAULT_CLOCK_STYLE
 from app.features.emoji_clock.queries import (
@@ -97,6 +98,9 @@ async def emoji_clock_tick(bot):
     if not settings:
         return
 
+    settings = [s for s in settings if not await gate.paused(s[0])]
+    if not settings:
+        return
     offsets = await get_timezone_offsets_for([owner_id for owner_id, _ in settings])
     now_utc = datetime.now(UTC)
     cache = {}

@@ -38,6 +38,353 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Access */
+        put: operations["set_access_api_admin_access_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Admins */
+        get: operations["list_admins_api_admin_admins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/admins/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Admin */
+        put: operations["set_admin_api_admin_admins__user_id__put"];
+        post?: never;
+        /** Remove Admin */
+        delete: operations["remove_admin_api_admin_admins__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/amnesty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Amnesty
+         * @description Амнистия: разбанить всех. Только с `confirm=true`.
+         */
+        post: operations["amnesty_api_admin_amnesty_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit */
+        get: operations["audit_api_admin_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/features/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Feature */
+        put: operations["set_feature_api_admin_features__name__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Maintenance */
+        put: operations["set_maintenance_api_admin_maintenance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description Роль текущего пользователя; для остальных `role=null` (200: страница не должна падать).
+         */
+        get: operations["me_api_admin_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_admin_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users_api_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** User Card */
+        get: operations["user_card_api_admin_users__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ban */
+        post: operations["ban_api_admin_users__user_id__ban_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/disconnect-mirror": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Mirror */
+        post: operations["disconnect_mirror_api_admin_users__user_id__disconnect_mirror_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/disconnect-userbot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disconnect Userbot */
+        post: operations["disconnect_userbot_api_admin_users__user_id__disconnect_userbot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/labels/{label}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Label */
+        put: operations["label_api_admin_users__user_id__labels__label__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Note */
+        put: operations["note_api_admin_users__user_id__note_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/reset-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Alerts */
+        post: operations["reset_alerts_api_admin_users__user_id__reset_alerts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/reset-counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Counters */
+        post: operations["reset_counters_api_admin_users__user_id__reset_counters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/unban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unban */
+        post: operations["unban_api_admin_users__user_id__unban_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/warn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Warn */
+        post: operations["warn_api_admin_users__user_id__warn_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai": {
         parameters: {
             query?: never;
@@ -174,6 +521,26 @@ export interface paths {
         post?: never;
         /** Delete Alias */
         delete: operations["delete_alias_api_aliases__alias__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App Status
+         * @description Баннер планового перерыва и выключенные функции — для любого пользователя.
+         */
+        get: operations["app_status_api_app_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1030,6 +1397,380 @@ export interface components {
             /** Timezone Offset Minutes */
             timezone_offset_minutes: number;
         };
+        /** AdminAccessIn */
+        AdminAccessIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "open" | "admins" | "beta";
+            /** New Per Day */
+            new_per_day?: number | null;
+        };
+        /** AdminAccessOut */
+        AdminAccessOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "open" | "admins" | "beta";
+            /** New Per Day */
+            new_per_day: number | null;
+        };
+        /** AdminAlertOut */
+        AdminAlertOut: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Last At */
+            last_at: number;
+        };
+        /**
+         * AdminAppStatusOut
+         * @description Для всех пользователей: баннер планового перерыва и выключенные функции.
+         */
+        AdminAppStatusOut: {
+            /** Features Off */
+            features_off: string[];
+            maintenance: components["schemas"]["AdminMaintenanceOut"] | null;
+        };
+        /** AdminAuditOut */
+        AdminAuditOut: {
+            /** Action */
+            action: string;
+            /** Actor Id */
+            actor_id: number;
+            /** Created At */
+            created_at: number | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Target Id */
+            target_id: number | null;
+        };
+        /** AdminBanIn */
+        AdminBanIn: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm?: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Until */
+            until?: number | null;
+        };
+        /** AdminBanOut */
+        AdminBanOut: {
+            /** Active */
+            active: boolean;
+            /** By */
+            by: number;
+            /** Created At */
+            created_at: number | null;
+            /** Id */
+            id: number;
+            /** Lifted */
+            lifted: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Until */
+            until: number | null;
+        };
+        /** AdminBanResultOut */
+        AdminBanResultOut: {
+            /** Id */
+            id: number;
+        };
+        /** AdminBusinessOut */
+        AdminBusinessOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Since */
+            since: number | null;
+        };
+        /**
+         * AdminConfirm
+         * @description Опасные действия сервер принимает только с явным подтверждением.
+         */
+        AdminConfirm: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm?: boolean;
+        };
+        /** AdminConnectionsOut */
+        AdminConnectionsOut: {
+            business: components["schemas"]["AdminBusinessOut"] | null;
+            mirror: components["schemas"]["AdminMirrorOut"] | null;
+            userbot: components["schemas"]["AdminUserbotOut"] | null;
+        };
+        /** AdminCountOut */
+        AdminCountOut: {
+            /** Count */
+            count: number;
+        };
+        /** AdminFeatureIn */
+        AdminFeatureIn: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm?: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "on" | "off" | "list";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AdminFeatureOut */
+        AdminFeatureOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "on" | "off" | "list";
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /** AdminLabelIn */
+        AdminLabelIn: {
+            /** On */
+            on: boolean;
+        };
+        /** AdminLimitOut */
+        AdminLimitOut: {
+            /** Limit */
+            limit: number | null;
+            /** Metric */
+            metric: string;
+            /** Period */
+            period: string;
+            /** Used */
+            used: number | null;
+        };
+        /** AdminMaintenanceIn */
+        AdminMaintenanceIn: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm?: boolean;
+            /** Mode */
+            mode: ("soft" | "full") | null;
+            /** Starts At */
+            starts_at?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Until */
+            until?: number | null;
+        };
+        /** AdminMaintenanceOut */
+        AdminMaintenanceOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "soft" | "full";
+            /** Starts At */
+            starts_at: number | null;
+            /** Text */
+            text: string | null;
+            /** Until */
+            until: number | null;
+        };
+        /** AdminMeOut */
+        AdminMeOut: {
+            /** Permissions */
+            permissions: string[];
+            /** Role */
+            role: ("root" | "admin" | "support") | null;
+        };
+        /** AdminMirrorOut */
+        AdminMirrorOut: {
+            /** Running */
+            running: boolean;
+            /** Username */
+            username: string | null;
+        };
+        /** AdminNoteIn */
+        AdminNoteIn: {
+            /** Note */
+            note?: string | null;
+        };
+        /** AdminOkOut */
+        AdminOkOut: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok?: boolean;
+        };
+        /** AdminOverviewOut */
+        AdminOverviewOut: {
+            access: components["schemas"]["AdminAccessOut"];
+            /** Banned */
+            banned: number;
+            /** Dau */
+            dau: number;
+            /** Features */
+            features: components["schemas"]["AdminFeatureOut"][];
+            maintenance: components["schemas"]["AdminMaintenanceOut"] | null;
+            /** Mau */
+            mau: number;
+            /** New 24H */
+            new_24h: number;
+            /** Users */
+            users: number;
+            /** Wau */
+            wau: number;
+        };
+        /** AdminPlanOut */
+        AdminPlanOut: {
+            /** Expires At */
+            expires_at: number | null;
+            /** Plan */
+            plan: string;
+            /** Source */
+            source: string;
+        };
+        /** AdminRoleIn */
+        AdminRoleIn: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm?: boolean;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "support";
+        };
+        /** AdminRow */
+        AdminRow: {
+            /** Added By */
+            added_by: number | null;
+            /** Created At */
+            created_at: number | null;
+            /** Name */
+            name: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "root" | "admin" | "support";
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string | null;
+        };
+        /** AdminUserCardOut */
+        AdminUserCardOut: {
+            /** Active Days 30 */
+            active_days_30: number;
+            /** Alerts */
+            alerts: components["schemas"]["AdminAlertOut"][];
+            /** Audit */
+            audit: components["schemas"]["AdminAuditOut"][];
+            /** Banned */
+            banned: boolean;
+            /** Bans */
+            bans: components["schemas"]["AdminBanOut"][];
+            connections: components["schemas"]["AdminConnectionsOut"];
+            /** First Seen */
+            first_seen: number | null;
+            /** Labels */
+            labels: string[];
+            /** Last Seen */
+            last_seen: number | null;
+            /** Limits */
+            limits: components["schemas"]["AdminLimitOut"][];
+            /** Locale */
+            locale: string | null;
+            /** Name */
+            name: string | null;
+            /** Note */
+            note: string | null;
+            plan: components["schemas"]["AdminPlanOut"];
+            /** Role */
+            role: ("root" | "admin" | "support") | null;
+            /** Source */
+            source: string | null;
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string | null;
+            /** Warnings */
+            warnings: components["schemas"]["AdminWarningOut"][];
+        };
+        /** AdminUserRow */
+        AdminUserRow: {
+            /** Banned */
+            banned: boolean;
+            /** First Seen */
+            first_seen: number | null;
+            /** Labels */
+            labels: string[];
+            /** Last Seen */
+            last_seen: number | null;
+            /** Name */
+            name: string | null;
+            /** Source */
+            source: string | null;
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string | null;
+        };
+        /** AdminUserbotOut */
+        AdminUserbotOut: {
+            /** Connected */
+            connected: boolean;
+            /** Status */
+            status: string;
+        };
+        /** AdminUsersOut */
+        AdminUsersOut: {
+            /** Items */
+            items: components["schemas"]["AdminUserRow"][];
+            /** Total */
+            total: number;
+        };
+        /** AdminWarnIn */
+        AdminWarnIn: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AdminWarnOut */
+        AdminWarnOut: {
+            /** Auto Ban */
+            auto_ban: boolean;
+            /** Warnings */
+            warnings: number;
+        };
+        /** AdminWarningOut */
+        AdminWarningOut: {
+            /** By */
+            by: number;
+            /** Created At */
+            created_at: number | null;
+            /** Id */
+            id: number;
+            /** Reason */
+            reason: string | null;
+        };
         /** AiCore */
         AiCore: {
             /** Daily Limit */
@@ -1153,7 +1894,7 @@ export interface components {
          * ApiErrorCode
          * @enum {string}
          */
-        ApiErrorCode: "maintenance" | "session_expired" | "not_allowed" | "banned" | "feature_disabled" | "limit_reached" | "rate_limited" | "bad_request" | "not_found" | "conflict" | "validation_error" | "upstream_error" | "internal_error" | "start_failed" | "invalid_format" | "connection_failed" | "consent_required" | "not_waiting_password" | "userbot_unavailable";
+        ApiErrorCode: "maintenance" | "session_expired" | "not_allowed" | "banned" | "feature_disabled" | "limit_reached" | "rate_limited" | "bad_request" | "not_found" | "conflict" | "validation_error" | "upstream_error" | "internal_error" | "start_failed" | "invalid_format" | "connection_failed" | "consent_required" | "not_waiting_password" | "userbot_unavailable" | "admin_forbidden";
         /** ApiErrorOut */
         ApiErrorOut: {
             code: components["schemas"]["ApiErrorCode"];
@@ -2268,6 +3009,743 @@ export interface operations {
             };
         };
     };
+    set_access_api_admin_access_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAccessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_admins_api_admin_admins_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_admin_api_admin_admins__user_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_admin_api_admin_admins__user_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    amnesty_api_admin_amnesty_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_api_admin_audit_get: {
+        parameters: {
+            query?: {
+                actor?: number | null;
+                target?: number | null;
+                action?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuditOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_feature_api_admin_features__name__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminFeatureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_maintenance_api_admin_maintenance_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMaintenanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me_api_admin_me_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_admin_overview_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_admin_users_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                banned?: boolean | null;
+                label?: string | null;
+                source?: string | null;
+                plan?: string | null;
+                active_days?: number | null;
+                offset?: number;
+                limit?: number;
+            };
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUsersOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user_card_api_admin_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserCardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ban_api_admin_users__user_id__ban_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminBanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBanResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_mirror_api_admin_users__user_id__disconnect_mirror_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_userbot_api_admin_users__user_id__disconnect_userbot_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    label_api_admin_users__user_id__labels__label__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+                label: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLabelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    note_api_admin_users__user_id__note_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_alerts_api_admin_users__user_id__reset_alerts_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_counters_api_admin_users__user_id__reset_counters_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unban_api_admin_users__user_id__unban_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    warn_api_admin_users__user_id__warn_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminWarnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminWarnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_ai_api_ai_get: {
         parameters: {
             query?: never;
@@ -2585,6 +4063,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Deleted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    app_status_api_app_status_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAppStatusOut"];
                 };
             };
             /** @description Validation Error */

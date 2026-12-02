@@ -6,7 +6,7 @@ import json
 
 from fastapi import APIRouter, Header, HTTPException
 
-from app.features.limits.plans import admin_ids
+from app.features.admin.roles import is_admin
 from app.features.ops import health
 from app.platform.telegram.auth import validate_init_data
 from config import settings
@@ -14,7 +14,7 @@ from config import settings
 health_router = APIRouter()
 
 
-def _authorized(secret: str | None, init_data: str | None) -> bool:
+async def _authorized(secret: str | None, init_data: str | None) -> bool:
     if (
         secret
         and settings.HEALTH_SECRET
@@ -27,7 +27,7 @@ def _authorized(secret: str | None, init_data: str | None) -> bool:
             user = json.loads(parsed["user"]) if parsed else None
         except Exception:
             user = None
-        return bool(user and user.get("id") in admin_ids())
+        return bool(user and await is_admin(user.get("id")))
     return False
 
 
@@ -38,6 +38,6 @@ async def health_deep(
     x_health_secret: str | None = Header(default=None),
     x_telegram_init_data: str | None = Header(default=None),
 ):
-    if not _authorized(x_health_secret, x_telegram_init_data):
+    if not await _authorized(x_health_secret, x_telegram_init_data):
         raise HTTPException(status_code=403, detail="Forbidden")
     return await health.collect(deep=True)

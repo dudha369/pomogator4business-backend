@@ -3,6 +3,7 @@ import time
 
 from aiogram import Bot as AiogramBot
 
+from app.features.admin import gate
 from app.features.alerts import service as alerts
 from app.features.limits.bot import enforce
 from app.features.mirror.manager import MirrorStartError, mirror_manager
@@ -14,7 +15,7 @@ _TOKEN_PATTERN = re.compile(r"^\d+:[A-Za-z0-9_-]{30,50}$")
 
 class MirrorSetupError(Exception):
     def __init__(self, code: str):
-        self.code = code  # "invalid_format" | "connection_failed" | "start_failed" | "limit_reached"
+        self.code = code  # "invalid_format" | "connection_failed" | "start_failed" | "limit_reached" | "feature_disabled"
         super().__init__(code)
 
 
@@ -27,6 +28,8 @@ async def connect_mirror(owner_id: int, token: str) -> str:
         raise MirrorSetupError("invalid_format")
     # зеркало одно на владельца (MirrorBot.owner_id — ключ) и заменяется новым,
     # поэтому «уже подключённых, кроме заменяемого» всегда 0
+    if not await gate.feature_on("mirrors", owner_id):
+        raise MirrorSetupError("feature_disabled")
     if not await enforce(owner_id, "mirrors", current=0):
         raise MirrorSetupError("limit_reached")
 

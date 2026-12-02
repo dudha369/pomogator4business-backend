@@ -22,6 +22,7 @@ _ERROR_KEYS = {
     "connection_failed": "mirror.connection_failed",
     "start_failed": "mirror.start_failed",
     "limit_reached": "mirror.limit_reached",
+    "feature_disabled": "admin.feature_off",
 }
 
 

@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.features.admin import gate
 from app.features.userbot import login, qr, service
 from app.features.userbot.manager import manager
 from app.platform.api.deps import require_user
@@ -58,6 +59,8 @@ async def get_userbot(user: dict = Depends(require_user)):
 async def start_login(payload: LoginIn, user: dict = Depends(require_user)):
     if not payload.consent:
         raise HTTPException(status_code=400, detail={"reason": "consent_required"})
+    if block := await gate.feature_block("userbot", user["id"]):
+        raise gate.block_error(block)
     if reason := await service.start_login(user["id"]):
         raise HTTPException(status_code=409, detail={"reason": reason})
     return await _state(user["id"])

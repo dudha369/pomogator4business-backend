@@ -7,6 +7,7 @@ import asyncio
 import logging
 import time
 
+from app.features.admin import gate
 from app.features.autoresponder.queries import log_autoreply
 from app.features.chats.service import parse_filters
 from app.features.history.service import get_history_entry
@@ -105,6 +106,8 @@ async def run_reminders_loop(bot):
     while True:
         try:
             for owner_id in await list_reminder_owner_ids():
+                if await gate.paused(owner_id):
+                    continue  # бан или перерыв: напоминания не отправляем
                 try:
                     await process_owner(bot, owner_id)
                 except Exception:

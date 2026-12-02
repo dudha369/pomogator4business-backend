@@ -14,7 +14,14 @@ class BotUser(Model):
     source = fields.CharField(max_length=64, null=True)
     # первый сырой аргумент `/start` (для `ref_<код>` в задаче 26)
     start_arg = fields.CharField(max_length=64, null=True)
-    banned = fields.BooleanField(default=False)  # логика бана — задача 29
+    banned = fields.BooleanField(
+        default=False
+    )  # флаг для фильтров; истина — таблица `bans`
+    # публичные данные профиля (для поиска в админ-панели); обновляются при активности
+    username = fields.CharField(
+        max_length=32, null=True, db_index=True
+    )  # в нижнем регистре
+    name = fields.CharField(max_length=64, null=True)
     consent_version = fields.SmallIntField(null=True)
     consent_at = fields.DatetimeField(null=True)
     # постоянная reply-клавиатура внизу чата (необязательная настройка, по умолчанию выключена)
