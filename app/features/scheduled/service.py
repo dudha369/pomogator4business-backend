@@ -10,12 +10,14 @@ import logging
 import time
 from contextlib import suppress
 
+from app.features.admin import gate
 from app.features.scheduled.queries import (
     add_scheduled_task,
     claim_scheduled_task,
     list_due_scheduled_tasks,
     next_scheduled_run_at,
 )
+from app.features.vault import service as vault
 from app.platform.telegram.self_actions import delete_own_messages
 
 logger = logging.getLogger("bot.scheduled")
@@ -63,6 +65,8 @@ async def process_due(bot, now=None) -> int:
     now = int(now if now is not None else time.time())
     done = 0
     for task in await list_due_scheduled_tasks(now):
+        if await gate.paused(await vault.owner_of(task["connection_id"]) or 0):
+            continue  # бан или перерыв: задача ждёт, не пропадает
         # at-most-once: забираем до выполнения (на деплое живут два процесса)
         if not await claim_scheduled_task(task["id"]):
             continue

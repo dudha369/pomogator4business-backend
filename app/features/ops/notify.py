@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from app.features.limits.plans import admin_ids
+from app.features.admin.roles import admin_ids
 from app.features.ops import service
 from app.features.ops.models import ErrorEvent
 from app.platform.i18n import t
@@ -42,10 +42,12 @@ async def _locale(user_id: int) -> str:
         return "ru"
 
 
-async def send_to_admins(render: Render, *, silent: bool = False) -> int:
+async def send_to_admins(
+    render: Render, *, silent: bool = False, ids: frozenset[int] | None = None
+) -> int:
     """Рассылает всем администраторам, текст — на языке каждого. Не бросает."""
     sent = 0
-    for user_id in sorted(admin_ids()):
+    for user_id in sorted(ids if ids is not None else await admin_ids()):
         locale = await _locale(user_id)
         text, markup = render(locale)
         try:

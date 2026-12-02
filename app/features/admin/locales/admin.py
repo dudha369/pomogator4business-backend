@@ -1,0 +1,58 @@
+"""Тексты блокировок бота: бан, перерыв, закрытый доступ. Панель — в `admin_bot.py`."""
+
+RU = {
+    "admin.blocked.banned": "⛔ Доступ к боту ограничен.{details}",
+    "admin.blocked.maintenance": "🛠 Технический перерыв.{details}",
+    "admin.blocked.closed": "🔒 Доступ сейчас ограничен (закрытое тестирование). Попробуйте позже.",
+    "admin.blocked.registration": "Регистрация новых пользователей на сегодня закрыта. Попробуйте завтра.",
+    "admin.blocked.reason": "\n\nПричина: {reason}",
+    "admin.blocked.until": "\nДо: {until} UTC",
+    "admin.blocked.toast.banned": "⛔ Доступ ограничен",
+    "admin.blocked.toast.maintenance": "🛠 Технический перерыв",
+    "admin.blocked.toast.not_allowed": "🔒 Доступ ограничен",
+    "admin.unbanned": "✅ Ограничение снято. Бот снова доступен.",
+    "admin.feature_off": "⏸ Эта функция временно отключена.{details}",
+    "admin.notice.admin_set": "👥 {actor} назначил <code>{target}</code>: {role}",
+    "admin.notice.admin_remove": "👥 {actor} снял роль с <code>{target}</code>",
+    "admin.notice.maintenance_on": "🛠 {actor} включил перерыв ({mode}){until}",
+    "admin.notice.maintenance_off": "🛠 {actor} выключил технический перерыв",
+    "admin.notice.amnesty": "🕊 {actor} выполнил амнистию: разбанено {count}",
+}
+
+EN = {
+    "admin.blocked.banned": "⛔ Access to the bot is restricted.{details}",
+    "admin.blocked.maintenance": "🛠 Maintenance break.{details}",
+    "admin.blocked.closed": "🔒 Access is limited right now (closed testing). Please try later.",
+    "admin.blocked.registration": "Registration of new users is closed for today. Please try tomorrow.",
+    "admin.blocked.reason": "\n\nReason: {reason}",
+    "admin.blocked.until": "\nUntil: {until} UTC",
+    "admin.blocked.toast.banned": "⛔ Access restricted",
+    "admin.blocked.toast.maintenance": "🛠 Maintenance break",
+    "admin.blocked.toast.not_allowed": "🔒 Access restricted",
+    "admin.unbanned": "✅ The restriction was lifted. The bot is available again.",
+    "admin.feature_off": "⏸ This feature is temporarily turned off.{details}",
+    "admin.notice.admin_set": "👥 {actor} appointed <code>{target}</code>: {role}",
+    "admin.notice.admin_remove": "👥 {actor} removed the role of <code>{target}</code>",
+    "admin.notice.maintenance_on": "🛠 {actor} turned on maintenance ({mode}){until}",
+    "admin.notice.maintenance_off": "🛠 {actor} turned off maintenance",
+    "admin.notice.amnesty": "🕊 {actor} performed an amnesty: {count} unbanned",
+}
+
+UK = {
+    "admin.blocked.banned": "⛔ Доступ до бота обмежено.{details}",
+    "admin.blocked.maintenance": "🛠 Технічна перерва.{details}",
+    "admin.blocked.closed": "🔒 Доступ зараз обмежено (закрите тестування). Спробуйте пізніше.",
+    "admin.blocked.registration": "Реєстрацію нових користувачів на сьогодні закрито. Спробуйте завтра.",
+    "admin.blocked.reason": "\n\nПричина: {reason}",
+    "admin.blocked.until": "\nДо: {until} UTC",
+    "admin.blocked.toast.banned": "⛔ Доступ обмежено",
+    "admin.blocked.toast.maintenance": "🛠 Технічна перерва",
+    "admin.blocked.toast.not_allowed": "🔒 Доступ обмежено",
+    "admin.unbanned": "✅ Обмеження знято. Бот знову доступний.",
+    "admin.feature_off": "⏸ Цю функцію тимчасово вимкнено.{details}",
+    "admin.notice.admin_set": "👥 {actor} призначив <code>{target}</code>: {role}",
+    "admin.notice.admin_remove": "👥 {actor} зняв роль з <code>{target}</code>",
+    "admin.notice.maintenance_on": "🛠 {actor} увімкнув перерву ({mode}){until}",
+    "admin.notice.maintenance_off": "🛠 {actor} вимкнув технічну перерву",
+    "admin.notice.amnesty": "🕊 {actor} виконав амністію: розбанено {count}",
+}

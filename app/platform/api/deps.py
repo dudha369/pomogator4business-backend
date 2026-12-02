@@ -7,13 +7,16 @@ from dataclasses import dataclass
 
 from fastapi import Depends, Header, HTTPException
 
-from app.platform.api.errors import ApiErrorCode, api_error
+from app.features.admin import activity, gate
+from app.platform.tasks import spawn
 from app.platform.telegram.auth import validate_init_data
 from config import settings
 from db.models.connection import get_connection_by_owner
 
 
-def require_user(x_telegram_init_data: str = Header(..., alias="X-Telegram-Init-Data")):
+async def require_user(
+    x_telegram_init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+):
     parsed = validate_init_data(x_telegram_init_data, settings.BOT_TOKEN)
     if not parsed:
         raise HTTPException(status_code=401, detail="Invalid init data")
@@ -25,9 +28,9 @@ def require_user(x_telegram_init_data: str = Header(..., alias="X-Telegram-Init-
             status_code=401, detail="Missing user in init data"
         ) from None
 
-    if settings.MAINTENANCE_MODE:
-        # `until` и `message` подставит админ-панель (задача 29)
-        raise api_error(503, ApiErrorCode.maintenance, reason="maintenance_mode")
+    # бан, перерыв, закрытый доступ (персонал проходит всегда); коды и поля — для фронтенда
+    if block := await gate.user_block(user["id"]):
+        raise gate.block_error(block)
     allowed = {
         int(part)
         for part in settings.ALLOWED_USER_IDS.split(",")
@@ -36,6 +39,13 @@ def require_user(x_telegram_init_data: str = Header(..., alias="X-Telegram-Init-
     if allowed and user.get("id") not in allowed:
         raise HTTPException(status_code=403, detail={"reason": "access_denied"})
 
+    # last_seen и user_daily: фоном и не чаще раза в N минут на человека
+    name = " ".join(p for p in (user.get("first_name"), user.get("last_name")) if p)
+    if activity.due(user["id"]):
+        spawn(
+            activity.seen(user["id"], user.get("username"), name or None, profile=True),
+            name="activity",
+        )
     return user
 
 

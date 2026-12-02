@@ -55,7 +55,9 @@ class ActivityMiddleware(BaseMiddleware):
         user = getattr(event, "from_user", None)
         if user and not user.is_bot:
             try:
-                await service.activity(user.id)
+                await service.activity(
+                    user.id, user.username, user.full_name, profile=True
+                )
             except Exception:
                 logger.exception("Не удалось обновить last_seen")
         return await handler(event, data)

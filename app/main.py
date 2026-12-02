@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from tortoise import Tortoise
 
+from app.features.admin import gate
 from app.features.emoji_clock.bot import run_emoji_clock
 from app.features.mirror.manager import mirror_dispatcher, mirror_manager
 from app.features.ops import sink as ops_sink
@@ -181,6 +182,8 @@ async def mirror_webhook(
     if not mirror_bot:
         raise HTTPException(status_code=404, detail="Mirror not running")
 
+    if await gate.paused(owner_id) or not await gate.feature_on("mirrors", owner_id):
+        return Response(status_code=200)  # бан, перерыв или зеркала выключены
     data = await request.json()
     try:
         await mirror_dispatcher.feed_webhook_update(mirror_bot, data, owner_id=owner_id)

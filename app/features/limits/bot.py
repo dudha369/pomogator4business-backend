@@ -3,11 +3,15 @@
 import logging
 import time
 
+from app.features.admin import gate as admin_gate
 from app.features.alerts.bot import report
 from app.features.limits import modules, service
 from app.features.limits.plans import MB, METRICS
+from app.features.menu.catalog import GROUPS
 from app.platform.i18n import t
 from db.models.user_locale import get_locale
+
+GAME_MODULES = frozenset(GROUPS["games"])
 
 logger = logging.getLogger("limits")
 
@@ -98,6 +102,8 @@ async def report_module(owner_id: int, module: str, access: modules.Access) -> N
 async def gate(owner_id: int, module: str) -> bool:
     """Можно ли выполнить команду модуля (и засчитать использование). Отказ — alert
     владельцу. Сбой проверки не должен ломать команды: пропускаем и пишем в журнал."""
+    if module in GAME_MODULES and not await admin_gate.feature_on("games", owner_id):
+        return False  # kill-switch «игры»: молча, как закрытый тарифом модуль
     try:
         access = await modules.use(owner_id, module)
         if not access.allowed:
@@ -110,6 +116,8 @@ async def gate(owner_id: int, module: str) -> bool:
 
 async def can_use(owner_id: int, module: str) -> bool:
     """То же без учёта использования (запасные обработчики вроде wordle)."""
+    if module in GAME_MODULES and not await admin_gate.feature_on("games", owner_id):
+        return False
     try:
         return (await modules.peek(owner_id, module)).allowed
     except Exception:

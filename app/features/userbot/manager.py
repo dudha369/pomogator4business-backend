@@ -13,6 +13,7 @@ import contextlib
 import logging
 import time
 
+from app.features.admin import gate
 from app.features.userbot import events, queries
 from app.features.userbot.errors import SessionRevoked
 from app.features.userbot.lock import make_lock
@@ -102,12 +103,20 @@ class UserbotManager:
         for owner_id in await queries.owners_with_status("removing"):
             await self._remove(owner_id)
             wanted.discard(owner_id)
+        wanted = {o for o in wanted if await self._allowed(o)}
         for owner_id in list(self.slots):
             if owner_id not in wanted:
                 await self._stop(owner_id)
         for owner_id in wanted - set(self.slots):
             if time.monotonic() >= self._next_try.get(owner_id, 0):
                 await self._start(owner_id)
+
+    @staticmethod
+    async def _allowed(owner_id: int) -> bool:
+        """Забаненный или выключенный kill-switch'ем юзербот не работает; сессия остаётся."""
+        if owner_id in await gate.active_bans():
+            return False
+        return await gate.feature_on("userbot", owner_id)
 
     # --- один клиент -------------------------------------------------------------
 

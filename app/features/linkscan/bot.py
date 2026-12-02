@@ -7,6 +7,7 @@ import logging
 from aiogram import Router
 from aiogram.exceptions import TelegramBadRequest
 
+from app.features.admin import gate
 from app.features.alerts.bot import report
 from app.features.limits.bot import enforce
 from app.features.linkscan import queries, service
@@ -43,7 +44,8 @@ async def linkscan_step(handler, message, data):
 async def edited_step(handler, message, data):
     """Правка тоже может принести ссылку или файл: подменить безобидное сообщение
     опасным после отправки — обычный приём. Обработчики архива не затрагиваем."""
-    spawn(scan_edited(data["bot"], message), name="linkscan")
+    if not data.get("maintenance"):
+        spawn(scan_edited(data["bot"], message), name="linkscan")
     return await handler(message, data)
 
 
@@ -66,7 +68,7 @@ async def _within_limit(owner_id: int, providers):
 
 async def scan_message(bot, owner_id: int, message) -> None:
     cfg = await queries.get_settings(owner_id)
-    if not cfg["enabled"]:
+    if not cfg["enabled"] or not await gate.feature_on("linkscan", owner_id):
         return
     if cfg["scope"] == "selected" and message.chat.id not in cfg["chats"]:
         return

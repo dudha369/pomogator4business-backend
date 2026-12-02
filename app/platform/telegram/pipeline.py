@@ -1,7 +1,7 @@
 """Бизнес-сообщения: цепочка middleware + диспетчер команд.
 
 Порядок регистрации = порядок обработки (прежний конвейер):
-  контекст (outer) → журнал владельца → спасение медиа → история → проверка ссылок (фон) → расшифровка голосовых →
+  контекст (outer) → журнал владельца → спасение медиа → история → мягкий перерыв (стоп) → проверка ссылок (фон) → расшифровка голосовых →
   эффект голосовых → новый контакт → mute → автоответчик → эхо → type-триггеры → команда.
 Шаги живут рядом со своей логикой; здесь только их порядок."""
 
@@ -9,6 +9,7 @@ import functools
 
 from aiogram import Router
 
+from app.features.admin.middleware import maintenance_gate
 from app.features.archive.bot.transcript import voice_transcript
 from app.features.autoresponder.bot import autoresponder_step
 from app.features.echo.bot import echo_step
@@ -26,6 +27,7 @@ STEPS = (
     owner_journal,
     rescue_replied_media,
     record_history,
+    maintenance_gate,
     linkscan_step,
     voice_transcript,
     voice_step,

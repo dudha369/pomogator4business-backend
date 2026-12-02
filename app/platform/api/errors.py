@@ -50,6 +50,9 @@ class ApiErrorCode(StrEnum):
     consent_required = "consent_required"
     not_waiting_password = "not_waiting_password"
     userbot_unavailable = "userbot_unavailable"
+    admin_forbidden = (
+        "admin_forbidden"  # роли не хватает прав на действие (админ-панель)
+    )
 
 
 class ApiErrorOut(BaseModel):

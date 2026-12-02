@@ -1,6 +1,7 @@
 import logging
 import time
 
+from app.features.admin import gate
 from app.features.ai import bot as ai_bot
 from app.features.ai import service as ai
 from app.features.ai.queries import get_ai_settings
@@ -92,6 +93,7 @@ async def handle_incoming(bot, connection, message, now=None) -> AutoReply | Non
         ai_settings
         and ai_settings["enabled"]
         and ai.is_configured()
+        and await gate.feature_on("ai", owner_id)
         and text
         and not is_command
         and not flags["no_ai"]

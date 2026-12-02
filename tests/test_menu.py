@@ -156,9 +156,9 @@ async def test_activity_writes_at_most_once_per_interval(database, monkeypatch):
     calls = []
     real = queries.touch
 
-    async def counting(user_id, now):
+    async def counting(user_id, now, **kw):
         calls.append(user_id)
-        return await real(user_id, now)
+        return await real(user_id, now, **kw)
 
     monkeypatch.setattr(queries, "touch", counting)
     service._last_touch.clear()
@@ -173,7 +173,7 @@ async def test_activity_writes_at_most_once_per_interval(database, monkeypatch):
 async def test_activity_failure_does_not_break_the_update(
     database, monkeypatch, caplog
 ):
-    async def boom(user_id):
+    async def boom(user_id, *args, **kw):
         raise RuntimeError("db down")
 
     monkeypatch.setattr(service, "activity", boom)

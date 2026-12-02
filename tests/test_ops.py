@@ -450,11 +450,12 @@ def test_request_id_header_and_500_body():
 
 
 async def test_status_command_only_for_admin(database, ops_bot, monkeypatch):
-    from app.features.ops.bot import _is_admin
+    from app.features.admin.filters import IsAdmin
 
-    assert _is_admin(types.SimpleNamespace(id=ADMIN))
-    assert not _is_admin(types.SimpleNamespace(id=1))
-    assert not _is_admin(None)
+    check = IsAdmin()
+    assert await check(types.SimpleNamespace(from_user=types.SimpleNamespace(id=ADMIN)))
+    assert not await check(types.SimpleNamespace(from_user=types.SimpleNamespace(id=1)))
+    assert not await check(types.SimpleNamespace(from_user=None))
 
 
 async def test_retention_purges_old_events(database):

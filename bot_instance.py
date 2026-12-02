@@ -2,6 +2,8 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.fsm.storage.memory import MemoryStorage
 
+from app.features.admin.bot import router as admin_router
+from app.features.admin.middleware import AccessMiddleware
 from app.features.ai.bot import router as ai_drafts_router
 from app.features.alerts.bot import router as alerts_router
 from app.features.archive.bot import router as archive_router
@@ -36,6 +38,7 @@ dp = Dispatcher(storage=MemoryStorage())
 def setup_routes() -> Dispatcher:
     dp.update.outer_middleware(OpsContextMiddleware("bot"))
     dp.update.outer_middleware(UpdateLoggingMiddleware())
+    dp.update.outer_middleware(AccessMiddleware())  # бан, перерыв, закрытый доступ
 
     dp.include_router(connection_router)
     dp.include_router(business_messages_router)
@@ -45,6 +48,7 @@ def setup_routes() -> Dispatcher:
     dp.include_router(archive_router)
     dp.include_router(alerts_router)
     dp.include_router(ops_router)
+    dp.include_router(admin_router)  # /admin и ввод текста панели: до меню
     dp.include_router(menu_router)  # до зеркала: /start работает и при вводе токена
     dp.include_router(mirror_router)
     dp.include_router(games_router)
