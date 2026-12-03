@@ -110,6 +110,9 @@ class _Sha256:
     def seek(self, _position: int) -> None:
         pass
 
+    def flush(self) -> None:  # aiogram 3.31 вызывает flush() после записи
+        pass
+
     def hexdigest(self) -> str:
         return self._hash.hexdigest()
 
