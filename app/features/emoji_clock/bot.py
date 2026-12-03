@@ -105,11 +105,11 @@ async def emoji_clock_tick(bot):
     now_utc = datetime.now(UTC)
     cache = {}
 
-    gate = asyncio.Semaphore(_TICK_CONCURRENCY)
+    limiter = asyncio.Semaphore(_TICK_CONCURRENCY)
 
     async def push(owner_id, style):
         time_key = _local_time_key(now_utc, offsets.get(owner_id, 180))
-        async with gate:
+        async with limiter:
             await _push_emoji_status(bot, owner_id, style, time_key, cache)
 
     # return_exceptions: сбой одного владельца не должен ронять часы остальных
