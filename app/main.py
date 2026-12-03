@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from tortoise import Tortoise
 
 from app.features.admin import gate
+from app.features.connection import live as live_connections
 from app.features.emoji_clock.bot import run_emoji_clock
 from app.features.mirror.manager import mirror_dispatcher, mirror_manager
 from app.features.ops import sink as ops_sink
@@ -90,6 +91,9 @@ async def lifespan(app: FastAPI):
     _background_tasks.append(spawn(ops_sink.run_writer(), name="ops_writer"))
 
     await mirror_manager.start_all()
+    _background_tasks.append(
+        spawn(live_connections.reconcile_all(bot), name="connections_reconcile")
+    )
     _background_tasks.append(spawn(userbot_manager.run(), name="userbot"))
     _background_tasks.append(spawn(ops_startup.report_started(), name="ops_started"))
 

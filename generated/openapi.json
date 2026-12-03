@@ -2069,6 +2069,10 @@
             "title": "Own Edits",
             "type": "boolean"
           },
+          "rescue_media": {
+            "title": "Rescue Media",
+            "type": "boolean"
+          },
           "rich": {
             "title": "Rich",
             "type": "boolean"
@@ -2094,7 +2098,8 @@
           "caption_edit_media",
           "location_map",
           "voice_transcript",
-          "own_edits"
+          "own_edits",
+          "rescue_media"
         ],
         "title": "ArchivePrefsOut",
         "type": "object"
@@ -2167,6 +2172,17 @@
               }
             ],
             "title": "Own Edits"
+          },
+          "rescue_media": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescue Media"
           },
           "rich": {
             "anyOf": [

@@ -80,6 +80,7 @@ class ArchivePrefsOut(BaseModel):
     location_map: bool
     voice_transcript: bool
     own_edits: bool
+    rescue_media: bool
 
 
 class ArchiveOptions(BaseModel):
@@ -167,6 +168,7 @@ class ArchivePrefsPatch(BaseModel):
     location_map: bool | None = None
     voice_transcript: bool | None = None
     own_edits: bool | None = None
+    rescue_media: bool | None = None
 
 
 def _prefs_response(prefs):

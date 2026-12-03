@@ -142,9 +142,6 @@ async def report_started(delay: float = _REPORT_DELAY) -> None:
     try:
         report = await health.collect()
         silent = report.status == "ok"
-        await notify.send_to_admins(
-            lambda locale: (health.render_text(report, locale, started=True), None),
-            silent=silent,
-        )
+        await notify.send_health(report, started=True, silent=silent)
     except Exception:
         logger.exception("Итог запуска не сформирован")

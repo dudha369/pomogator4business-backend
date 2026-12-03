@@ -31,7 +31,13 @@ TZ_PRESETS = (
     "Europe/London",
     "America/New_York",
 )
-ARCHIVE_FLAGS = ("rich", "edit_history", "own_edits", "voice_transcript")
+ARCHIVE_FLAGS = (
+    "rich",
+    "edit_history",
+    "own_edits",
+    "voice_transcript",
+    "rescue_media",
+)
 _OFFSET = re.compile(r"^(?:UTC|GMT)?\s*([+-])(\d{1,2})(?::?(\d{2}))?$", re.IGNORECASE)
 
 

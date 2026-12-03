@@ -70,6 +70,40 @@ async def send_to_admins(
     return sent
 
 
+async def send_health(
+    report, *, started: bool, silent: bool = False, ids: frozenset[int] | None = None
+) -> int:
+    """Сводка о приложении администраторам: Rich Message с раскрывающимися блоками,
+    при отказе Rich — короткий текст. Не бросает."""
+    from app.features.ops import health, overview, rich
+
+    summary = await overview.collect()
+    env = health.env_flags()
+    sent = 0
+    for user_id in sorted(ids if ids is not None else await admin_ids()):
+        locale = await _locale(user_id)
+        try:
+            await _bot().send_rich_message(
+                chat_id=user_id,
+                rich_message=rich.build(report, summary, env, locale, started=started),
+                disable_notification=silent,
+            )
+            sent += 1
+            continue
+        except Exception as exc:
+            logger.warning(
+                "Rich-сводка администратору %s не доставлена: %s",
+                user_id,
+                type(exc).__name__,
+            )
+        sent += await send_to_admins(
+            lambda loc: (health.render_text(report, loc, started=started), None),
+            silent=silent,
+            ids=frozenset({user_id}),
+        )
+    return sent
+
+
 def keyboard(
     event_id: int, locale: str, *, details: bool = False
 ) -> InlineKeyboardMarkup:
@@ -164,13 +198,6 @@ async def dispatch(decisions: list[service.Decision], burst: bool, now: int) -> 
 
 async def db_unreachable() -> None:
     await send_to_admins(lambda locale: (t("ops.db_unreachable", locale), None))
-
-
-async def status_message(user_id: int) -> str:
-    from app.features.ops import health
-
-    report = await health.collect()
-    return health.render_text(report, await _locale(user_id))
 
 
 def now_ts() -> int:

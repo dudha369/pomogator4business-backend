@@ -2,7 +2,13 @@
 
 from aiogram import Router
 
-from app.features.archive.bot import callbacks, deleted, edited, limit_actions
+from app.features.archive.bot import (
+    callbacks,
+    deleted,
+    edited,
+    limit_actions,
+    rescued,  # noqa: F401  (подключает уведомление о спасённом медиа)
+)
 from app.platform.telegram.registry import registry
 
 registry.register_passive_module("archive")

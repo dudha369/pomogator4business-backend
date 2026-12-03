@@ -98,9 +98,21 @@ async def _resolve(user_id: int, state: FSMContext, requested: str | None) -> st
 
 
 async def _show(
-    message: Message, user, state: FSMContext, bot: Bot, requested, *, edit: bool
+    message: Message,
+    user,
+    state: FSMContext,
+    bot: Bot,
+    requested,
+    *,
+    edit: bool,
+    force: bool = False,
 ) -> str:
     screen = await _resolve(user.id, state, requested)
+    if screen in (
+        "main",
+        "biz",
+    ):  # статус «подключён» сверяется с Telegram, не с таблицей
+        await service.refresh_business(bot, user.id, force=force)
     if screen == "mirror_add":
         await state.set_state(MirrorState.waiting_for_token)
     elif screen in _INPUT_STATES:
@@ -190,7 +202,10 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
 
     # «Тариф» из предупреждения: экран приходит новым сообщением, предупреждение остаётся
     edit = not (action == "plan" and arg == "new")
-    screen = await _show(call.message, user, state, bot, requested, edit=edit)
+    check = action == "biz" and arg == "check"
+    screen = await _show(
+        call.message, user, state, bot, requested, edit=edit, force=check
+    )
     if action == "biz" and arg == "check" and screen == "biz":
         status = await service.business_status(user.id)
         toast = t(f"menu.check.{status.state}", await get_locale(user.id))

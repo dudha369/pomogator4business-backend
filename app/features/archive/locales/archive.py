@@ -24,6 +24,10 @@ RU = {
     "archive.media_voice": "🎤 Голосовое сообщение сохранено",
     "archive.media_video_note": "⭕ Видео-кружок сохранён",
     "archive.delete_notice_button": "Удалить у себя",
+    "archive.rescued_header": (
+        '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Спасено медиа, которое могло исчезнуть</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
     "archive.deleted_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Удалено сообщение собеседника!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
@@ -117,6 +121,10 @@ EN = {
     "archive.media_voice": "🎤 Voice message saved",
     "archive.media_video_note": "⭕ Video note saved",
     "archive.delete_notice_button": "Delete for me",
+    "archive.rescued_header": (
+        '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Saved media that could have vanished</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
     "archive.deleted_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>The contact\'s message was deleted!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
@@ -210,6 +218,10 @@ UK = {
     "archive.media_voice": "🎤 Голосове повідомлення збережено",
     "archive.media_video_note": "⭕ Відео-гурток збережено",
     "archive.delete_notice_button": "Видалити у себе",
+    "archive.rescued_header": (
+        '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Збережено медіа, яке могло зникнути</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
     "archive.deleted_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Видалено повідомлення співрозмовника!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
