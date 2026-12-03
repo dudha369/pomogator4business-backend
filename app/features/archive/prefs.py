@@ -27,6 +27,7 @@ class ArchivePrefs:
     location_map: bool = False  # геолокацию показывать картой прямо в сообщении
     voice_transcript: bool = False  # распознавать голосовые и показывать текст
     own_edits: bool = False  # уведомлять и об изменениях СВОИХ сообщений
+    rescue_media: bool = True  # присылать спасённое исчезающее медиа в личку
 
     def as_dict(self) -> dict:
         data = asdict(self)
@@ -59,6 +60,7 @@ def _clean(key, value):
         "location_map",
         "voice_transcript",
         "own_edits",
+        "rescue_media",
     ):
         if not isinstance(value, bool):
             raise ValueError(f"{key}: нужно true/false")

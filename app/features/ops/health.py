@@ -133,9 +133,10 @@ def _ts(value) -> float:
     return value.timestamp() if hasattr(value, "timestamp") else float(value)
 
 
-def _check_userbot() -> Check:
+def _check_userbot() -> Check | None:
+    """None — юзербот не настроен (нет TELEGRAM_API_ID/HASH): это не повод для строки."""
     if not settings.USERBOT_CONFIGURED:
-        return Check(name="userbot_off", status="info")
+        return None
     if userbot_manager.holds_lock:
         return Check(
             name="userbot", status="ok", info={"clients": len(userbot_manager.slots)}
@@ -238,7 +239,8 @@ async def collect(*, deep: bool = False) -> HealthOut:
     if db_ok:
         checks += await _vault_checks()
     checks.append(await _check_webhook())
-    checks.append(_check_userbot())
+    if userbot := _check_userbot():
+        checks.append(userbot)
     flags = env_flags()
     checks.append(_check_env(flags))
 

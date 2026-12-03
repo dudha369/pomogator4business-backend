@@ -51,7 +51,9 @@ async def test_self_destructing_photo_is_rescued_with_bytes(ready, bot):
     # байты спасённого файла важнее file_id, поэтому Rich не используется
     await on_business_deleted(deleted_event(CHAT, [replied.message_id]), bot)
     assert bot.rich_sent == []
-    ((kind, kw),) = bot.media_sent
+    # первое — спасённое владельцу сразу, второе — уведомление об удалении
+    assert len(bot.media_sent) == 2
+    kind, kw = bot.media_sent[-1]
     assert kind == "photo" and "секрет" in kw["caption"]
     assert getattr(kw["photo"], "filename", None) is not None or kw["photo"] != "secret"
 

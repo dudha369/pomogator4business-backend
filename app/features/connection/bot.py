@@ -1,9 +1,9 @@
-import json
 import logging
 
 from aiogram import Bot, Router
 from aiogram.types import BusinessConnection
 
+from app.features.connection import live
 from app.features.connection.service import adopt_previous_connection
 from app.platform.i18n import t
 from app.platform.telegram.webapp import webapp_keyboard
@@ -18,17 +18,7 @@ router = Router(name="connection")
 @router.business_connection()
 async def on_business_connection(connection: BusinessConnection, bot: Bot):
     previous = await get_connection(connection.id)
-    rights = connection.rights.model_dump(mode="json") if connection.rights else {}
-
-    await upsert_connection(
-        connection_id=connection.id,
-        owner_id=connection.user.id,
-        owner_chat_id=connection.user_chat_id,
-        is_enabled=connection.is_enabled,
-        owner_name=connection.user.full_name,
-        owner_username=connection.user.username,
-        rights_json=json.dumps(rights, ensure_ascii=False),
-    )
+    await upsert_connection(**live.connection_fields(connection))
 
     if previous is None and connection.is_enabled:
         # новое подключение (например, после переподключения бота в настройках

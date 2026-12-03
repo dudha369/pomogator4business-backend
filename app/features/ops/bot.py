@@ -50,6 +50,10 @@ async def on_button(cq: CallbackQuery) -> None:
 
 @router.message(Command("status"), F.chat.type == "private", IsAdmin())
 async def on_status(message: Message) -> None:
-    await message.answer(
-        await notify.status_message(message.from_user.id), parse_mode="html"
+    from app.features.ops import health
+
+    await notify.send_health(
+        await health.collect(),
+        started=False,
+        ids=frozenset({message.from_user.id}),
     )

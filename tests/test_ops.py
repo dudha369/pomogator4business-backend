@@ -394,8 +394,52 @@ async def test_started_report_silent_when_green(database, ops_bot, monkeypatch):
     monkeypatch.setattr(settings, "WEBHOOK_BASE_URL", "")
     monkeypatch.setattr(settings, "ADMIN_USER_IDS", str(ADMIN))
     await startup.report_started(delay=0)
-    msg = ops_bot.sent[0]
-    assert "Запущена сборка" in msg["text"] and "✓ БД" in msg["text"]
+    sent = ops_bot.rich_sent[0]
+    assert sent["disable_notification"] is False  # webhook пуст → не «зелёное»
+    dump = sent["rich_message"].model_dump_json()
+    assert "Запущена сборка" in dump and "✓ DB" in dump
+
+
+def _rich_dump(ops_bot) -> str:
+    return ops_bot.rich_sent[0]["rich_message"].model_dump_json()
+
+
+async def test_started_rich_has_collapsible_details_and_no_secrets(
+    database, ops_bot, monkeypatch
+):
+    await _set_aerich(f"{startup.repo_version()}_x.py")
+    monkeypatch.setattr(settings, "ADMIN_USER_IDS", str(ADMIN))
+    await startup.report_started(delay=0)
+    message = ops_bot.rich_sent[0]["rich_message"]
+    kinds = [block.type for block in message.blocks]
+    assert kinds.count("details") >= 4 and kinds[-1] == "footer"
+    dump = message.model_dump_json()
+    assert settings.DB_URL not in dump and settings.BOT_TOKEN not in dump
+    assert "BOT_TOKEN" in dump  # имя переменной видно, значение — нет
+
+
+async def test_userbot_line_hidden_when_not_configured(database, ops_bot, monkeypatch):
+    await _set_aerich(f"{startup.repo_version()}_x.py")
+    monkeypatch.setattr(settings, "ADMIN_USER_IDS", str(ADMIN))
+    monkeypatch.setattr(settings, "TELEGRAM_API_ID", 0)
+    monkeypatch.setattr(settings, "TELEGRAM_API_HASH", "")
+    report = await health.collect()
+    assert "userbot_off" not in {c.name for c in report.checks}
+    assert not any(c.name.startswith("userbot") for c in report.checks)
+
+
+async def test_started_falls_back_to_short_text_when_rich_fails(
+    database, ops_bot, monkeypatch
+):
+    await _set_aerich(f"{startup.repo_version()}_x.py")
+    monkeypatch.setattr(settings, "ADMIN_USER_IDS", str(ADMIN))
+
+    async def broken(**_kwargs):
+        raise RuntimeError("rich down")
+
+    monkeypatch.setattr(ops_bot, "send_rich_message", broken)
+    await startup.report_started(delay=0)
+    assert "Запущена сборка" in ops_bot.sent[0]["text"]
 
 
 # --- /health/deep и /status --------------------------------------------------------

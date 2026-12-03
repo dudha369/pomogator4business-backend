@@ -1999,6 +1999,8 @@ export interface components {
             location_map: boolean;
             /** Own Edits */
             own_edits: boolean;
+            /** Rescue Media */
+            rescue_media: boolean;
             /** Rich */
             rich: boolean;
             /** Rich Kinds */
@@ -2023,6 +2025,8 @@ export interface components {
             location_map?: boolean | null;
             /** Own Edits */
             own_edits?: boolean | null;
+            /** Rescue Media */
+            rescue_media?: boolean | null;
             /** Rich */
             rich?: boolean | null;
             /** Rich Kinds */
