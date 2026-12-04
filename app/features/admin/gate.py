@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.features.admin import flags
-from app.features.admin.models import Ban, UserLabel
+from app.features.admin.models import Ban, UserFreeze, UserLabel
 from app.features.admin.roles import is_staff
 from app.platform.api.errors import ApiErrorCode, api_error
 from app.platform.ttl_cache import ttl_cache
@@ -18,7 +18,7 @@ BETA = "beta"
 
 @dataclass(frozen=True)
 class Block:
-    code: str  # banned | maintenance | not_allowed | feature_disabled
+    code: str  # banned | frozen | maintenance | not_allowed | feature_disabled
     message: str | None = None  # причина бана, текст перерыва, причина выключения
     until: int | None = None
 
@@ -29,6 +29,14 @@ async def active_bans() -> dict[int, dict]:
     now = time.time()
     rows = await Ban.filter(lifted_at=None).values("user_id", "reason", "until")
     return {r["user_id"]: r for r in rows if r["until"] is None or r["until"] > now}
+
+
+@ttl_cache
+async def active_freezes() -> dict[int, dict]:
+    """user_id → {reason, until} по действующим заморозкам (как `active_bans`)."""
+    now = time.time()
+    rows = await UserFreeze.filter(lifted_at=None).values("user_id", "reason", "until")
+    return {r["user_id"]: r for r in rows if r["until"] > now}
 
 
 @ttl_cache
@@ -45,11 +53,21 @@ async def ban_of(user_id: int) -> Block | None:
     return Block("banned", row["reason"], row["until"])
 
 
+async def freeze_of(user_id: int) -> Block | None:
+    """Заморозка: команды и мини-приложение закрыты, архив продолжает писаться."""
+    row = (await active_freezes()).get(user_id)
+    if row is None:
+        return None
+    return Block("frozen", row["reason"], row["until"])
+
+
 async def user_block(user_id: int) -> Block | None:
     """Для личных сообщений боту и мини-приложения. Персонал проходит всегда."""
     if await is_staff(user_id):
         return None
     if block := await ban_of(user_id):
+        return block
+    if block := await freeze_of(user_id):
         return block
     maintenance = await flags.maintenance()
     if maintenance and maintenance.active:
@@ -63,8 +81,9 @@ async def user_block(user_id: int) -> Block | None:
 
 
 async def paused(owner_id: int) -> bool:
-    """Фоновые «ответы» владельцу (часы, напоминания, отложенные): забанен или идёт перерыв."""
-    if owner_id in await active_bans():
+    """Фоновые «ответы» владельцу (часы, напоминания, отложенные, зеркало): забанен,
+    заморожен или идёт перерыв. Запись и уведомления архива это не останавливает."""
+    if owner_id in await active_bans() or owner_id in await active_freezes():
         return True
     maintenance = await flags.maintenance()
     return bool(maintenance and maintenance.active and not await is_staff(owner_id))
@@ -100,6 +119,10 @@ def block_error(block: Block):
     if block.code == "banned":
         return api_error(
             403, ApiErrorCode.banned, message=block.message, until=block.until
+        )
+    if block.code == "frozen":
+        return api_error(
+            403, ApiErrorCode.frozen, message=block.message, until=block.until
         )
     if block.code == "maintenance":
         return api_error(

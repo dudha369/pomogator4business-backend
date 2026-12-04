@@ -5,6 +5,7 @@ import logging
 
 from app.features.alerts.bot import report
 from app.features.limits.bot import can_use, gate
+from app.features.security import signals
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.incoming import Incoming
 from app.platform.telegram.registry import registry
@@ -42,6 +43,9 @@ async def dispatch_command(message, inc: Incoming):
         return
     if not await gate(inc.connection["owner_id"], cmd.module):
         return  # тариф: модуль закрыт или квота исчерпана (владельцу ушёл alert)
+    signals.watch_commands(
+        inc.connection["owner_id"]
+    )  # всплеск — сигнал, не блокировка
 
     ctx = CommandContext(
         bot=inc.bot,

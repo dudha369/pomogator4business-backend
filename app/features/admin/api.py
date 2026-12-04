@@ -43,7 +43,7 @@ def _error(exc: service.AdminError):
         return api_error(429, ApiErrorCode.rate_limited, retry_after=60)
     if code == "not_found":
         return api_error(404, ApiErrorCode.not_found)
-    if code in ("self", "staff_target", "conflict"):
+    if code in ("self", "staff_target", "conflict", "trusted"):
         return api_error(409, ApiErrorCode.conflict, reason=code)
     return api_error(400, ApiErrorCode.bad_request, reason=code)
 
@@ -71,6 +71,8 @@ DEP_AMNESTY = Depends(need("amnesty"))
 DEP_BAN = Depends(need("ban"))
 DEP_CONNECTIONS = Depends(need("connections"))
 DEP_FEATURES = Depends(need("features"))
+DEP_FREEZE = Depends(need("freeze"))
+DEP_UNFREEZE = Depends(need("unfreeze"))
 DEP_LABEL = Depends(need("label"))
 DEP_MAINTENANCE = Depends(need("maintenance"))
 DEP_NOTE = Depends(need("note"))
@@ -160,6 +162,23 @@ async def ban(user_id: int, body: s.AdminBanIn, who: Staff = DEP_BAN):
 @router.post("/admin/users/{user_id}/unban", response_model=s.AdminCountOut)
 async def unban(user_id: int, who: Staff = DEP_UNBAN):
     return {"count": await _run(service.unban(who.id, user_id))}
+
+
+@router.post("/admin/users/{user_id}/freeze", response_model=s.AdminFreezeResultOut)
+async def freeze(user_id: int, body: s.AdminFreezeIn, who: Staff = DEP_FREEZE):
+    from app.features.security import actions
+
+    until = await _run(
+        actions.freeze(who.id, user_id, hours=body.hours, reason=body.reason)
+    )
+    return {"until": until}
+
+
+@router.post("/admin/users/{user_id}/unfreeze", response_model=s.AdminCountOut)
+async def unfreeze(user_id: int, who: Staff = DEP_UNFREEZE):
+    from app.features.security import actions
+
+    return {"count": await _run(actions.unfreeze(who.id, user_id))}
 
 
 @router.post("/admin/users/{user_id}/warn", response_model=s.AdminWarnOut)

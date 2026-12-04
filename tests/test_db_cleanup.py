@@ -186,5 +186,6 @@ def test_retention_modules_live_in_features():
         "limits",
         "linkscan",
         "ops",
+        "security",
         "vault",
     }

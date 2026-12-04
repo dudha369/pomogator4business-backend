@@ -15,6 +15,7 @@ from app.features.menu.bot import router as menu_router
 from app.features.mirror.bot import router as mirror_router
 from app.features.ops.bot import router as ops_router
 from app.features.ops.middleware import OpsContextMiddleware
+from app.features.security.bot import router as security_router
 from app.features.settings.bot import router as settings_router
 from app.features.ui_stickers.bot import router as ui_stickers_router
 from app.features.userbot.bot import router as userbot_router
@@ -49,6 +50,7 @@ def setup_routes() -> Dispatcher:
     dp.include_router(alerts_router)
     dp.include_router(ops_router)
     dp.include_router(admin_router)  # /admin и ввод текста панели: до меню
+    dp.include_router(security_router)  # жалобы и заморозка (callbacks sec:)
     dp.include_router(menu_router)  # до зеркала: /start работает и при вводе токена
     dp.include_router(mirror_router)
     dp.include_router(games_router)

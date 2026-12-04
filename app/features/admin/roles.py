@@ -19,6 +19,9 @@ PERMS: dict[str, frozenset[str]] = {
     "label": _ALL,
     "ban": _ALL,
     "unban": _ALL,
+    "freeze": _ALL,  # заморозка и снятие, закрытие жалобы (задача 36)
+    "unfreeze": _ALL,
+    "trust": _SENIOR,  # белый список (метка trusted): не замораживается автоматикой
     "amnesty": _SENIOR,
     "connections": _SENIOR,  # отключить юзербота и зеркало, сбросить alerts и счётчики
     "maintenance": _SENIOR,

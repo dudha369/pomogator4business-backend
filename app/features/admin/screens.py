@@ -126,7 +126,7 @@ async def card(user_id: int, role: str, locale: str):
         first=fmt_time(c["first_seen"]),
         last=fmt_time(c["last_seen"]),
         source=esc(c["source"] or dash),
-        locale=c["locale"] or dash,
+        lang=c["locale"] or dash,
         plan=esc(plan),
         business=dash
         if not conn["business"]
@@ -141,6 +141,9 @@ async def card(user_id: int, role: str, locale: str):
         status=status,
         note=esc(c["note"] or dash),
     )
+    from app.features.security.screens import card_block
+
+    text += await card_block(user_id, locale, c["freeze"], c["security"])
     rows = []
     first = []
     if can(role, "warn"):
@@ -151,6 +154,16 @@ async def card(user_id: int, role: str, locale: str):
             first.append(button(t(f"adm.btn.{key}", locale), f"adm:{key}:{user_id}"))
     if first:
         rows.append(first)
+    if c["role"] is None and can(role, "freeze"):
+        freeze_btn = (
+            button(t("sec.btn.unfreeze", locale), f"sec:un:{user_id}")
+            if c["freeze"]
+            else button(
+                t("sec.btn.freeze", locale, hours=settings.SECURITY_FREEZE_HOURS),
+                f"sec:fr:{user_id}",
+            )
+        )
+        rows.append([freeze_btn])
     rows.append(
         [
             button(

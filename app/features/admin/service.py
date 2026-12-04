@@ -5,9 +5,8 @@
 снять роль). Содержимое переписок не читается и не пишется."""
 
 import time
-from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from tortoise.transactions import in_transaction
 
@@ -16,6 +15,7 @@ from app.features.admin.models import (
     AdminAudit,
     AdminUser,
     Ban,
+    UserFreeze,
     UserLabel,
     UserNote,
     UserWarn,
@@ -24,7 +24,7 @@ from app.features.admin.roles import ASSIGNABLE, can, role_of, root_ids
 from app.platform.ttl_cache import clear_all
 from config import settings
 
-LABELS = ("vip", "beta", "suspicious")
+LABELS = ("vip", "beta", "suspicious", "trusted")
 MAX_TEXT = 500
 
 
@@ -54,35 +54,36 @@ async def _emit(kind: str, actor: int, **info) -> None:
 
 # --- общее -------------------------------------------------------------------------------
 
-_hits: dict[int, deque[float]] = defaultdict(deque)
 
+async def _throttle(actor: int) -> None:
+    """Не больше N изменяющих действий в минуту на администратора.
 
-def _throttle(actor: int) -> None:
-    """Не больше N изменяющих действий в минуту на администратора."""
-    now, hits = time.monotonic(), _hits[actor]
-    while hits and now - hits[0] > 60:
-        hits.popleft()
-    if len(hits) >= settings.ADMIN_ACTIONS_PER_MINUTE:
+    Считаем по `admin_audit` (индекс по `actor_id`): журнал уже общий для всех процессов и
+    переживает перезапуск, так что отдельного хранилища счётчика не нужно. Лимит мягкий:
+    параллельные действия могут проскочить на единицы. Админ-действий единицы в минуту,
+    поэтому один COUNT на действие ничего не стоит."""
+    since = _now() - timedelta(seconds=60)
+    recent = await AdminAudit.filter(actor_id=actor, created_at__gte=since).count()
+    if recent >= settings.ADMIN_ACTIONS_PER_MINUTE:
         raise AdminError("rate_limited")
-    hits.append(now)
 
 
-async def _authorize(actor: int, perm: str) -> str:
+async def authorize(actor: int, perm: str) -> str:
     role = await role_of(actor, fresh=True)
     if not can(role, perm):
         raise AdminError("forbidden")
-    _throttle(actor)
+    await _throttle(actor)
     return role
 
 
-async def _check_target(actor: int, target: int) -> None:
+async def check_target(actor: int, target: int) -> None:
     if target == actor:
         raise AdminError("self")
     if await role_of(target, fresh=True) is not None:
         raise AdminError("staff_target")
 
 
-def _clean(text: str | None) -> str | None:
+def clean(text: str | None) -> str | None:
     text = (text or "").strip()
     if len(text) > MAX_TEXT:
         raise AdminError("bad_request")
@@ -110,9 +111,9 @@ def _wake_userbot() -> None:
 
 async def ban(actor: int, target: int, *, reason: str | None, until: int | None) -> int:
     """Бан (until=None — навсегда). Возвращает id записи. Данные пользователя не удаляются."""
-    await _authorize(actor, "ban")
-    await _check_target(actor, target)
-    reason = _clean(reason)
+    await authorize(actor, "ban")
+    await check_target(actor, target)
+    reason = clean(reason)
     if until is not None and until <= time.time():
         raise AdminError("bad_request")
     async with in_transaction():
@@ -129,7 +130,7 @@ async def ban(actor: int, target: int, *, reason: str | None, until: int | None)
 
 async def unban(actor: int, target: int) -> int:
     """Снимает действующие баны; число снятых. Нет бана — not_found."""
-    await _authorize(actor, "unban")
+    await authorize(actor, "unban")
     async with in_transaction():
         count = await Ban.filter(user_id=target, lifted_at=None).update(
             lifted_at=_now(), lifted_by=actor
@@ -145,7 +146,7 @@ async def unban(actor: int, target: int) -> int:
 
 async def amnesty(actor: int) -> int:
     """Амнистия: снимает ВСЕ действующие баны. Возвращает число разбаненных людей."""
-    await _authorize(actor, "amnesty")
+    await authorize(actor, "amnesty")
     async with in_transaction():
         rows = await Ban.filter(lifted_at=None).values("user_id", "until")
         now = time.time()
@@ -170,9 +171,9 @@ async def _set_banned_flag(user_ids: list[int], value: bool) -> None:
 
 async def warn(actor: int, target: int, reason: str | None) -> dict:
     """Предупреждение; после `ADMIN_WARN_LIMIT` предупреждений с последнего бана — автобан."""
-    await _authorize(actor, "warn")
-    await _check_target(actor, target)
-    reason = _clean(reason)
+    await authorize(actor, "warn")
+    await check_target(actor, target)
+    reason = clean(reason)
     auto = False
     async with in_transaction():
         await UserWarn.create(user_id=target, reason=reason, by=actor)
@@ -201,8 +202,8 @@ async def warn(actor: int, target: int, reason: str | None) -> dict:
 
 
 async def set_note(actor: int, target: int, note: str | None) -> None:
-    await _authorize(actor, "note")
-    note = _clean(note)
+    await authorize(actor, "note")
+    note = clean(note)
     async with in_transaction():
         if note:
             await UserNote.update_or_create(
@@ -216,7 +217,8 @@ async def set_note(actor: int, target: int, note: str | None) -> None:
 
 
 async def set_label(actor: int, target: int, label: str, on: bool) -> None:
-    await _authorize(actor, "label")
+    # белый список (trusted) — право старших ролей: он отключает автоматическую заморозку
+    await authorize(actor, "trust" if label == "trusted" else "label")
     if label not in LABELS:
         raise AdminError("bad_request")
     async with in_transaction():
@@ -224,10 +226,24 @@ async def set_label(actor: int, target: int, label: str, on: bool) -> None:
             await UserLabel.get_or_create(
                 user_id=target, label=label, defaults={"by": actor}
             )
+            if label == "trusted":
+                await _clear_restrictions(target, actor)
         else:
             await UserLabel.filter(user_id=target, label=label).delete()
         await audit(actor, "label", target, label=label, on=on)
     clear_all()
+
+
+async def _clear_restrictions(target: int, actor: int) -> None:
+    """Белый список снимает действующую заморозку и закрывает открытые жалобы."""
+    from app.features.security.models import SecurityComplaint
+
+    await UserFreeze.filter(user_id=target, lifted_at=None).update(
+        lifted_at=_now(), lifted_by=actor
+    )
+    await SecurityComplaint.filter(
+        user_id=target, status__in=("open", "frozen")
+    ).update(status="trusted", resolved_by=actor, resolved_at=_now())
 
 
 # --- администраторы ----------------------------------------------------------------------
@@ -237,7 +253,7 @@ async def appoint(actor: int, target: int, role: str) -> None:
     """Назначает admin или support (меняет роль, если уже назначен). Только root."""
     from app.features.menu.models import BotUser
 
-    await _authorize(actor, "admins")
+    await authorize(actor, "admins")
     if role not in ASSIGNABLE:
         raise AdminError("bad_request")
     if target in root_ids():
@@ -254,7 +270,7 @@ async def appoint(actor: int, target: int, role: str) -> None:
 
 
 async def dismiss(actor: int, target: int) -> None:
-    await _authorize(actor, "admins")
+    await authorize(actor, "admins")
     if target == actor or target in root_ids():
         raise AdminError("self" if target == actor else "conflict")
     async with in_transaction():
@@ -277,7 +293,7 @@ async def set_maintenance(
     until: int | None = None,
 ) -> None:
     """mode=None — выключить. starts_at в будущем — плановый (баннер до начала)."""
-    await _authorize(actor, "maintenance")
+    await authorize(actor, "maintenance")
     async with in_transaction():
         if mode is None:
             await flags.drop(flags.MAINTENANCE)
@@ -292,7 +308,7 @@ async def set_maintenance(
                 raise AdminError("bad_request")
             value = {
                 "mode": mode,
-                "text": _clean(text),
+                "text": clean(text),
                 "starts_at": starts_at,
                 "until": until,
             }
@@ -303,7 +319,7 @@ async def set_maintenance(
 
 
 async def set_access(actor: int, mode: str, new_per_day: int | None) -> None:
-    await _authorize(actor, "access")
+    await authorize(actor, "access")
     if mode not in flags.ACCESS_MODES or (new_per_day is not None and new_per_day < 0):
         raise AdminError("bad_request")
     async with in_transaction():
@@ -315,10 +331,10 @@ async def set_access(actor: int, mode: str, new_per_day: int | None) -> None:
 
 
 async def set_feature(actor: int, name: str, mode: str, reason: str | None) -> None:
-    await _authorize(actor, "features")
+    await authorize(actor, "features")
     if name not in flags.FEATURES or mode not in flags.FEATURE_MODES:
         raise AdminError("bad_request")
-    reason = _clean(reason)
+    reason = clean(reason)
     if mode != "on" and not reason:
         raise AdminError("bad_request")  # выключение без причины не принимаем
     async with in_transaction():
@@ -339,7 +355,7 @@ async def disconnect_userbot(actor: int, target: int) -> bool:
     """Ставит сессию в `removing`: завершает сеанс и стирает строку процесс с блокировкой."""
     from app.features.userbot import queries
 
-    await _authorize(actor, "connections")
+    await authorize(actor, "connections")
     if await queries.get_info(target) is None:
         raise AdminError("not_found")
     async with in_transaction():
@@ -352,7 +368,7 @@ async def disconnect_userbot(actor: int, target: int) -> bool:
 async def disconnect_mirror(actor: int, target: int) -> bool:
     from app.features.mirror.setup import disconnect_mirror as _disconnect
 
-    await _authorize(actor, "connections")
+    await authorize(actor, "connections")
     if not await _disconnect(target):
         raise AdminError("not_found")
     await audit(actor, "mirror_disconnect", target)
@@ -362,7 +378,7 @@ async def disconnect_mirror(actor: int, target: int) -> bool:
 async def reset_alerts(actor: int, target: int) -> int:
     from app.features.alerts.models import Alert
 
-    await _authorize(actor, "connections")
+    await authorize(actor, "connections")
     count = await Alert.filter(owner_id=target).delete()
     await audit(actor, "alerts_reset", target, count=count)
     return count
@@ -371,7 +387,7 @@ async def reset_alerts(actor: int, target: int) -> int:
 async def reset_counters(actor: int, target: int) -> int:
     from app.features.limits.models import UsageCounter
 
-    await _authorize(actor, "connections")
+    await authorize(actor, "connections")
     count = await UsageCounter.filter(owner_id=target).delete()
     await audit(actor, "counters_reset", target, count=count)
     clear_all()

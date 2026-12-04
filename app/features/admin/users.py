@@ -6,17 +6,20 @@ from datetime import UTC, date, datetime, timedelta
 
 from tortoise.expressions import Q
 
+from app.features.admin import gate
 from app.features.admin.models import (
     AdminAudit,
     AdminUser,
     Ban,
     UserDaily,
+    UserFreeze,
     UserLabel,
     UserNote,
     UserWarn,
 )
 from app.features.admin.roles import ROOT, role_of, root_ids
 from app.features.menu.models import BotUser
+from app.features.security import service as security_service
 
 PAGE = 30
 
@@ -128,6 +131,13 @@ async def card(user_id: int) -> dict | None:
     )
     mirror = await get_mirror(user_id)
     userbot = await userbot_queries.get_info(user_id)
+    freeze = (await gate.active_freezes()).get(user_id)
+    freeze_row = (
+        await UserFreeze.filter(user_id=user_id, lifted_at=None).order_by("-id").first()
+        if freeze
+        else None
+    )
+    risk, risk_events = await security_service.events_view(user_id)
     locale = await UserLocale.filter(owner_id=user_id).first()
     active_days = await UserDaily.filter(
         user_id=user_id, day__gte=_today() - timedelta(days=29)
@@ -142,6 +152,16 @@ async def card(user_id: int) -> dict | None:
         "source": user["source"],
         "locale": locale.locale if locale else None,
         "banned": user["banned"],
+        "freeze": None
+        if freeze_row is None
+        else {
+            "reason": freeze_row.reason,
+            "until": freeze["until"],
+            "auto": freeze_row.auto,
+            "by": freeze_row.by,
+        },
+        # оценка риска и список событий, давших её (только виды и счётчики)
+        "security": {"score": risk, "events": risk_events},
         "bans": [
             {
                 "id": b["id"],

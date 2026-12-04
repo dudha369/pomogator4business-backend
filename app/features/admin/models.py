@@ -46,6 +46,24 @@ class Ban(Model):
         table = "bans"
 
 
+class UserFreeze(Model):
+    """Заморозка: временное ограничение команд и мини-приложения. Архив продолжает писаться,
+    данные не удаляются. Источник истины; активна, пока `lifted_at` пуст и срок не вышел."""
+
+    id = fields.BigIntField(pk=True)
+    user_id = fields.BigIntField(db_index=True)
+    reason = fields.CharField(max_length=500, null=True)  # видна пользователю
+    until = fields.BigIntField()  # unix-секунды; заморозка всегда временная
+    auto = fields.BooleanField(default=False)  # поставлена системой
+    by = fields.BigIntField()  # 0 — система
+    created_at = fields.DatetimeField(auto_now_add=True)
+    lifted_at = fields.DatetimeField(null=True)
+    lifted_by = fields.BigIntField(null=True)
+
+    class Meta:
+        table = "user_freezes"
+
+
 class UserWarn(Model):
     id = fields.BigIntField(pk=True)
     user_id = fields.BigIntField(db_index=True)
@@ -72,7 +90,9 @@ class UserNote(Model):
 class UserLabel(Model):
     id = fields.BigIntField(pk=True)
     user_id = fields.BigIntField(db_index=True)
-    label = fields.CharField(max_length=16)  # vip | beta | suspicious
+    label = fields.CharField(
+        max_length=16
+    )  # vip | beta | suspicious | trusted (белый список)
     by = fields.BigIntField()
     created_at = fields.DatetimeField(auto_now_add=True)
 

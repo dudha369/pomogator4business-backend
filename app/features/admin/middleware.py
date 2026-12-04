@@ -5,7 +5,9 @@
 - `business_*` и `deleted_business_messages` — владелец определяется по подключению;
 - забаненный: бизнес-апдейты отбрасываются (архив не пишется, ответов нет), в личке — короткий
   ответ не чаще раза в 6 часов; данные не удаляются;
-- полный перерыв: апдейты не-персонала отбрасываются; мягкий: `data["maintenance"]="soft"` —
+- заморожен: как мягкий перерыв — `data["restricted"]="frozen"`, архив пишется и уведомляет,
+  команды стоят; в личке короткий ответ со сроком;
+- полный перерыв: апдейты не-персонала отбрасываются; мягкий: `data["restricted"]="maintenance"` —
   конвейер доходит только до записи архива (`maintenance_gate`), уведомления архива работают.
 Сбой самой проверки не должен ронять бота: логируем и пропускаем."""
 
@@ -15,12 +17,19 @@ import time
 from datetime import UTC, datetime
 
 from aiogram import BaseMiddleware
-from aiogram.types import Message, Update
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
 
 from app.features.admin import flags
-from app.features.admin.gate import Block, ban_of, registration_closed, user_block
+from app.features.admin.gate import (
+    Block,
+    ban_of,
+    freeze_of,
+    registration_closed,
+    user_block,
+)
 from app.features.admin.roles import is_staff
 from app.platform.i18n import t
+from config import settings
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.admin")
@@ -46,6 +55,8 @@ async def block_text(block: Block, locale: str) -> str:
         return t("admin.blocked.registration", locale)
     if block.code == "banned":
         return t("admin.blocked.banned", locale, details=details)
+    if block.code == "frozen":
+        return t("admin.blocked.frozen", locale, details=details)
     if block.code == "maintenance":
         return t("admin.blocked.maintenance", locale, details=details)
     return t("admin.blocked.closed", locale)
@@ -68,6 +79,16 @@ async def _subject(update: Update) -> tuple[int | None, str]:
     return None, "other"
 
 
+def _support_markup(block: Block, locale: str) -> InlineKeyboardMarkup | None:
+    """Кнопка «Связаться» под сообщением о заморозке, если задана `SUPPORT_URL`."""
+    if block.code != "frozen" or not settings.SUPPORT_URL:
+        return None
+    button = InlineKeyboardButton(
+        text=t("admin.blocked.contact", locale), url=settings.SUPPORT_URL
+    )
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
 async def _notify(update: Update, bot, block: Block) -> None:
     """Короткий ответ заблокированному в личке (callback — всплывающее окно)."""
     user_id = (update.message or update.callback_query).from_user.id
@@ -82,7 +103,12 @@ async def _notify(update: Update, bot, block: Block) -> None:
     if now - _noticed.get(user_id, -NOTICE_EVERY) < NOTICE_EVERY:
         return
     _noticed[user_id] = now
-    await bot.send_message(user_id, await block_text(block, locale), parse_mode="html")
+    await bot.send_message(
+        user_id,
+        await block_text(block, locale),
+        parse_mode="html",
+        reply_markup=_support_markup(block, locale),
+    )
 
 
 class AccessMiddleware(BaseMiddleware):
@@ -98,18 +124,38 @@ class AccessMiddleware(BaseMiddleware):
                 if block:
                     await _notify(event, data["bot"], block)
                     return None
+                if await _too_fast(event, user_id, data["bot"]):
+                    return None
             elif banned := await ban_of(user_id):
                 logger.debug("апдейт забаненного владельца отброшен: %s", banned.code)
                 return None
             elif kind == "biz":
+                if await freeze_of(user_id):
+                    data["restricted"] = "frozen"
                 maintenance = await flags.maintenance()
                 if maintenance and maintenance.active:
                     if maintenance.mode == "full":
                         return None
-                    data["maintenance"] = "soft"
+                    data["restricted"] = "maintenance"
         except Exception:
             logger.exception("Проверка доступа не удалась: апдейт пропущен дальше")
         return await handler(event, data)
+
+
+async def _too_fast(update: Update, user_id: int, bot) -> bool:
+    """Общий ограничитель личной переписки с ботом: сообщения и нажатия. Сверх нормы апдейт
+    отбрасывается (нажатие получает короткий тост), в оценку риска идёт сигнал."""
+    from app.features.security import limiter, signals
+
+    if limiter.hit("dm", user_id, settings.SECURITY_DM_PER_MINUTE) is None:
+        return False
+    signals.record(user_id, "rate_limited")
+    if callback := update.callback_query:
+        locale = await get_locale(user_id)
+        await bot.answer_callback_query(
+            callback.id, text=t("admin.blocked.toast.rate_limited", locale)
+        )
+    return True
 
 
 async def _new_and_closed(user_id: int) -> bool:
@@ -123,8 +169,8 @@ async def _new_and_closed(user_id: int) -> bool:
 
 
 async def maintenance_gate(handler, message: Message, data):
-    """Шаг конвейера после записи в историю: при мягком перерыве дальше (команды, автоответчик,
+    """Шаг конвейера после записи в историю: при мягком перерыве или заморозке дальше (команды, автоответчик,
     эхо, Linkscan…) цепочка не идёт. Архивные уведомления живут в отдельных роутерах."""
-    if data.get("maintenance"):
+    if data.get("restricted"):
         return None
     return await handler(message, data)

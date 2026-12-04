@@ -97,7 +97,10 @@ async def verify_cached(bot, row: dict, *, force: bool = False) -> str | None:
     None — сверка не нужна (недавно уже проверяли)."""
     now = time.monotonic()
     connection_id = row["connection_id"]
-    if not force and _checked.get(connection_id, 0) + CACHE_SECONDS > now:
+    last = _checked.get(connection_id)
+    # `None`, а не 0: у только что запущенной машины `monotonic()` меньше окна кэша, и
+    # непроверенное подключение выглядело бы «недавно проверенным»
+    if not force and last is not None and last + CACHE_SECONDS > now:
         return None
     result = await verify(bot, row)
     if result != UNKNOWN:  # неудача не должна «замораживать» кэш

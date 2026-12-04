@@ -1,6 +1,12 @@
 """Тексты блокировок бота: бан, перерыв, закрытый доступ. Панель — в `admin_bot.py`."""
 
 RU = {
+    "admin.blocked.frozen": "🧊 Работа бота временно ограничена из-за необычной активности. Архив продолжает записываться, данные не удаляются.{details}",
+    "admin.blocked.contact": "Связаться",
+    "admin.blocked.toast.frozen": "🧊 Временно ограничено",
+    "admin.blocked.toast.rate_limited": "Слишком часто, подождите минуту",
+    "admin.frozen": "🧊 Работа бота временно ограничена из-за необычной активности.\nДо: {until} UTC. Архив продолжает записываться, данные не удаляются.",
+    "admin.unfrozen": "✅ Ограничение снято. Бот снова доступен.",
     "admin.blocked.banned": "⛔ Доступ к боту ограничен.{details}",
     "admin.blocked.maintenance": "🛠 Технический перерыв.{details}",
     "admin.blocked.closed": "🔒 Доступ сейчас ограничен (закрытое тестирование). Попробуйте позже.",
@@ -20,6 +26,12 @@ RU = {
 }
 
 EN = {
+    "admin.blocked.frozen": "🧊 The bot is temporarily restricted because of unusual activity. Your archive keeps recording and no data is deleted.{details}",
+    "admin.blocked.contact": "Contact us",
+    "admin.blocked.toast.frozen": "🧊 Temporarily restricted",
+    "admin.blocked.toast.rate_limited": "Too fast, wait a minute",
+    "admin.frozen": "🧊 The bot is temporarily restricted because of unusual activity.\nUntil: {until} UTC. Your archive keeps recording and no data is deleted.",
+    "admin.unfrozen": "✅ The restriction is lifted. The bot is available again.",
     "admin.blocked.banned": "⛔ Access to the bot is restricted.{details}",
     "admin.blocked.maintenance": "🛠 Maintenance break.{details}",
     "admin.blocked.closed": "🔒 Access is limited right now (closed testing). Please try later.",
@@ -39,6 +51,12 @@ EN = {
 }
 
 UK = {
+    "admin.blocked.frozen": "🧊 Роботу бота тимчасово обмежено через незвичну активність. Архів і далі записується, дані не видаляються.{details}",
+    "admin.blocked.contact": "Зв'язатися",
+    "admin.blocked.toast.frozen": "🧊 Тимчасово обмежено",
+    "admin.blocked.toast.rate_limited": "Занадто часто, зачекайте хвилину",
+    "admin.frozen": "🧊 Роботу бота тимчасово обмежено через незвичну активність.\nДо: {until} UTC. Архів і далі записується, дані не видаляються.",
+    "admin.unfrozen": "✅ Обмеження знято. Бот знову доступний.",
     "admin.blocked.banned": "⛔ Доступ до бота обмежено.{details}",
     "admin.blocked.maintenance": "🛠 Технічна перерва.{details}",
     "admin.blocked.closed": "🔒 Доступ зараз обмежено (закрите тестування). Спробуйте пізніше.",

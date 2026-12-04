@@ -130,6 +130,35 @@ class AdminAuditOut(BaseModel):
     created_at: int | None
 
 
+class AdminFreezeOut(BaseModel):
+    reason: str | None
+    until: int
+    auto: bool
+    by: int  # 0 — поставила система
+
+
+class AdminSecurityEventOut(BaseModel):
+    kind: str
+    count: int
+    weight: float
+
+
+class AdminSecurityOut(BaseModel):
+    """Оценка риска сейчас и события, давшие её (виды и счётчики, без содержимого)."""
+
+    score: float
+    events: list[AdminSecurityEventOut]
+
+
+class AdminFreezeIn(BaseModel):
+    hours: int | None = Field(default=None, ge=1, le=720)
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class AdminFreezeResultOut(BaseModel):
+    until: int
+
+
 class AdminUserCardOut(BaseModel):
     user_id: int
     username: str | None
@@ -140,6 +169,8 @@ class AdminUserCardOut(BaseModel):
     source: str | None
     locale: str | None
     banned: bool
+    freeze: AdminFreezeOut | None
+    security: AdminSecurityOut
     bans: list[AdminBanOut]
     warnings: list[AdminWarningOut]
     labels: list[str]
