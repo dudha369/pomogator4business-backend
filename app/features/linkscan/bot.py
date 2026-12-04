@@ -44,7 +44,7 @@ async def linkscan_step(handler, message, data):
 async def edited_step(handler, message, data):
     """Правка тоже может принести ссылку или файл: подменить безобидное сообщение
     опасным после отправки — обычный приём. Обработчики архива не затрагиваем."""
-    if not data.get("maintenance"):
+    if not data.get("restricted"):
         spawn(scan_edited(data["bot"], message), name="linkscan")
     return await handler(message, data)
 

@@ -1,6 +1,7 @@
 """Тексты панели администратора в боте (`/admin`, callbacks `adm:`)."""
 
 RU = {
+    "adm.error.trusted": "Пользователь в белом списке: заморозка невозможна",
     "adm.denied": "Недостаточно прав",
     "adm.error.forbidden": "Недостаточно прав для этого действия",
     "adm.error.self": "Нельзя применить это действие к себе",
@@ -39,7 +40,7 @@ RU = {
     "adm.btn.no_reason": "Без причины",
     "adm.users.ask": "Пришлите id или @username пользователя (кто уже писал боту).",
     "adm.users.none": "Не найден. Пользователь должен хотя бы раз написать боту.",
-    "adm.card": "👤 <b>{name}</b> {username}\nid <code>{id}</code> · {role}\n\n🕒 Первый визит: {first} · последний: {last}\n🏷 Источник: {source} · язык: {locale}\n💳 Тариф: {plan}\n🔌 Бизнес: {business} · юзербот: {userbot} · зеркало: {mirror}\n🔔 Alerts: {alerts}\n🏷 Метки: {labels}\n⚠️ Предупреждений: {warns}\n📌 Статус: {status}\n📝 Заметка: {note}",
+    "adm.card": "👤 <b>{name}</b> {username}\nid <code>{id}</code> · {role}\n\n🕒 Первый визит: {first} · последний: {last}\n🏷 Источник: {source} · язык: {lang}\n💳 Тариф: {plan}\n🔌 Бизнес: {business} · юзербот: {userbot} · зеркало: {mirror}\n🔔 Alerts: {alerts}\n🏷 Метки: {labels}\n⚠️ Предупреждений: {warns}\n📌 Статус: {status}\n📝 Заметка: {note}",
     "adm.card.banned": "⛔ забанен{details}",
     "adm.card.ok": "активен",
     "adm.card.reason": " — {reason}",
@@ -102,6 +103,7 @@ RU = {
 }
 
 EN = {
+    "adm.error.trusted": "The user is whitelisted: cannot freeze",
     "adm.denied": "Not enough rights",
     "adm.error.forbidden": "Not enough rights for this action",
     "adm.error.self": "This action can't be applied to yourself",
@@ -140,7 +142,7 @@ EN = {
     "adm.btn.no_reason": "No reason",
     "adm.users.ask": "Send the user's id or @username (they must have written to the bot).",
     "adm.users.none": "Not found. The user must have written to the bot at least once.",
-    "adm.card": "👤 <b>{name}</b> {username}\nid <code>{id}</code> · {role}\n\n🕒 First seen: {first} · last: {last}\n🏷 Source: {source} · language: {locale}\n💳 Plan: {plan}\n🔌 Business: {business} · userbot: {userbot} · mirror: {mirror}\n🔔 Alerts: {alerts}\n🏷 Labels: {labels}\n⚠️ Warnings: {warns}\n📌 Status: {status}\n📝 Note: {note}",
+    "adm.card": "👤 <b>{name}</b> {username}\nid <code>{id}</code> · {role}\n\n🕒 First seen: {first} · last: {last}\n🏷 Source: {source} · language: {lang}\n💳 Plan: {plan}\n🔌 Business: {business} · userbot: {userbot} · mirror: {mirror}\n🔔 Alerts: {alerts}\n🏷 Labels: {labels}\n⚠️ Warnings: {warns}\n📌 Status: {status}\n📝 Note: {note}",
     "adm.card.banned": "⛔ banned{details}",
     "adm.card.ok": "active",
     "adm.card.reason": " — {reason}",
@@ -203,6 +205,7 @@ EN = {
 }
 
 UK = {
+    "adm.error.trusted": "Користувач у білому списку: заморозка неможлива",
     "adm.denied": "Недостатньо прав",
     "adm.error.forbidden": "Недостатньо прав для цієї дії",
     "adm.error.self": "Цю дію не можна застосувати до себе",
@@ -241,7 +244,7 @@ UK = {
     "adm.btn.no_reason": "Без причини",
     "adm.users.ask": "Надішліть id або @username користувача (той, хто вже писав боту).",
     "adm.users.none": "Не знайдено. Користувач має хоча б раз написати боту.",
-    "adm.card": "👤 <b>{name}</b> {username}\nid <code>{id}</code> · {role}\n\n🕒 Перший візит: {first} · останній: {last}\n🏷 Джерело: {source} · мова: {locale}\n💳 Тариф: {plan}\n🔌 Бізнес: {business} · юзербот: {userbot} · дзеркало: {mirror}\n🔔 Alerts: {alerts}\n🏷 Мітки: {labels}\n⚠️ Попереджень: {warns}\n📌 Статус: {status}\n📝 Нотатка: {note}",
+    "adm.card": "👤 <b>{name}</b> {username}\nid <code>{id}</code> · {role}\n\n🕒 Перший візит: {first} · останній: {last}\n🏷 Джерело: {source} · мова: {lang}\n💳 Тариф: {plan}\n🔌 Бізнес: {business} · юзербот: {userbot} · дзеркало: {mirror}\n🔔 Alerts: {alerts}\n🏷 Мітки: {labels}\n⚠️ Попереджень: {warns}\n📌 Статус: {status}\n📝 Нотатка: {note}",
     "adm.card.banned": "⛔ забанено{details}",
     "adm.card.ok": "активний",
     "adm.card.reason": " — {reason}",

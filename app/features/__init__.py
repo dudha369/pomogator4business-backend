@@ -33,6 +33,7 @@ FEATURES = (
     "profile",
     "reminders",
     "scheduled",
+    "security",
     "settings",
     "stats",
     "story",

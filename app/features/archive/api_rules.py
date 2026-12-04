@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from app.features.history import rule_queries, rules
 from app.features.limits.bot import enforce
+from app.features.security import signals
 from app.platform.api.deps import require_user
 
 router = APIRouter()
@@ -55,6 +56,7 @@ async def get_rules(user: dict = Depends(require_user)):
 @router.put("/archive/rules/{chat_id}", response_model=RulesOut)
 async def put_rule(chat_id: int, body: RuleIn, user: dict = Depends(require_user)):
     owner_id = user["id"]
+    signals.record(owner_id, "rules_change")
     if body.enabled:
         current = await rules.rule_for(owner_id, chat_id, body.kind, "userbot")
         is_group = body.kind in rule_queries.GROUP_KINDS

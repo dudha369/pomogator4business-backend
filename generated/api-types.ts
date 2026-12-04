@@ -283,6 +283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{user_id}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Freeze */
+        post: operations["freeze_api_admin_users__user_id__freeze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{user_id}/labels/{label}": {
         parameters: {
             query?: never;
@@ -362,6 +379,23 @@ export interface paths {
         put?: never;
         /** Unban */
         post: operations["unban_api_admin_users__user_id__unban_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/unfreeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unfreeze */
+        post: operations["unfreeze_api_admin_users__user_id__unfreeze_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1542,6 +1576,29 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** AdminFreezeIn */
+        AdminFreezeIn: {
+            /** Hours */
+            hours?: number | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AdminFreezeOut */
+        AdminFreezeOut: {
+            /** Auto */
+            auto: boolean;
+            /** By */
+            by: number;
+            /** Reason */
+            reason: string | null;
+            /** Until */
+            until: number;
+        };
+        /** AdminFreezeResultOut */
+        AdminFreezeResultOut: {
+            /** Until */
+            until: number;
+        };
         /** AdminLabelIn */
         AdminLabelIn: {
             /** On */
@@ -1676,6 +1733,25 @@ export interface components {
             /** Username */
             username: string | null;
         };
+        /** AdminSecurityEventOut */
+        AdminSecurityEventOut: {
+            /** Count */
+            count: number;
+            /** Kind */
+            kind: string;
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * AdminSecurityOut
+         * @description Оценка риска сейчас и события, давшие её (виды и счётчики, без содержимого).
+         */
+        AdminSecurityOut: {
+            /** Events */
+            events: components["schemas"]["AdminSecurityEventOut"][];
+            /** Score */
+            score: number;
+        };
         /** AdminUserCardOut */
         AdminUserCardOut: {
             /** Active Days 30 */
@@ -1691,6 +1767,7 @@ export interface components {
             connections: components["schemas"]["AdminConnectionsOut"];
             /** First Seen */
             first_seen: number | null;
+            freeze: components["schemas"]["AdminFreezeOut"] | null;
             /** Labels */
             labels: string[];
             /** Last Seen */
@@ -1706,6 +1783,7 @@ export interface components {
             plan: components["schemas"]["AdminPlanOut"];
             /** Role */
             role: ("root" | "admin" | "support") | null;
+            security: components["schemas"]["AdminSecurityOut"];
             /** Source */
             source: string | null;
             /** User Id */
@@ -1894,7 +1972,7 @@ export interface components {
          * ApiErrorCode
          * @enum {string}
          */
-        ApiErrorCode: "maintenance" | "session_expired" | "not_allowed" | "banned" | "feature_disabled" | "limit_reached" | "rate_limited" | "bad_request" | "not_found" | "conflict" | "validation_error" | "upstream_error" | "internal_error" | "start_failed" | "invalid_format" | "connection_failed" | "consent_required" | "not_waiting_password" | "userbot_unavailable" | "admin_forbidden";
+        ApiErrorCode: "maintenance" | "session_expired" | "not_allowed" | "banned" | "feature_disabled" | "frozen" | "limit_reached" | "rate_limited" | "bad_request" | "not_found" | "conflict" | "validation_error" | "upstream_error" | "internal_error" | "start_failed" | "invalid_format" | "connection_failed" | "consent_required" | "not_waiting_password" | "userbot_unavailable" | "admin_forbidden";
         /** ApiErrorOut */
         ApiErrorOut: {
             code: components["schemas"]["ApiErrorCode"];
@@ -3539,6 +3617,43 @@ export interface operations {
             };
         };
     };
+    freeze_api_admin_users__user_id__freeze_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminFreezeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFreezeResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     label_api_admin_users__user_id__labels__label__put: {
         parameters: {
             query?: never;
@@ -3681,6 +3796,39 @@ export interface operations {
         };
     };
     unban_api_admin_users__user_id__unban_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unfreeze_api_admin_users__user_id__unfreeze_post: {
         parameters: {
             query?: never;
             header: {

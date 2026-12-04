@@ -34,6 +34,7 @@ class ApiErrorCode(StrEnum):
     not_allowed = "not_allowed"
     banned = "banned"  # задача 29: причина (`message`) и срок (`until`)
     feature_disabled = "feature_disabled"  # задача 29: выключено администратором
+    frozen = "frozen"  # задача 36: временно ограничено (причина и срок)
     limit_reached = "limit_reached"
     rate_limited = "rate_limited"
     # общие по статусу

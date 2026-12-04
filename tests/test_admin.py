@@ -68,7 +68,6 @@ async def world(connection, monkeypatch):
     from app.platform.ttl_cache import clear_all
 
     clear_all()
-    service._hits.clear()
     service.set_emitter(None)
 
 
@@ -548,7 +547,7 @@ async def test_middleware_soft_and_full_maintenance(world):
     middleware._noticed.clear()
     await service.set_maintenance(ROOT, "soft")
     result, seen, _ = await _run(_biz())
-    assert result == "passed" and seen["data"]["maintenance"] == "soft"
+    assert result == "passed" and seen["data"]["restricted"] == "maintenance"
     await service.set_maintenance(ROOT, "full")
     result, seen, _ = await _run(_biz())
     assert result is None and not seen  # полный перерыв отбрасывает апдейт
@@ -567,7 +566,7 @@ async def test_maintenance_gate_stops_pipeline_only_in_soft_mode(world):
 
     await maintenance_gate(handler, object(), {})
     assert calls == [1]
-    await maintenance_gate(handler, object(), {"maintenance": "soft"})
+    await maintenance_gate(handler, object(), {"restricted": "maintenance"})
     assert calls == [1]
 
 

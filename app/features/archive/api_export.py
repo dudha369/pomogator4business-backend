@@ -16,6 +16,7 @@ from app.features.archive import export
 from app.features.archive.media import attach_media_info, load_media
 from app.features.archive.queries import get_archive_page
 from app.features.archive.scope import ArchiveScope, archive_scope
+from app.features.security import signals
 from app.platform.api.errors import ApiErrorCode, api_error
 from db.models.user_locale import get_locale, get_timezone_offset
 
@@ -115,6 +116,7 @@ async def export_archive(
             retry_after=30,
         )
 
+    signals.record(owner_id, "archive_export")
     _running.add(owner_id)
     try:
         entries, truncated = await _collect_entries(scope.connection_ids, req)

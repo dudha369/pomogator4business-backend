@@ -134,3 +134,15 @@ async def test_message_hot_path_never_calls_telegram(connection, bot, monkeypatc
 
     monkeypatch.setattr(live, "verify", forbidden)
     await on_business_message(make_message("привет", chat_id=7, from_id=7), bot)
+
+
+async def test_first_check_is_not_skipped_on_freshly_booted_machine(
+    connection, monkeypatch
+):
+    """`time.monotonic()` у свежего процесса/машины меньше окна кэша: непроверенное
+    подключение не должно считаться «недавно проверенным» (раньше `.get(id, 0)`)."""
+    monkeypatch.setattr(live.time, "monotonic", lambda: 5.0)
+    bot = LiveBot(answer(enabled=True))
+    assert await live.verify_cached(bot, await row()) == live.ENABLED
+    assert len(bot.calls) == 1
+    assert await live.verify_cached(bot, await row()) is None  # теперь кэш действует

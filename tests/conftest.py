@@ -200,6 +200,18 @@ class FakeBot:
 
 
 @pytest.fixture(autouse=True)
+def fresh_security_state():
+    """Ограничитель частоты и буфер сигналов живут в памяти процесса: между тестами сбрасываем."""
+    from app.features.security import limiter, signals
+
+    limiter.reset()
+    signals._buffer.clear()
+    yield
+    limiter.reset()
+    signals._buffer.clear()
+
+
+@pytest.fixture(autouse=True)
 def alerts_bot(monkeypatch):
     """Предупреждения владельцу уходят в FakeBot, а не в настоящий Telegram."""
     fake = FakeBot()

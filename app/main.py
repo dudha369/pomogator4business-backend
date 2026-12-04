@@ -19,6 +19,7 @@ from app.features.ops.health_api import health_router
 from app.features.ops.middleware import OpsContextMiddleware, RequestContextMiddleware
 from app.features.reminders.bot import run_reminders_loop
 from app.features.scheduled.service import run_scheduled_loop
+from app.features.security import signals as security_signals
 from app.features.userbot.manager import manager as userbot_manager
 from app.features.vault import service as vault
 from app.platform.api import setup_routers
@@ -89,6 +90,9 @@ async def lifespan(app: FastAPI):
     _background_tasks.append(spawn(run_reminders_loop(bot), name="reminders"))
     _background_tasks.append(spawn(run_scheduled_loop(bot), name="scheduled"))
     _background_tasks.append(spawn(ops_sink.run_writer(), name="ops_writer"))
+    _background_tasks.append(
+        spawn(security_signals.run_writer(), name="security_writer")
+    )
 
     await mirror_manager.start_all()
     _background_tasks.append(

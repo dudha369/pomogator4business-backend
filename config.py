@@ -44,6 +44,30 @@ class Settings(BaseSettings):
     ADMIN_ACTIONS_PER_MINUTE: int = 30  # лимит изменяющих действий одного админа
     ADMIN_AUDIT_RETENTION_DAYS: int = 365
     USER_DAILY_RETENTION_DAYS: int = 400
+    # безопасность и антиабьюз (app/features/security): пороги консервативные, подбираем по данным
+    SUPPORT_URL: str = ""  # ссылка «Связаться» в сообщении о заморозке (необязательно)
+    SECURITY_AUTOFREEZE: bool = (
+        True  # False — только жалобы, без автоматической заморозки
+    )
+    SECURITY_WEIGHTS: str = ""  # `вид=вес,…`, не названные берут значения из кода
+    SECURITY_WINDOW_HOURS: int = 24  # события старше окна в оценку не входят
+    SECURITY_HALF_LIFE_HOURS: float = (
+        6.0  # вес события вдвое меньше через столько часов
+    )
+    SECURITY_COMPLAINT_SCORE: float = 30.0  # порог жалобы администраторам
+    SECURITY_FREEZE_SCORE: float = 60.0  # порог автозаморозки (после жалобы)
+    SECURITY_FREEZE_AFTER_MINUTES: int = (
+        10  # сколько жалоба ждёт человека до автозаморозки
+    )
+    SECURITY_COMPLAINT_COOLDOWN_HOURS: int = 24  # повторная жалоба на того же человека
+    SECURITY_FREEZE_HOURS: int = 1  # срок заморозки по умолчанию
+    SECURITY_EVENTS_RETENTION_DAYS: int = 30
+    SECURITY_DM_PER_MINUTE: int = 40  # сообщений и нажатий в личке бота на человека
+    SECURITY_API_PER_MINUTE: int = 240  # запросов мини-приложения на человека
+    SECURITY_CMD_BURST_PER_MINUTE: int = (
+        60  # команд владельца в бизнес-чатах (только сигнал)
+    )
+    SECURITY_FLUSH_SECONDS: int = 5  # как часто сигналы пишутся в БД и оцениваются
     # лимиты планов: `метрика=число,…` (-1 — без лимита), см. app/features/limits/plans.py;
     # не названные метрики берут значения из кода
     PLAN_LIMITS_FREE: str = ""
@@ -210,6 +234,7 @@ TORTOISE_ORM = {
                 "app.features.limits.models",
                 "app.features.menu.models",
                 "app.features.admin.models",
+                "app.features.security.models",
                 "aerich.models",
             ],
             "default_connection": "default",

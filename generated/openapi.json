@@ -481,6 +481,85 @@
         "title": "AdminFeatureOut",
         "type": "object"
       },
+      "AdminFreezeIn": {
+        "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "maximum": 720.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "AdminFreezeIn",
+        "type": "object"
+      },
+      "AdminFreezeOut": {
+        "properties": {
+          "auto": {
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "by": {
+            "title": "By",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "until": {
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "until",
+          "auto",
+          "by"
+        ],
+        "title": "AdminFreezeOut",
+        "type": "object"
+      },
+      "AdminFreezeResultOut": {
+        "properties": {
+          "until": {
+            "title": "Until",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "until"
+        ],
+        "title": "AdminFreezeResultOut",
+        "type": "object"
+      },
       "AdminLabelIn": {
         "properties": {
           "on": {
@@ -928,6 +1007,51 @@
         "title": "AdminRow",
         "type": "object"
       },
+      "AdminSecurityEventOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "weight"
+        ],
+        "title": "AdminSecurityEventOut",
+        "type": "object"
+      },
+      "AdminSecurityOut": {
+        "description": "Оценка риска сейчас и события, давшие её (виды и счётчики, без содержимого).",
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSecurityEventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          }
+        },
+        "required": [
+          "score",
+          "events"
+        ],
+        "title": "AdminSecurityOut",
+        "type": "object"
+      },
       "AdminUserCardOut": {
         "properties": {
           "active_days_30": {
@@ -972,6 +1096,16 @@
               }
             ],
             "title": "First Seen"
+          },
+          "freeze": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminFreezeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "labels": {
             "items": {
@@ -1050,6 +1184,9 @@
             ],
             "title": "Role"
           },
+          "security": {
+            "$ref": "#/components/schemas/AdminSecurityOut"
+          },
           "source": {
             "anyOf": [
               {
@@ -1094,6 +1231,8 @@
           "source",
           "locale",
           "banned",
+          "freeze",
+          "security",
           "bans",
           "warnings",
           "labels",
@@ -1658,6 +1797,7 @@
           "not_allowed",
           "banned",
           "feature_disabled",
+          "frozen",
           "limit_reached",
           "rate_limited",
           "bad_request",
@@ -6175,6 +6315,64 @@
         "summary": "Disconnect Userbot"
       }
     },
+    "/api/admin/users/{user_id}/freeze": {
+      "post": {
+        "operationId": "freeze_api_admin_users__user_id__freeze_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminFreezeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFreezeResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Freeze"
+      }
+    },
     "/api/admin/users/{user_id}/labels/{label}": {
       "put": {
         "operationId": "label_api_admin_users__user_id__labels__label__put",
@@ -6442,6 +6640,54 @@
           }
         },
         "summary": "Unban"
+      }
+    },
+    "/api/admin/users/{user_id}/unfreeze": {
+      "post": {
+        "operationId": "unfreeze_api_admin_users__user_id__unfreeze_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unfreeze"
       }
     },
     "/api/admin/users/{user_id}/warn": {

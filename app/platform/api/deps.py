@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from fastapi import Depends, Header, HTTPException
 
 from app.features.admin import activity, gate
+from app.platform.api.errors import ApiErrorCode, api_error
 from app.platform.tasks import spawn
 from app.platform.telegram.auth import validate_init_data
 from config import settings
@@ -31,6 +32,7 @@ async def require_user(
     # бан, перерыв, закрытый доступ (персонал проходит всегда); коды и поля — для фронтенда
     if block := await gate.user_block(user["id"]):
         raise gate.block_error(block)
+    await _rate_limit(user["id"])
     allowed = {
         int(part)
         for part in settings.ALLOWED_USER_IDS.split(",")
@@ -47,6 +49,18 @@ async def require_user(
             name="activity",
         )
     return user
+
+
+async def _rate_limit(user_id: int) -> None:
+    """Общий ограничитель запросов мини-приложения на человека. Персонал не ограничивается."""
+    from app.features.admin.roles import is_staff
+    from app.features.security import limiter, signals
+
+    retry = limiter.hit("api", user_id, settings.SECURITY_API_PER_MINUTE)
+    if retry is None or await is_staff(user_id):
+        return
+    signals.record(user_id, "rate_limited")
+    raise api_error(429, ApiErrorCode.rate_limited, retry_after=retry)
 
 
 async def require_connection(owner_id: int):

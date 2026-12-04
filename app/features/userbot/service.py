@@ -3,6 +3,7 @@
 import asyncio
 import time
 
+from app.features.security import signals
 from app.features.userbot import login, queries
 from app.features.userbot.manager import manager
 from app.features.vault import service as vault
@@ -44,6 +45,7 @@ def _row_status(info: dict) -> str:
 
 async def start_login(owner_id: int) -> str | None:
     """None — вход начат; иначе код причины отказа."""
+    signals.record(owner_id, "userbot_login")
     if reason := unavailable_reason():
         return reason
     info = await queries.get_info(owner_id)
