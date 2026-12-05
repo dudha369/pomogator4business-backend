@@ -124,6 +124,13 @@ async def _show(
     return screen
 
 
+async def start_flow(message: Message, user, state: FSMContext, bot: Bot) -> None:
+    """Первый экран как после `/start` (режим тестирования администратора: повторный
+    онбординг). Новое сообщение, без аргумента."""
+    await state.update_data(pending=None)
+    await _show(message, user, state, bot, None, edit=False)
+
+
 @router.message(CommandStart(), F.chat.type == "private")
 async def cmd_start(
     message: Message, command: CommandObject, state: FSMContext, bot: Bot

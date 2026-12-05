@@ -23,6 +23,7 @@ class PlanOut(BaseModel):
     source: str
     expires_at: int | None
     is_admin: bool
+    test: bool  # подмена тарифа администратором (режим тестирования)
     limits: list[LimitOut]
 
 

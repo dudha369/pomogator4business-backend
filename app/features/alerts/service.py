@@ -137,3 +137,19 @@ async def list_muted(owner_id: int) -> list[str]:
         .order_by("code")
         .values_list("code", flat=True)
     )
+
+
+async def count_all(owner_id: int) -> int:
+    """Сколько строк предупреждений и «не показывать» у владельца (содержимое не читается)."""
+    return (
+        await Alert.filter(owner_id=owner_id).count()
+        + await AlertMute.filter(owner_id=owner_id).count()
+    )
+
+
+async def delete_all(owner_id: int) -> int:
+    """Удаляет предупреждения и паузы владельца (режим тестирования администратора)."""
+    return (
+        await Alert.filter(owner_id=owner_id).delete()
+        + await AlertMute.filter(owner_id=owner_id).delete()
+    )

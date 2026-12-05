@@ -83,3 +83,14 @@ async def delete_feature(plan: str, feature: str) -> bool:
     deleted = bool(await PlanFeature.filter(plan=plan, feature=feature).delete())
     clear_all()
     return deleted
+
+
+async def count_usage(owner_id: int) -> int:
+    return await UsageCounter.filter(owner_id=owner_id).count()
+
+
+async def reset_usage(owner_id: int) -> int:
+    """Обнуляет счётчики использования владельца (режим тестирования администратора)."""
+    count = await UsageCounter.filter(owner_id=owner_id).delete()
+    clear_all()
+    return count

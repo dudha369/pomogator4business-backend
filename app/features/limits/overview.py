@@ -27,7 +27,7 @@ async def used(owner_id: int, metric: str, now: int) -> int | None:
 
 
 async def overview(owner_id: int) -> dict:
-    plan = await service.plan_of(owner_id)
+    plan = await service.effective_plan_of(owner_id)
     now = int(time.time())
     limits = [
         {
@@ -38,4 +38,9 @@ async def overview(owner_id: int) -> dict:
         }
         for name, metric in METRICS.items()
     ]
-    return {**plan, "is_admin": plan["source"] == "admin", "limits": limits}
+    return {
+        **plan,
+        "is_admin": plan["source"] == "admin",
+        "test": plan["source"] == "test",  # администратор смотрит «как на тарифе X»
+        "limits": limits,
+    }

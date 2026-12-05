@@ -298,3 +298,11 @@ async def audit(
     return await users.audit_log(
         actor=actor, target=target, action=action, offset=offset, limit=limit
     )
+
+
+# режим тестирования (задача 37): отдельный файл, чтобы не раздувать этот; импорт в конце,
+# потому что `api_test` берёт отсюда `need`, `_run` и `_confirmed`
+from app.features.admin.api_test import router as _test_router  # noqa: E402
+
+# маршруты добавляются в тот же роутер плоско: тесты обходят `router.routes` (не вложенные роутеры)
+router.routes.extend(_test_router.routes)

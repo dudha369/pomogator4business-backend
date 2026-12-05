@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+from app.features.admin import test_state
 from app.features.admin.gate import active_bans
 from app.features.admin.models import AdminAudit, Ban, UserDaily
 from app.features.menu.models import BotUser
@@ -47,3 +48,9 @@ async def sync_expired_bans(now):
             lifted_at=datetime.fromtimestamp(now, UTC)
         )
     return len(stale)
+
+
+@retention_task("admin_test_expired")
+async def purge_test_state(now):
+    """Строки режима тестирования с вышедшим сроком (подмена тарифа и имитация)."""
+    return await test_state.purge_expired(int(now))

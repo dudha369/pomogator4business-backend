@@ -30,3 +30,14 @@ async def list_disabled_modules(connection_id):
         "module", flat=True
     )
     return set(modules)
+
+
+async def count_disabled(connection_ids) -> int:
+    return await DisabledModule.filter(connection_id__in=list(connection_ids)).count()
+
+
+async def enable_all(connection_ids) -> int:
+    """Снимает выключение со всех модулей этих подключений."""
+    count = await DisabledModule.filter(connection_id__in=list(connection_ids)).delete()
+    clear_all()
+    return count

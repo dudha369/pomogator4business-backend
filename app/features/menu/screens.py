@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from app.features.admin import test_state
 from app.features.menu import keyboards as k
 from app.features.menu import service
 from app.features.menu.service import State
@@ -36,6 +37,17 @@ def _legal(ctx: Ctx) -> str:
     )
 
 
+async def _test_banner(ctx: Ctx) -> str:
+    """Плашка режима тестирования администратора (подмена тарифа, имитация состояний)."""
+    snap = await test_state.snapshot(ctx.owner_id)
+    what = []
+    if snap["plan"]:
+        what.append(t("menu.test.what.plan", ctx.locale, plan=snap["plan"]))
+    if snap["sim"]:
+        what.append(t("menu.test.what.sim", ctx.locale))
+    return t("menu.test.banner", ctx.locale, what=", ".join(what)) if what else ""
+
+
 async def main(ctx: Ctx) -> Screen:
     st = await service.statuses(ctx.owner_id)
     part = await service.greeting_part(ctx.owner_id)
@@ -47,6 +59,8 @@ async def main(ctx: Ctx) -> Screen:
         legal=_legal(ctx),
     )
     loc = ctx.locale
+    if banner := await _test_banner(ctx):
+        text = f"{banner}\n\n{text}"
     row_services = [k.status_button(loc, "mirror", st.mirror.state, "m:mirror")]
     if st.userbot:
         row_services.append(k.status_button(loc, "userbot", st.userbot.state, "m:ub"))

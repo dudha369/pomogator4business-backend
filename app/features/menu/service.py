@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 
 from app.features.admin import activity as activity_state
+from app.features.admin import test_state
 from app.features.alerts.states import CHECKS
 from app.features.menu import queries
 from config import settings
@@ -117,8 +118,18 @@ async def next_step(user_id: int) -> str | None:
 
 # --- состояния статус-кнопок ----------------------------------------------------------------
 
+# имитация администратора (режим тестирования): готовые состояния, в таблицы ничего не пишется
+_SIM_BUSINESS = {
+    "off": Status(State.off),
+    "rights": Status(State.problem, missing=REQUIRED_RIGHTS),
+    "disabled": Status(State.problem, disabled=True),
+}
+_SIM_PLAIN = {"off": Status(State.off), "problem": Status(State.problem)}
+
 
 async def business_status(owner_id: int) -> Status:
+    if simulated := (await test_state.sim_of(owner_id)).get("business"):
+        return _SIM_BUSINESS[simulated]  # режим тестирования: только отображение
     connection = await queries.latest_connection(owner_id)
     if not connection:
         return Status(State.off)
@@ -151,6 +162,8 @@ def missing_optional(rights_json: str | None) -> tuple[str, ...]:
 
 
 async def userbot_status(owner_id: int) -> Status | None:
+    if simulated := (await test_state.sim_of(owner_id)).get("userbot"):
+        return _SIM_PLAIN[simulated]
     if not settings.USERBOT_CONFIGURED:
         return None
     from app.features.userbot import service as userbot
@@ -166,6 +179,8 @@ async def userbot_status(owner_id: int) -> Status | None:
 
 
 async def mirror_status(owner_id: int) -> Status:
+    if simulated := (await test_state.sim_of(owner_id)).get("mirror"):
+        return _SIM_PLAIN[simulated]
     from app.features.mirror.manager import mirror_manager
     from app.features.mirror.queries import get_mirror
 

@@ -78,6 +78,8 @@ async def main(role: str, locale: str):
             button(t("adm.btn.audit", locale), "adm:log"),
         ]
     )
+    if can(role, "test"):
+        rows.append([button(t("adm.btn.test", locale), "adm:t")])
     if can(role, "amnesty") and o["banned"]:
         rows.append([button(t("adm.btn.amnesty", locale), "adm:amn")])
     if settings.WEBAPP_URL:

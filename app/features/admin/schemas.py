@@ -254,3 +254,40 @@ class AdminWarnOut(BaseModel):
 
 class AdminBanResultOut(BaseModel):
     id: int
+
+
+# --- режим тестирования администратора (задача 37) ---------------------------------------
+
+
+class AdminTestResetOut(BaseModel):
+    """Сколько строк сбросится (или сброшено): счётчики, предупреждения с паузами, модули."""
+
+    counters: int
+    alerts: int
+    modules: int
+
+
+class AdminTestStatusOut(BaseModel):
+    plan: Literal["free", "pro", "max"] | None  # подмена тарифа
+    plan_until: int | None
+    sim: dict[str, str]  # имитация: служба → состояние
+    reset: AdminTestResetOut
+
+
+class AdminTestPlanIn(BaseModel):
+    plan: Literal["free", "pro", "max"]
+    hours: Literal[1, 6, 24]
+
+
+class AdminTestSimIn(BaseModel):
+    service: Literal["business", "userbot", "mirror"]
+    state: Literal["ok", "off", "problem", "rights", "disabled"]
+
+
+class AdminTestNotifyIn(BaseModel):
+    code: str | None = None  # None — образцы всех кодов
+
+
+class AdminTestNotifyOut(BaseModel):
+    sent: int
+    failed: int

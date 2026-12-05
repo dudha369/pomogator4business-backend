@@ -53,7 +53,7 @@ async def enforce(
 ) -> bool:
     """True — можно. Отказ: один alert, старые данные не трогаем: вызывающий просто
     не делает новое."""
-    result = await service.check(owner_id, metric, need, current)
+    result = await service.check(owner_id, metric, need, current, simulate=True)
     if isinstance(result, service.Allowed):
         return True
     await report_denied(owner_id, result)
@@ -63,6 +63,14 @@ async def enforce(
 # модуль уже объявлен владельцу недавно: не дёргаем БД на каждую заблокированную команду
 _module_reported: dict[tuple[int, str], float] = {}
 _MODULE_REPORT_SECONDS = 3600
+
+
+def forget_reports(owner_id: int) -> None:
+    """Забывает «уже объявлено» в памяти процесса (после сброса тестовых данных предупреждения
+    о лимитах и закрытых модулях снова приходят сразу)."""
+    for key in [k for k in _module_reported if k[0] == owner_id]:
+        del _module_reported[key]
+    _reported.difference_update({k for k in _reported if k[0] == owner_id})
 
 
 async def report_module(owner_id: int, module: str, access: modules.Access) -> None:
@@ -95,7 +103,7 @@ async def report_module(owner_id: int, module: str, access: modules.Access) -> N
             plan=access.min_plan or "—",
             limit=limit,
         ),
-        plan=(await service.plan_of(owner_id))["plan"],
+        plan=(await service.effective_plan_of(owner_id))["plan"],
     )
 
 
