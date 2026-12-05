@@ -15,7 +15,7 @@ from enum import StrEnum
 
 from app.features.limits import queries
 from app.features.limits.plans import ADMIN, PLAN_ORDER, window_start
-from app.features.limits.service import plan_of
+from app.features.limits.service import effective_plan_of
 from app.platform.telegram.registry import registry
 from app.platform.ttl_cache import ttl_cache
 
@@ -82,7 +82,7 @@ async def _decide(
 ) -> Access:
     if not gateable(module):
         return Access(State.ok)
-    plan = (await plan_of(owner_id))["plan"]
+    plan = (await effective_plan_of(owner_id))["plan"]
     if plan == ADMIN:
         return Access(State.ok)
     override = (await overrides()).get(module)

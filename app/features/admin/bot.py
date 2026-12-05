@@ -12,7 +12,15 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
-from app.features.admin import flags, notify, pending, screens, service, users
+from app.features.admin import (
+    bot_test,
+    flags,
+    notify,
+    pending,
+    screens,
+    service,
+    users,
+)
 from app.features.admin.filters import IsStaff
 from app.features.admin.models import UserLabel
 from app.features.admin.roles import can, role_of
@@ -359,6 +367,9 @@ async def _ok(cq, ctx: Ctx, token: str) -> None:
     if action is None:
         await cq.answer(ctx.t("adm.expired"), show_alert=True)
         return
+    if action["action"].startswith("test_"):  # раздел «Тест» (задача 37)
+        await bot_test.confirmed(cq, ctx, action["action"])
+        return
     name, uid = action["action"], ctx.user_id
     target = action.get("target")
     if name == "ban":
@@ -420,6 +431,7 @@ _ROUTES = {
     "am": _admins,
     "ad": _dismiss,
     "log": _audit,
+    "t": bot_test.route,
     "ok": _ok,
     "cancel": _cancel,
 }

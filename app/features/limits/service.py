@@ -3,6 +3,7 @@
 import time
 from dataclasses import dataclass
 
+from app.features.admin import test_state
 from app.features.admin.roles import is_admin
 from app.features.limits import queries
 from app.features.limits.plans import (
@@ -40,12 +41,29 @@ async def plan_of(owner_id: int) -> dict:
     return {"plan": "free", "source": "free", "expires_at": None}
 
 
+async def effective_plan_of(owner_id: int) -> dict:
+    """Тариф для ИНТЕРАКТИВНЫХ мест (команды, меню, экран тарифа, включение чатов): у
+    администратора с подменой (режим тестирования, задача 37) — подменённый, `source="test"`.
+
+    Фоновые пути (очистка по сроку, `archive.capacity`) обязаны звать `plan_of`: подмена на
+    free не должна удалять настоящий архив администратора или останавливать запись. Поэтому
+    это белый список вызовов, а не подмена внутри `plan_of`: забытое место безопасно."""
+    plan = await plan_of(owner_id)
+    if plan["source"] == "admin":
+        test = await test_state.plan_override(owner_id)
+        if test:
+            return {"plan": test[0], "source": "test", "expires_at": test[1]}
+    return plan
+
+
 async def check(
     owner_id: int,
     metric: str,
     need: int = 1,
     current: int | None = None,
     now: int | None = None,
+    *,
+    simulate: bool = False,
 ) -> Allowed | Denied:
     """Можно ли владельцу `need` единиц метрики.
 
@@ -53,11 +71,13 @@ async def check(
       передаёт вызывающий (он знает свои таблицы). Ничего не пишет.
     - `window` (проверки Linkscan в сутки): проверка и учёт — один атомарный запрос.
       ВНИМАНИЕ: разрешённая проверка сразу засчитывается; вызывать один раз на действие.
+    `simulate=True` — тариф с учётом подмены администратора (`effective_plan_of`); только для
+    интерактивных вызовов (`enforce`). Пассивные (`archive.capacity`) считают по настоящему.
     KeyError — метрика вне `plans.METRICS`."""
     kind = METRICS[metric].kind
     if kind == "value":
         raise ValueError(f"{metric}: это значение плана, а не счётчик (limit_for)")
-    plan = (await plan_of(owner_id))["plan"]
+    plan = (await (effective_plan_of if simulate else plan_of)(owner_id))["plan"]
     limit = limit_for(plan, metric)
     if limit is None:
         return Allowed()

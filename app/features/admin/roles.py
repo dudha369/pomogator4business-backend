@@ -28,6 +28,7 @@ PERMS: dict[str, frozenset[str]] = {
     "access": _SENIOR,
     "features": _SENIOR,
     "admins": frozenset({ROOT}),
+    "test": _SENIOR,  # режим тестирования над собой (задача 37); у support нет админского тарифа
 }
 
 

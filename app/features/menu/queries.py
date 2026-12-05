@@ -89,3 +89,9 @@ async def drop_asset(bot_id: int, key: str, version: str) -> None:
 
 async def set_reply_kb(user_id: int, enabled: bool) -> None:
     await BotUser.filter(user_id=user_id).update(reply_kb=enabled)
+
+
+async def reset_consent(user_id: int) -> None:
+    """Забывает согласие (режим тестирования администратора). `source` и `start_arg`
+    не трогаем: это аналитика, она пишется один раз при создании строки."""
+    await BotUser.filter(user_id=user_id).update(consent_version=None, consent_at=None)

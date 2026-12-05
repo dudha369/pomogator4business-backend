@@ -1052,6 +1052,172 @@
         "title": "AdminSecurityOut",
         "type": "object"
       },
+      "AdminTestNotifyIn": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "title": "AdminTestNotifyIn",
+        "type": "object"
+      },
+      "AdminTestNotifyOut": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "sent": {
+            "title": "Sent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent",
+          "failed"
+        ],
+        "title": "AdminTestNotifyOut",
+        "type": "object"
+      },
+      "AdminTestPlanIn": {
+        "properties": {
+          "hours": {
+            "enum": [
+              1,
+              6,
+              24
+            ],
+            "title": "Hours",
+            "type": "integer"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "hours"
+        ],
+        "title": "AdminTestPlanIn",
+        "type": "object"
+      },
+      "AdminTestResetOut": {
+        "description": "Сколько строк сбросится (или сброшено): счётчики, предупреждения с паузами, модули.",
+        "properties": {
+          "alerts": {
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "counters": {
+            "title": "Counters",
+            "type": "integer"
+          },
+          "modules": {
+            "title": "Modules",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "counters",
+          "alerts",
+          "modules"
+        ],
+        "title": "AdminTestResetOut",
+        "type": "object"
+      },
+      "AdminTestSimIn": {
+        "properties": {
+          "service": {
+            "enum": [
+              "business",
+              "userbot",
+              "mirror"
+            ],
+            "title": "Service",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "off",
+              "problem",
+              "rights",
+              "disabled"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "state"
+        ],
+        "title": "AdminTestSimIn",
+        "type": "object"
+      },
+      "AdminTestStatusOut": {
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "enum": [
+                  "free",
+                  "pro",
+                  "max"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "plan_until": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Until"
+          },
+          "reset": {
+            "$ref": "#/components/schemas/AdminTestResetOut"
+          },
+          "sim": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Sim",
+            "type": "object"
+          }
+        },
+        "required": [
+          "plan",
+          "plan_until",
+          "sim",
+          "reset"
+        ],
+        "title": "AdminTestStatusOut",
+        "type": "object"
+      },
       "AdminUserCardOut": {
         "properties": {
           "active_days_30": {
@@ -4418,6 +4584,10 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "test": {
+            "title": "Test",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4425,6 +4595,7 @@
           "source",
           "expires_at",
           "is_admin",
+          "test",
           "limits"
         ],
         "title": "PlanOut",
@@ -5931,6 +6102,364 @@
           }
         },
         "summary": "Overview"
+      }
+    },
+    "/api/admin/test": {
+      "get": {
+        "operationId": "get_test_api_admin_test_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Test"
+      }
+    },
+    "/api/admin/test/notify": {
+      "post": {
+        "operationId": "post_notify_api_admin_test_notify_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTestNotifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestNotifyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Notify"
+      }
+    },
+    "/api/admin/test/onboarding": {
+      "post": {
+        "operationId": "post_onboarding_api_admin_test_onboarding_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Onboarding"
+      }
+    },
+    "/api/admin/test/plan": {
+      "delete": {
+        "operationId": "delete_plan_api_admin_test_plan_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Plan"
+      },
+      "put": {
+        "operationId": "put_plan_api_admin_test_plan_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTestPlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Plan"
+      }
+    },
+    "/api/admin/test/reset": {
+      "post": {
+        "operationId": "post_reset_api_admin_test_reset_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestResetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Reset"
+      }
+    },
+    "/api/admin/test/sim": {
+      "delete": {
+        "operationId": "delete_sim_api_admin_test_sim_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Sim"
+      },
+      "put": {
+        "operationId": "put_sim_api_admin_test_sim_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTestSimIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTestStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Sim"
       }
     },
     "/api/admin/users": {

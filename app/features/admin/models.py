@@ -123,3 +123,19 @@ class UserDaily(Model):
     class Meta:
         table = "user_daily"
         unique_together = (("user_id", "day"),)
+
+
+class AdminTestState(Model):
+    """Режим тестирования администратора (задача 37): подмена тарифа и имитация состояний.
+    Одна строка на администратора. Только метаданные; настоящие данные не затрагиваются."""
+
+    owner_id = fields.BigIntField(pk=True, generated=False)
+    plan = fields.CharField(max_length=8, null=True)  # free | pro | max
+    plan_until = fields.BigIntField(null=True)  # unix-секунды
+    sim = fields.JSONField(
+        default=dict
+    )  # {"business": "off", "mirror": "problem", ...}
+    sim_until = fields.BigIntField(null=True)
+
+    class Meta:
+        table = "admin_test_state"

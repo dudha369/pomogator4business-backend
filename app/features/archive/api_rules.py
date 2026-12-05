@@ -40,7 +40,7 @@ async def _state(owner_id: int) -> dict:
     from app.features.limits import service
     from app.features.limits.plans import limit_for
 
-    plan = (await service.plan_of(owner_id))["plan"]
+    plan = (await service.effective_plan_of(owner_id))["plan"]
     return {
         "rules": await rule_queries.list_rules(owner_id),
         "groups_used": await rule_queries.count_enabled_groups(owner_id),

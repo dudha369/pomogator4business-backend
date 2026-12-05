@@ -28,7 +28,9 @@ async def mirror(ctx: Ctx) -> Screen:
     st = await service.mirror_status(ctx.owner_id)
     row = await get_mirror(ctx.owner_id)
     text = t("menu.mirror.info", loc)
-    limit = plans.limit_for((await limits.plan_of(ctx.owner_id))["plan"], "mirrors")
+    limit = plans.limit_for(
+        (await limits.effective_plan_of(ctx.owner_id))["plan"], "mirrors"
+    )
     if limit is not None:
         used = 1 if st.state is not State.off else 0
         text += t("menu.mirror.limit", loc, used=used, limit=limit)
