@@ -27,6 +27,8 @@ from app.features.history.service import (
     last_owner_message_at,
     log_message,
 )
+from app.features.limits import modules as plan_modules
+from app.features.limits.bot import report_module
 from db.models.user_locale import get_timezone_offset
 
 logger = logging.getLogger("bot.autoresponder")
@@ -56,6 +58,16 @@ async def _auto_read(bot, connection, message):
         )
     except Exception:
         logger.warning("auto-read chat=%s", message.chat.id, exc_info=True)
+
+
+async def _ai_allowed(owner_id: int) -> bool:
+    """ИИ-ответ по тарифу: функция `ai` закрыта или квота за период исчерпана — ответа нет,
+    владельцу один alert `module_locked:ai`. Зовётся последним в условии: квота засчитывается
+    только когда ответ действительно будет."""
+    access = await plan_modules.use(owner_id, "ai")
+    if not access.allowed:
+        await report_module(owner_id, "ai", access)
+    return access.allowed
 
 
 async def handle_incoming(bot, connection, message, now=None) -> AutoReply | None:
@@ -97,6 +109,7 @@ async def handle_incoming(bot, connection, message, now=None) -> AutoReply | Non
         and text
         and not is_command
         and not flags["no_ai"]
+        and await _ai_allowed(owner_id)
     )
     if not (
         settings["greeting_enabled"] or settings["away_enabled"] or keywords or ai_on

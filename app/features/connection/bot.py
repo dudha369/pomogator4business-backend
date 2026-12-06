@@ -49,6 +49,9 @@ async def on_business_connection(connection: BusinessConnection, bot: Bot):
             await prompt_consent(bot, connection.user.id, connection.user_chat_id)
         except Exception:
             logger.exception("Не удалось запросить согласие после подключения")
+        from app.features.billing.start import on_business_connected
+
+        await on_business_connected(bot, connection.user.id, connection.user_chat_id)
     else:
         try:
             await bot.send_message(

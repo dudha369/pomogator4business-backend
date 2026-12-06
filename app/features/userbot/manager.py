@@ -14,6 +14,7 @@ import logging
 import time
 
 from app.features.admin import gate
+from app.features.limits import modules
 from app.features.userbot import events, queries
 from app.features.userbot.errors import SessionRevoked
 from app.features.userbot.lock import make_lock
@@ -116,7 +117,10 @@ class UserbotManager:
         """Забаненный или выключенный kill-switch'ем юзербот не работает; сессия остаётся."""
         if owner_id in await gate.active_bans():
             return False
-        return await gate.feature_on("userbot", owner_id)
+        if not await gate.feature_on("userbot", owner_id):
+            return False
+        # тариф перестал включать юзербот: клиент останавливается, сессия остаётся
+        return await modules.background_allowed(owner_id, "userbot")
 
     # --- один клиент -------------------------------------------------------------
 

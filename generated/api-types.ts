@@ -896,6 +896,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing */
+        get: operations["get_billing_api_billing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Invoice */
+        post: operations["post_invoice_api_billing_invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/promo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Promo */
+        post: operations["post_promo_api_billing_promo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Cancel */
+        post: operations["post_cancel_api_billing_subscription_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat-flags": {
         parameters: {
             query?: never;
@@ -2414,6 +2482,14 @@ export interface components {
             /** Skipped */
             skipped: number;
         };
+        /** BillingOut */
+        BillingOut: {
+            /** Has Subscription */
+            has_subscription: boolean;
+            /** Offers */
+            offers: components["schemas"]["OfferOut"][];
+            referral: components["schemas"]["ReferralOut"];
+        };
         /** ChatFlags */
         ChatFlags: {
             /** Chat Id */
@@ -2736,6 +2812,24 @@ export interface components {
             recent_archive: components["schemas"]["ArchiveEntry"][];
             stats: components["schemas"]["StatsOut"] | null;
         };
+        /** InvoiceIn */
+        InvoiceIn: {
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week" | "month";
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "pro" | "max";
+        };
+        /** InvoiceOut */
+        InvoiceOut: {
+            /** Url */
+            url: string;
+        };
         /** KeywordDeleted */
         KeywordDeleted: {
             /** Deleted */
@@ -2884,6 +2978,30 @@ export interface components {
             /** Module */
             module: string;
         };
+        /** OfferOut */
+        OfferOut: {
+            /** Days */
+            days: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week" | "month";
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "pro" | "max";
+            /** Stars */
+            stars: number;
+            /** Subscription */
+            subscription: boolean;
+        };
+        /** OkOut */
+        OkOut: {
+            /** Ok */
+            ok: boolean;
+        };
         /** OverviewOut */
         OverviewOut: {
             archive: components["schemas"]["ArchiveCounts"];
@@ -2930,6 +3048,18 @@ export interface components {
             /** Prefix */
             prefix: string;
         };
+        /** PromoIn */
+        PromoIn: {
+            /** Code */
+            code: string;
+        };
+        /** PromoOut */
+        PromoOut: {
+            /** Message */
+            message: string;
+            /** Ok */
+            ok: boolean;
+        };
         /** ReadAllRequest */
         ReadAllRequest: {
             /**
@@ -2960,6 +3090,19 @@ export interface components {
              * @default false
              */
             running?: boolean;
+        };
+        /** ReferralOut */
+        ReferralOut: {
+            /** Activated */
+            activated: number;
+            /** Invited */
+            invited: number;
+            /** Link */
+            link: string;
+            /** Reward Days */
+            reward_days: number;
+            /** Rewarded */
+            rewarded: number;
         };
         /** RemindersSettings */
         RemindersSettings: {
@@ -3146,7 +3289,7 @@ export interface components {
         UserbotOut: {
             login: components["schemas"]["LoginOut"] | null;
             /** Reason */
-            reason: ("not_configured" | "no_encryption") | null;
+            reason: ("not_configured" | "no_encryption" | "plan_locked") | null;
             /**
              * Status
              * @enum {string}
@@ -5194,6 +5337,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_billing_api_billing_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_invoice_api_billing_invoice_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_promo_api_billing_promo_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_cancel_api_billing_subscription_cancel_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOut"];
                 };
             };
             /** @description Validation Error */

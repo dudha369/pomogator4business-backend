@@ -84,8 +84,8 @@ def test_plans_defaults_and_retention_pairs(cfg):
     assert plans.limit_for("free", "archive_entries") == 300
     assert plans.limit_for("free", "archive_media_bytes") == 100 * plans.MB
     assert plans.retention("free") == (14, 14)
-    assert plans.retention("pro") == (30, 30)
-    assert plans.retention("max") == (30, 30)
+    assert plans.retention("pro") == (60, 30)
+    assert plans.retention("max") == (180, 90)
     assert plans.retention("admin") == (None, None)
     assert "stored_messages" not in plans.METRICS
     assert "media_bytes" not in plans.METRICS
@@ -547,7 +547,7 @@ async def test_retention_pro_keeps_longer(ready, cfg):
     clear_all()
     now = 1_800_000_000
     mid = await _row(CONNECTION_ID, 20, now)
-    await _row(CONNECTION_ID, 40, now)  # старше 30 дней — удаляется
+    await _row(CONNECTION_ID, 70, now)  # старше 60 дней — удаляется
     await run_retention_once(now=now)
     assert {r.log_id for r in await entries()} == {mid}
 

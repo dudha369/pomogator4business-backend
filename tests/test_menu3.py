@@ -428,17 +428,18 @@ async def test_plan_screen_free_shows_limits_and_usage(database):
     assert "группы и каналы в архиве: 0 из 3" in text
     assert "объём файлов в архиве: 0 из 100 МБ" in text
     assert "срок хранения записей: 14 дн." in text
-    assert callbacks(markup) == ["m:main"]
+    assert callbacks(markup) == ["bill:menu", "m:main"]
 
 
-async def test_plan_screen_unlimited_paid_plan_with_expiry(database):
+async def test_plan_screen_paid_plan_with_expiry(database):
     await onboard()
     expires = int(time.time()) + 86400 * 10
     await limit_queries.set_plan(USER, "pro", expires_at=expires, source="payment")
     clear_all()
     text, _ = await screens.render("plan", Ctx(USER, "ru", "helperbot"))
     assert "<b>Pro</b>, действует до " in text
-    assert "число зеркал: без ограничений" in text
+    assert "число зеркал: 0 из 1" in text
+    assert "срок хранения записей: 60 дн." in text
 
 
 async def test_plan_screen_for_admin(database, monkeypatch):

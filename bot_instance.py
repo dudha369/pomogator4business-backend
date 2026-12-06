@@ -7,6 +7,7 @@ from app.features.admin.middleware import AccessMiddleware
 from app.features.ai.bot import router as ai_drafts_router
 from app.features.alerts.bot import router as alerts_router
 from app.features.archive.bot import router as archive_router
+from app.features.billing.bot import router as billing_router
 from app.features.connection.bot import router as connection_router
 from app.features.games.bot import router as games_router
 from app.features.history.outgoing import install_outgoing_recorder
@@ -49,6 +50,7 @@ def setup_routes() -> Dispatcher:
     dp.include_router(archive_router)
     dp.include_router(alerts_router)
     dp.include_router(ops_router)
+    dp.include_router(billing_router)  # оплата Stars: до панели и меню
     dp.include_router(admin_router)  # /admin и ввод текста панели: до меню
     dp.include_router(security_router)  # жалобы и заморозка (callbacks sec:)
     dp.include_router(menu_router)  # до зеркала: /start работает и при вводе токена

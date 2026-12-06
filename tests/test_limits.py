@@ -49,8 +49,9 @@ def test_free_defaults_keep_current_features_working():
     assert plans.limit_for("free", "archive_groups") == 3
     assert plans.limit_for("free", "archive_entries") == 300
     assert plans.limit_for("free", "retention_days") == 14
-    assert plans.limit_for("pro", "archive_entries") is None  # до задачи 26
-    assert plans.limit_for("pro", "linkscan_checks_day") is None
+    assert plans.limit_for("pro", "archive_entries") == 3000  # платные: задача 26
+    assert plans.limit_for("max", "linkscan_checks_day") == 1000
+    assert plans.limit_for("admin", "archive_entries") is None
 
 
 def test_env_overrides_defaults_and_minus_one_means_unlimited(cfg, caplog):
@@ -164,7 +165,8 @@ async def test_window_need_larger_than_limit_is_denied(database, cfg):
     assert await UsageCounter.all().count() == 0
 
 
-async def test_unlimited_plan_writes_no_counters(database):
+async def test_unlimited_plan_writes_no_counters(database, cfg):
+    cfg(PLAN_LIMITS_PRO="linkscan_checks_day=-1")  # «без лимита» задаётся env
     await queries.set_plan(OWNER_ID, "pro", "promo")
     for _ in range(3):
         assert isinstance(await service.check(OWNER_ID, "linkscan_checks_day"), Allowed)

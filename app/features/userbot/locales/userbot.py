@@ -1,4 +1,5 @@
 RU = {
+    "userbot.unavailable.plan_locked": "Юзербот недоступен на вашем тарифе. Он открывается с тарифа Max.",
     "userbot.unavailable.not_configured": "Юзербот на этом сервере не настроен.",
     "userbot.unavailable.no_encryption": "Юзербот недоступен: на сервере не включено шифрование (DATA_MASTER_KEYS). Строку сессии нельзя хранить открытым текстом.",
     "userbot.status.none": "🤖 <b>Юзербот</b>\n\nНе подключён. Он нужен для архива групп и каналов, куда бизнес-бот не заглядывает.",
@@ -29,6 +30,7 @@ RU = {
 }
 
 EN = {
+    "userbot.unavailable.plan_locked": "The userbot is not available on your plan. It is included from the Max plan.",
     "userbot.unavailable.not_configured": "The userbot is not set up on this server.",
     "userbot.unavailable.no_encryption": "The userbot is unavailable: encryption (DATA_MASTER_KEYS) is not enabled on the server. The session string cannot be stored as plain text.",
     "userbot.status.none": "🤖 <b>Userbot</b>\n\nNot connected. It is used to archive groups and channels that the business bot cannot see.",
@@ -59,6 +61,7 @@ EN = {
 }
 
 UK = {
+    "userbot.unavailable.plan_locked": "Юзербот недоступний на вашому тарифі. Він відкривається з тарифу Max.",
     "userbot.unavailable.not_configured": "Юзербот на цьому сервері не налаштований.",
     "userbot.unavailable.no_encryption": "Юзербот недоступний: на сервері не ввімкнено шифрування (DATA_MASTER_KEYS). Рядок сесії не можна зберігати відкритим текстом.",
     "userbot.status.none": "🤖 <b>Юзербот</b>\n\nНе підключений. Він потрібен для архіву груп і каналів, куди бізнес-бот не заглядає.",

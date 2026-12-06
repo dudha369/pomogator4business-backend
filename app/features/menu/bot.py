@@ -137,9 +137,14 @@ async def cmd_start(
 ):
     user = message.from_user
     arg = start_args.parse(command.args)
-    await service.register(
+    created = await service.register(
         user.id, arg.source if arg else None, arg.raw if arg else None
     )
+    from app.features.billing.start import (
+        on_start_arg,  # лениво: меньше связей при импорте
+    )
+
+    await on_start_arg(message, command.args, created)
     if command.args:  # deep-link: стартовое сообщение не засоряет чат
         try:
             await message.delete()

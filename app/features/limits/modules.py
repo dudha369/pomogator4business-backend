@@ -15,7 +15,7 @@ from enum import StrEnum
 
 from app.features.limits import queries
 from app.features.limits.plans import ADMIN, PLAN_ORDER, window_start
-from app.features.limits.service import effective_plan_of
+from app.features.limits.service import effective_plan_of, plan_of
 from app.platform.telegram.registry import registry
 from app.platform.ttl_cache import ttl_cache
 
@@ -64,9 +64,14 @@ def metric(module: str) -> str:
     return f"mod:{module}"
 
 
+# функции без команд, которые тариф тоже может закрыть или ограничить квотой
+FEATURES = frozenset({"userbot", "ai", "archive_notices"})
+
+
 def gateable(module: str) -> bool:
-    """Закрыть тарифом можно только модуль с командами."""
-    return bool(registry.modules().get(module))
+    """Закрыть тарифом можно модуль с командами и функции из `FEATURES`; пассивные
+    модули (архив, проверка собеседников) не закрываются никогда."""
+    return module in FEATURES or bool(registry.modules().get(module))
 
 
 def min_plan(module: str, rules: dict) -> str | None:
@@ -78,11 +83,17 @@ def min_plan(module: str, rules: dict) -> str | None:
 
 
 async def _decide(
-    owner_id: int, module: str, consume: bool, now: int | None = None
+    owner_id: int,
+    module: str,
+    consume: bool,
+    now: int | None = None,
+    *,
+    real: bool = False,
 ) -> Access:
     if not gateable(module):
         return Access(State.ok)
-    plan = (await effective_plan_of(owner_id))["plan"]
+    # `real`: фоновые пути смотрят настоящий тариф, без подмены администратора (задача 37)
+    plan = (await (plan_of if real else effective_plan_of)(owner_id))["plan"]
     if plan == ADMIN:
         return Access(State.ok)
     override = (await overrides()).get(module)
@@ -119,3 +130,10 @@ async def use(owner_id: int, module: str, now: int | None = None) -> Access:
     """Доступ на одно использование. ВНИМАНИЕ: разрешённое использование сразу
     засчитывается в квоту; вызывать один раз на выполнение команды."""
     return await _decide(owner_id, module, True, now)
+
+
+async def background_allowed(owner_id: int, feature: str) -> bool:
+    """Открыта ли функция на настоящем тарифе (фоновые циклы). Квоту не засчитывает:
+    квота ограничивает использования, а не работу уже запущенного."""
+    access = await _decide(owner_id, feature, False, real=True)
+    return access.state in (State.ok, State.quota)

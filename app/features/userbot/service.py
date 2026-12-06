@@ -3,6 +3,7 @@
 import asyncio
 import time
 
+from app.features.limits import modules
 from app.features.security import signals
 from app.features.userbot import login, queries
 from app.features.userbot.manager import manager
@@ -48,6 +49,8 @@ async def start_login(owner_id: int) -> str | None:
     signals.record(owner_id, "userbot_login")
     if reason := unavailable_reason():
         return reason
+    if not (await modules.peek(owner_id, "userbot")).allowed:
+        return "plan_locked"  # юзербот закрыт тарифом
     info = await queries.get_info(owner_id)
     if info and info["status"] == "active":
         return "already_connected"

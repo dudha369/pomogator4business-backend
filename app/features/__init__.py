@@ -16,6 +16,7 @@ FEATURES = (
     "alerts",
     "archive",
     "autoresponder",
+    "billing",
     "chats",
     "connection",
     "custom_emoji",
