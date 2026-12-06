@@ -6,7 +6,7 @@ from app.features.archive.queries import (
     purge_connections_before,
 )
 from app.features.limits.plans import retention
-from app.features.limits.service import plan_of
+from app.features.limits.service import retention_plan_of
 from app.features.vault import service as vault
 from app.platform.retention import DAY, retention_task
 from config import settings
@@ -37,7 +37,7 @@ async def expire_by_plan(now):
             by_owner.setdefault(owner, []).append(connection_id)
     total = 0
     for owner, connection_ids in by_owner.items():
-        text_days, media_days = retention((await plan_of(owner))["plan"])
+        text_days, media_days = retention(await retention_plan_of(owner))
         if media_days is not None:
             total += await expire_connections_media(
                 connection_ids, now - media_days * DAY

@@ -41,6 +41,26 @@ async def plan_of(owner_id: int) -> dict:
     return {"plan": "free", "source": "free", "expires_at": None}
 
 
+async def retention_plan_of(owner_id: int) -> str:
+    """Тариф для СРОКА ХРАНЕНИЯ: после окончания платного тарифа ещё `BILLING_GRACE_DAYS`
+    считается по нему, чтобы архив не пропал на следующий день после окончания."""
+    from config import settings
+
+    plan = await plan_of(owner_id)
+    if plan["plan"] != "free":
+        return plan["plan"]
+    row = await queries.get_plan(owner_id)
+    grace = settings.BILLING_GRACE_DAYS * 86400
+    if (
+        row
+        and row["expires_at"]
+        and row["plan"] != "free"
+        and (row["expires_at"] + grace > time.time())
+    ):
+        return row["plan"]
+    return "free"
+
+
 async def effective_plan_of(owner_id: int) -> dict:
     """Тариф для ИНТЕРАКТИВНЫХ мест (команды, меню, экран тарифа, включение чатов): у
     администратора с подменой (режим тестирования, задача 37) — подменённый, `source="test"`.

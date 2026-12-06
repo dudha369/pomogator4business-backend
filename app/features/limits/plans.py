@@ -55,8 +55,26 @@ DEFAULTS: dict[str, dict[str, int | None]] = {
         "retention_days": 14,
         "retention_media_days": 14,
     },
-    "pro": {"retention_days": 30, "retention_media_days": 30},
-    "max": {"retention_days": 30, "retention_media_days": 30},
+    # платные тарифы (задача 26): стартовые значения, правятся env `PLAN_LIMITS_PRO|MAX`.
+    # Файлы лежат в БД, поэтому объёмы осторожные: сверять с размером Neon
+    "pro": {
+        "mirrors": 1,
+        "linkscan_checks_day": 300,
+        "archive_groups": 15,
+        "archive_entries": 3000,
+        "archive_media_bytes": 300 * MB,
+        "retention_days": 60,
+        "retention_media_days": 30,
+    },
+    "max": {
+        "mirrors": 1,
+        "linkscan_checks_day": 1000,
+        "archive_groups": 50,
+        "archive_entries": 20000,
+        "archive_media_bytes": 1024 * MB,
+        "retention_days": 180,
+        "retention_media_days": 90,
+    },
 }
 
 WINDOW_SECONDS = 86400

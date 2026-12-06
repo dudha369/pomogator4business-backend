@@ -113,6 +113,9 @@ async def _notify(update: Update, bot, block: Block) -> None:
 
 class AccessMiddleware(BaseMiddleware):
     async def __call__(self, handler, event: Update, data):
+        if getattr(event.message, "successful_payment", None):
+            # деньги уже списаны: начисление не блокируется ни заморозкой, ни перерывом
+            return await handler(event, data)
         try:
             user_id, kind = await _subject(event)
             if user_id is None or await is_staff(user_id):

@@ -14,7 +14,7 @@ from db.models.connection import get_connection_by_owner
 
 router = APIRouter()
 
-Reason = Literal["not_configured", "no_encryption"]
+Reason = Literal["not_configured", "no_encryption", "plan_locked"]
 Status = Literal["none", "login", "connecting", "connected", "revoked", "removing"]
 
 

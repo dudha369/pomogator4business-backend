@@ -6,6 +6,7 @@ from aiogram.types import BusinessMessagesDeleted
 from app.features.archive import service
 from app.features.archive.bot import send_classic, send_rich
 from app.features.archive.bot.keyboards import delete_keyboard
+from app.features.archive.bot.notices import notice_allowed
 from app.features.archive.prefs import load_prefs
 from app.platform.telegram.mentions import format_mention
 from app.platform.telegram.self_actions import consume_self_delete
@@ -82,7 +83,9 @@ async def on_business_deleted(event: BusinessMessagesDeleted, bot: Bot):
         own = bool(unit[0][1]["is_owner"])  # альбом — всегда одного автора
         owner_chat = connection["owner_chat_id"]
         try:
-            if len(unit) == 1:
+            if not await notice_allowed(connection["owner_id"]):
+                pass  # квота уведомлений тарифа исчерпана: событие всё равно записывается
+            elif len(unit) == 1:
                 _, entry, snap = unit[0]
                 await notify_deleted(
                     bot, owner_chat, locale, mention, sender, snap, entry, prefs, own

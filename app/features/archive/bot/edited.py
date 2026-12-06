@@ -8,6 +8,7 @@ from aiogram.types import Message
 from app.features.archive import service
 from app.features.archive.bot import send_classic, send_rich
 from app.features.archive.bot.keyboards import link_keyboard
+from app.features.archive.bot.notices import notice_allowed
 from app.features.archive.prefs import defaults
 from app.features.archive.service import TEXT_EDITS
 from app.features.history.adapter import build_snapshot
@@ -107,7 +108,7 @@ async def on_business_edited(message: Message, bot: Bot):
         bot_edit=is_bot_edit(connection_id, chat_id, message_id),
     )
     notice_id = None
-    if plan.notify:
+    if plan.notify and await notice_allowed(connection["owner_id"]):
         try:
             notice_id = await notify_edited(
                 bot,

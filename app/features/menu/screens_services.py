@@ -124,4 +124,4 @@ async def plan(ctx: Ctx) -> Screen:
         ]
         text += "\n\n" + t("menu.plan.limits", loc) + "\n" + "\n".join(lines)
         text += "\n\n" + t("menu.plan.hint", loc)
-    return text, k.kb(k.back(loc))
+    return text, k.kb([k.btn(loc, "billing.btn.buy", "bill:menu")], k.back(loc))

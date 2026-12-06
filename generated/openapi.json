@@ -3104,6 +3104,31 @@
         "title": "BackupImportResult",
         "type": "object"
       },
+      "BillingOut": {
+        "properties": {
+          "has_subscription": {
+            "title": "Has Subscription",
+            "type": "boolean"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/OfferOut"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "referral": {
+            "$ref": "#/components/schemas/ReferralOut"
+          }
+        },
+        "required": [
+          "offers",
+          "has_subscription",
+          "referral"
+        ],
+        "title": "BillingOut",
+        "type": "object"
+      },
       "ChatFlags": {
         "properties": {
           "chat_id": {
@@ -4045,6 +4070,46 @@
         "title": "HomeOut",
         "type": "object"
       },
+      "InvoiceIn": {
+        "properties": {
+          "period": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "period"
+        ],
+        "title": "InvoiceIn",
+        "type": "object"
+      },
+      "InvoiceOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "InvoiceOut",
+        "type": "object"
+      },
       "KeywordDeleted": {
         "properties": {
           "deleted": {
@@ -4488,6 +4553,61 @@
         "title": "ModuleToggle",
         "type": "object"
       },
+      "OfferOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "period": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          },
+          "subscription": {
+            "title": "Subscription",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plan",
+          "period",
+          "stars",
+          "days",
+          "subscription"
+        ],
+        "title": "OfferOut",
+        "type": "object"
+      },
+      "OkOut": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "OkOut",
+        "type": "object"
+      },
       "OverviewOut": {
         "properties": {
           "archive": {
@@ -4627,6 +4747,37 @@
         "title": "PrefixUpdate",
         "type": "object"
       },
+      "PromoIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "PromoIn",
+        "type": "object"
+      },
+      "PromoOut": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "PromoOut",
+        "type": "object"
+      },
       "ReadAllRequest": {
         "properties": {
           "dry_run": {
@@ -4695,6 +4846,39 @@
           "failed"
         ],
         "title": "ReadProgress",
+        "type": "object"
+      },
+      "ReferralOut": {
+        "properties": {
+          "activated": {
+            "title": "Activated",
+            "type": "integer"
+          },
+          "invited": {
+            "title": "Invited",
+            "type": "integer"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "reward_days": {
+            "title": "Reward Days",
+            "type": "integer"
+          },
+          "rewarded": {
+            "title": "Rewarded",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "link",
+          "invited",
+          "activated",
+          "rewarded",
+          "reward_days"
+        ],
+        "title": "ReferralOut",
         "type": "object"
       },
       "RemindersSettings": {
@@ -5335,7 +5519,8 @@
               {
                 "enum": [
                   "not_configured",
-                  "no_encryption"
+                  "no_encryption",
+                  "plan_locked"
                 ],
                 "type": "string"
               },
@@ -8587,6 +8772,182 @@
           }
         },
         "summary": "Import Backup"
+      }
+    },
+    "/api/billing": {
+      "get": {
+        "operationId": "get_billing_api_billing_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Billing"
+      }
+    },
+    "/api/billing/invoice": {
+      "post": {
+        "operationId": "post_invoice_api_billing_invoice_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Invoice"
+      }
+    },
+    "/api/billing/promo": {
+      "post": {
+        "operationId": "post_promo_api_billing_promo_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Promo"
+      }
+    },
+    "/api/billing/subscription/cancel": {
+      "post": {
+        "operationId": "post_cancel_api_billing_subscription_cancel_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Cancel"
       }
     },
     "/api/chat-flags": {

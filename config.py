@@ -45,6 +45,22 @@ class Settings(BaseSettings):
     ADMIN_AUDIT_RETENTION_DAYS: int = 365
     USER_DAILY_RETENTION_DAYS: int = 400
     # безопасность и антиабьюз (app/features/security): пороги консервативные, подбираем по данным
+    # подписки и рефералы (app/features/billing)
+    BILLING_GRACE_DAYS: int = (
+        7  # после окончания тарифа срок хранения ещё считается по нему
+    )
+    TRIAL_DAYS: int = 7  # пробная неделя Pro при первом бизнес-подключении (0 — выкл.)
+    REFERRAL_REWARD_DAYS: int = (
+        3  # Pro пригласившему за активацию приглашённого (0 — выкл.)
+    )
+    REFERRAL_HOLD_HOURS: int = (
+        24  # подключение должно продержаться, прежде чем платим награду
+    )
+    REFERRAL_ACTIVATION_DAYS: int = (
+        30  # окно: подключить бизнес-бота после перехода по ссылке
+    )
+    REFERRAL_MAX_REWARDS: int = 10  # потолок наград на пригласившего
+    REFERRAL_BURST_PER_HOUR: int = 10  # новых по одной ссылке за час: сигнал в security
     SUPPORT_URL: str = ""  # ссылка «Связаться» в сообщении о заморозке (необязательно)
     SECURITY_AUTOFREEZE: bool = (
         True  # False — только жалобы, без автоматической заморозки
@@ -235,6 +251,7 @@ TORTOISE_ORM = {
                 "app.features.menu.models",
                 "app.features.admin.models",
                 "app.features.security.models",
+                "app.features.billing.models",
                 "aerich.models",
             ],
             "default_connection": "default",
