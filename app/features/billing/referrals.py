@@ -132,3 +132,33 @@ async def stats(owner_id: int) -> dict:
         "rewarded": sum(1 for r in rows if (r["rewarded_at"] or 0) > 0),
         "code": code_for(owner_id),
     }
+
+
+# --- админ-панель (задача 30) ---------------------------------------------------------------
+
+
+async def top_referrers(limit: int = 20) -> list[dict]:
+    """Топ приглашающих: приглашено, активировано, награждено."""
+    rows = await Referral.all().values("referrer_id", "activated_at", "rewarded_at")
+    agg: dict[int, dict] = {}
+    for r in rows:
+        a = agg.setdefault(
+            r["referrer_id"],
+            {
+                "referrer_id": r["referrer_id"],
+                "invited": 0,
+                "activated": 0,
+                "rewarded": 0,
+            },
+        )
+        a["invited"] += 1
+        a["activated"] += 1 if r["activated_at"] else 0
+        a["rewarded"] += 1 if (r["rewarded_at"] or 0) > 0 else 0
+    return sorted(agg.values(), key=lambda a: (-a["invited"], a["referrer_id"]))[:limit]
+
+
+async def cancel_pending(referrer_id: int) -> int:
+    """Закрывает без награды все ещё не выданные награды пригласившего (накрутка)."""
+    return await Referral.filter(referrer_id=referrer_id, rewarded_at=None).update(
+        rewarded_at=0
+    )

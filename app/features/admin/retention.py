@@ -54,3 +54,18 @@ async def sync_expired_bans(now):
 async def purge_test_state(now):
     """Строки режима тестирования с вышедшим сроком (подмена тарифа и имитация)."""
     return await test_state.purge_expired(int(now))
+
+
+@retention_task("command_usage_purged")
+async def purge_usage(now):
+    from app.features.admin.models import CommandUsageDaily
+
+    cutoff = datetime.fromtimestamp(now, UTC).date() - timedelta(days=180)
+    return await CommandUsageDaily.filter(day__lt=cutoff).delete()
+
+
+@retention_task("admin_monitor")
+async def monitor(now):
+    from app.features.admin import tools
+
+    return await tools.monitor()

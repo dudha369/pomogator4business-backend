@@ -306,3 +306,7 @@ from app.features.admin.api_test import router as _test_router  # noqa: E402
 
 # маршруты добавляются в тот же роутер плоско: тесты обходят `router.routes` (не вложенные роутеры)
 router.routes.extend(_test_router.routes)
+
+from app.features.admin.api_plans import router as _plans_router  # noqa: E402
+
+router.routes.extend(_plans_router.routes)

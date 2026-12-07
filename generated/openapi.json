@@ -105,6 +105,41 @@
         "title": "AdminAccessOut",
         "type": "object"
       },
+      "AdminActivityOut": {
+        "properties": {
+          "dau": {
+            "title": "Dau",
+            "type": "integer"
+          },
+          "mau": {
+            "title": "Mau",
+            "type": "integer"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/AdminRetention"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDayPoint"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "wau": {
+            "title": "Wau",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dau",
+          "wau",
+          "mau",
+          "series",
+          "retention"
+        ],
+        "title": "AdminActivityOut",
+        "type": "object"
+      },
       "AdminAlertOut": {
         "properties": {
           "code": {
@@ -154,6 +189,24 @@
           "features_off"
         ],
         "title": "AdminAppStatusOut",
+        "type": "object"
+      },
+      "AdminArchiveTotals": {
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "media_bytes": {
+            "title": "Media Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "media_bytes"
+        ],
+        "title": "AdminArchiveTotals",
         "type": "object"
       },
       "AdminAuditOut": {
@@ -320,6 +373,51 @@
         "title": "AdminBanResultOut",
         "type": "object"
       },
+      "AdminBreakdownOut": {
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/AdminArchiveTotals"
+          },
+          "connections": {
+            "$ref": "#/components/schemas/app__features__admin__schemas_plans__AdminConnectionsOut"
+          },
+          "locales": {
+            "items": {
+              "$ref": "#/components/schemas/AdminNamedCount"
+            },
+            "title": "Locales",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AdminNamedCount"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "timezones": {
+            "items": {
+              "$ref": "#/components/schemas/AdminNamedCount"
+            },
+            "title": "Timezones",
+            "type": "array"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sources",
+          "locales",
+          "timezones",
+          "users",
+          "connections",
+          "archive"
+        ],
+        "title": "AdminBreakdownOut",
+        "type": "object"
+      },
       "AdminBusinessOut": {
         "properties": {
           "enabled": {
@@ -345,6 +443,148 @@
         "title": "AdminBusinessOut",
         "type": "object"
       },
+      "AdminCommandIn": {
+        "properties": {
+          "badge": {
+            "anyOf": [
+              {
+                "enum": [
+                  "new",
+                  "beta"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "description": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Description",
+            "type": "object"
+          },
+          "disabled": {
+            "default": false,
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "AdminCommandIn",
+        "type": "object"
+      },
+      "AdminCommandOut": {
+        "properties": {
+          "badge": {
+            "anyOf": [
+              {
+                "enum": [
+                  "new",
+                  "beta"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "description": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Description",
+            "type": "object"
+          },
+          "disabled": {
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "module",
+          "group",
+          "hidden",
+          "disabled",
+          "reason",
+          "badge",
+          "description"
+        ],
+        "title": "AdminCommandOut",
+        "type": "object"
+      },
+      "AdminCommandStat": {
+        "properties": {
+          "command": {
+            "title": "Command",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "command",
+          "count",
+          "errors"
+        ],
+        "title": "AdminCommandStat",
+        "type": "object"
+      },
       "AdminConfirm": {
         "description": "Опасные действия сервер принимает только с явным подтверждением.",
         "properties": {
@@ -355,47 +595,6 @@
           }
         },
         "title": "AdminConfirm",
-        "type": "object"
-      },
-      "AdminConnectionsOut": {
-        "properties": {
-          "business": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AdminBusinessOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "mirror": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AdminMirrorOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "userbot": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AdminUserbotOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "business",
-          "userbot",
-          "mirror"
-        ],
-        "title": "AdminConnectionsOut",
         "type": "object"
       },
       "AdminCountOut": {
@@ -409,6 +608,131 @@
           "count"
         ],
         "title": "AdminCountOut",
+        "type": "object"
+      },
+      "AdminDayPoint": {
+        "properties": {
+          "dau": {
+            "title": "Dau",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "dau",
+          "new"
+        ],
+        "title": "AdminDayPoint",
+        "type": "object"
+      },
+      "AdminDbOut": {
+        "properties": {
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDbTable"
+            },
+            "title": "Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bytes",
+          "tables"
+        ],
+        "title": "AdminDbOut",
+        "type": "object"
+      },
+      "AdminDbTable": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "bytes"
+        ],
+        "title": "AdminDbTable",
+        "type": "object"
+      },
+      "AdminFeatureChange": {
+        "properties": {
+          "clear": {
+            "default": false,
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "feature": {
+            "maxLength": 32,
+            "title": "Feature",
+            "type": "string"
+          },
+          "period": {
+            "default": "day",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota"
+          }
+        },
+        "required": [
+          "plan",
+          "feature"
+        ],
+        "title": "AdminFeatureChange",
         "type": "object"
       },
       "AdminFeatureIn": {
@@ -560,6 +884,189 @@
         "title": "AdminFreezeResultOut",
         "type": "object"
       },
+      "AdminFunnelOut": {
+        "properties": {
+          "caught": {
+            "title": "Caught",
+            "type": "integer"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "integer"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "integer"
+          },
+          "started": {
+            "title": "Started",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "started",
+          "connected",
+          "caught",
+          "paid"
+        ],
+        "title": "AdminFunnelOut",
+        "type": "object"
+      },
+      "AdminGrantIn": {
+        "properties": {
+          "days": {
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "plan": {
+            "enum": [
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "days"
+        ],
+        "title": "AdminGrantIn",
+        "type": "object"
+      },
+      "AdminGrantOut": {
+        "properties": {
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "expires_at"
+        ],
+        "title": "AdminGrantOut",
+        "type": "object"
+      },
+      "AdminHealthOut": {
+        "properties": {
+          "backfill": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfill"
+          },
+          "build": {
+            "title": "Build",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "db": {
+            "$ref": "#/components/schemas/AdminDbOut"
+          },
+          "env": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Env",
+            "type": "object"
+          },
+          "last_update_age_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Update Age S"
+          },
+          "migration": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Migration"
+          },
+          "migration_repo": {
+            "title": "Migration Repo",
+            "type": "integer"
+          },
+          "retention": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Retention",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded",
+              "fail"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "uptime_s": {
+            "title": "Uptime S",
+            "type": "integer"
+          },
+          "virustotal": {
+            "$ref": "#/components/schemas/AdminVtOut"
+          }
+        },
+        "required": [
+          "status",
+          "build",
+          "migration",
+          "migration_repo",
+          "uptime_s",
+          "checks",
+          "last_update_age_s",
+          "backfill",
+          "retention",
+          "env",
+          "db",
+          "virustotal"
+        ],
+        "title": "AdminHealthOut",
+        "type": "object"
+      },
       "AdminLabelIn": {
         "properties": {
           "on": {
@@ -571,6 +1078,47 @@
           "on"
         ],
         "title": "AdminLabelIn",
+        "type": "object"
+      },
+      "AdminLimitChange": {
+        "properties": {
+          "clear": {
+            "default": false,
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "metric": {
+            "maxLength": 32,
+            "title": "Metric",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "plan",
+          "metric"
+        ],
+        "title": "AdminLimitChange",
         "type": "object"
       },
       "AdminLimitOut": {
@@ -736,6 +1284,281 @@
         "title": "AdminMaintenanceOut",
         "type": "object"
       },
+      "AdminMatrixFeature": {
+        "properties": {
+          "function": {
+            "title": "Function",
+            "type": "boolean"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "group",
+          "function"
+        ],
+        "title": "AdminMatrixFeature",
+        "type": "object"
+      },
+      "AdminMatrixIn": {
+        "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFeatureChange"
+            },
+            "maxItems": 300,
+            "title": "Features",
+            "type": "array"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/AdminLimitChange"
+            },
+            "maxItems": 100,
+            "title": "Limits",
+            "type": "array"
+          }
+        },
+        "title": "AdminMatrixIn",
+        "type": "object"
+      },
+      "AdminMatrixLimit": {
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "custom": {
+            "title": "Custom",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "state",
+              "window",
+              "value"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "plan",
+          "metric",
+          "kind",
+          "value",
+          "base",
+          "custom"
+        ],
+        "title": "AdminMatrixLimit",
+        "type": "object"
+      },
+      "AdminMatrixOut": {
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMatrixFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMatrixLimit"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "plans": {
+            "items": {
+              "enum": [
+                "free",
+                "pro",
+                "max"
+              ],
+              "type": "string"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "preset": {
+            "$ref": "#/components/schemas/AdminPreset"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMatrixRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plans",
+          "features",
+          "rules",
+          "limits",
+          "preset"
+        ],
+        "title": "AdminMatrixOut",
+        "type": "object"
+      },
+      "AdminMatrixRule": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota"
+          }
+        },
+        "required": [
+          "plan",
+          "feature",
+          "enabled",
+          "quota",
+          "period"
+        ],
+        "title": "AdminMatrixRule",
+        "type": "object"
+      },
+      "AdminMatrixSaveOut": {
+        "properties": {
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMatrixWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "saved",
+          "warnings"
+        ],
+        "title": "AdminMatrixSaveOut",
+        "type": "object"
+      },
+      "AdminMatrixWarning": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "closed",
+              "destructive"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "recent_users": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Users"
+          }
+        },
+        "required": [
+          "kind",
+          "plan",
+          "name"
+        ],
+        "title": "AdminMatrixWarning",
+        "type": "object"
+      },
       "AdminMeOut": {
         "properties": {
           "permissions": {
@@ -792,6 +1615,24 @@
           "running"
         ],
         "title": "AdminMirrorOut",
+        "type": "object"
+      },
+      "AdminNamedCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "title": "AdminNamedCount",
         "type": "object"
       },
       "AdminNoteIn": {
@@ -884,6 +1725,204 @@
         "title": "AdminOverviewOut",
         "type": "object"
       },
+      "AdminOwnerLimitIn": {
+        "properties": {
+          "until": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "AdminOwnerLimitIn",
+        "type": "object"
+      },
+      "AdminOwnerLimitOut": {
+        "properties": {
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "metric",
+          "value",
+          "until"
+        ],
+        "title": "AdminOwnerLimitOut",
+        "type": "object"
+      },
+      "AdminPaymentLine": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan",
+          "period",
+          "status",
+          "n",
+          "stars"
+        ],
+        "title": "AdminPaymentLine",
+        "type": "object"
+      },
+      "AdminPaymentOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "charge_id": {
+            "title": "Charge Id",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "owner_id": {
+            "title": "Owner Id",
+            "type": "integer"
+          },
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "charge_id",
+          "owner_id",
+          "plan",
+          "period",
+          "days",
+          "amount",
+          "kind",
+          "status",
+          "created_at"
+        ],
+        "title": "AdminPaymentOut",
+        "type": "object"
+      },
+      "AdminPaymentsSummaryOut": {
+        "properties": {
+          "by_plan": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPaymentLine"
+            },
+            "title": "By Plan",
+            "type": "array"
+          },
+          "count_paid": {
+            "title": "Count Paid",
+            "type": "integer"
+          },
+          "count_refunded": {
+            "title": "Count Refunded",
+            "type": "integer"
+          },
+          "payers": {
+            "title": "Payers",
+            "type": "integer"
+          },
+          "stars_paid": {
+            "title": "Stars Paid",
+            "type": "integer"
+          },
+          "stars_refunded": {
+            "title": "Stars Refunded",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stars_paid",
+          "stars_refunded",
+          "count_paid",
+          "count_refunded",
+          "payers",
+          "by_plan"
+        ],
+        "title": "AdminPaymentsSummaryOut",
+        "type": "object"
+      },
       "AdminPlanOut": {
         "properties": {
           "expires_at": {
@@ -912,6 +1951,252 @@
           "expires_at"
         ],
         "title": "AdminPlanOut",
+        "type": "object"
+      },
+      "AdminPreset": {
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMatrixRule"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPresetLimit"
+            },
+            "title": "Limits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "limits",
+          "features"
+        ],
+        "title": "AdminPreset",
+        "type": "object"
+      },
+      "AdminPresetLimit": {
+        "properties": {
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "plan",
+          "metric",
+          "value"
+        ],
+        "title": "AdminPresetLimit",
+        "type": "object"
+      },
+      "AdminPromoIn": {
+        "properties": {
+          "code": {
+            "maxLength": 32,
+            "minLength": 3,
+            "title": "Code",
+            "type": "string"
+          },
+          "days": {
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "plan": {
+            "enum": [
+              "pro",
+              "max"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "uses": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Uses",
+            "type": "integer"
+          },
+          "valid_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Days"
+          }
+        },
+        "required": [
+          "code",
+          "plan",
+          "days",
+          "uses"
+        ],
+        "title": "AdminPromoIn",
+        "type": "object"
+      },
+      "AdminPromoOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          },
+          "uses_left": {
+            "title": "Uses Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "plan",
+          "days",
+          "uses_left",
+          "used",
+          "expires_at"
+        ],
+        "title": "AdminPromoOut",
+        "type": "object"
+      },
+      "AdminReferrerOut": {
+        "properties": {
+          "activated": {
+            "title": "Activated",
+            "type": "integer"
+          },
+          "invited": {
+            "title": "Invited",
+            "type": "integer"
+          },
+          "referrer_id": {
+            "title": "Referrer Id",
+            "type": "integer"
+          },
+          "rewarded": {
+            "title": "Rewarded",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "referrer_id",
+          "invited",
+          "activated",
+          "rewarded"
+        ],
+        "title": "AdminReferrerOut",
+        "type": "object"
+      },
+      "AdminRefundOut": {
+        "properties": {
+          "result": {
+            "enum": [
+              "ok",
+              "not_found",
+              "already",
+              "failed"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "AdminRefundOut",
+        "type": "object"
+      },
+      "AdminRetention": {
+        "properties": {
+          "d1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "D1"
+          },
+          "d30": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "D30"
+          },
+          "d7": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "D7"
+          }
+        },
+        "required": [
+          "d1",
+          "d7",
+          "d30"
+        ],
+        "title": "AdminRetention",
         "type": "object"
       },
       "AdminRoleIn": {
@@ -1050,6 +2335,43 @@
           "events"
         ],
         "title": "AdminSecurityOut",
+        "type": "object"
+      },
+      "AdminStatsOut": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/AdminActivityOut"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/AdminBreakdownOut"
+          },
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/AdminCommandStat"
+            },
+            "title": "Commands",
+            "type": "array"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/AdminFunnelOut"
+          },
+          "money": {
+            "$ref": "#/components/schemas/AdminPaymentsSummaryOut"
+          }
+        },
+        "required": [
+          "days",
+          "activity",
+          "funnel",
+          "breakdown",
+          "commands",
+          "money"
+        ],
+        "title": "AdminStatsOut",
         "type": "object"
       },
       "AdminTestNotifyIn": {
@@ -1218,6 +2540,30 @@
         "title": "AdminTestStatusOut",
         "type": "object"
       },
+      "AdminToolOut": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "AdminToolOut",
+        "type": "object"
+      },
       "AdminUserCardOut": {
         "properties": {
           "active_days_30": {
@@ -1250,7 +2596,7 @@
             "type": "array"
           },
           "connections": {
-            "$ref": "#/components/schemas/AdminConnectionsOut"
+            "$ref": "#/components/schemas/app__features__admin__schemas__AdminConnectionsOut"
           },
           "first_seen": {
             "anyOf": [
@@ -1536,6 +2882,34 @@
           "items"
         ],
         "title": "AdminUsersOut",
+        "type": "object"
+      },
+      "AdminVtOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "exhausted": {
+            "title": "Exhausted",
+            "type": "boolean"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "used",
+          "limit",
+          "exhausted"
+        ],
+        "title": "AdminVtOut",
         "type": "object"
       },
       "AdminWarnIn": {
@@ -3321,6 +4695,17 @@
             },
             "title": "Aliases",
             "type": "array"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
           },
           "description": {
             "title": "Description",
@@ -5646,6 +7031,70 @@
         ],
         "title": "WaitingOut",
         "type": "object"
+      },
+      "app__features__admin__schemas__AdminConnectionsOut": {
+        "properties": {
+          "business": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminBusinessOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mirror": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminMirrorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "userbot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminUserbotOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "business",
+          "userbot",
+          "mirror"
+        ],
+        "title": "AdminConnectionsOut",
+        "type": "object"
+      },
+      "app__features__admin__schemas_plans__AdminConnectionsOut": {
+        "properties": {
+          "business": {
+            "title": "Business",
+            "type": "integer"
+          },
+          "mirrors": {
+            "title": "Mirrors",
+            "type": "integer"
+          },
+          "userbot": {
+            "title": "Userbot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business",
+          "userbot",
+          "mirrors"
+        ],
+        "title": "AdminConnectionsOut",
+        "type": "object"
       }
     }
   },
@@ -6103,6 +7552,107 @@
         "summary": "Audit"
       }
     },
+    "/api/admin/commands": {
+      "get": {
+        "operationId": "list_commands_api_admin_commands_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCommandOut"
+                  },
+                  "title": "Response List Commands Api Admin Commands Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Commands"
+      }
+    },
+    "/api/admin/commands/{module}": {
+      "put": {
+        "operationId": "put_command_api_admin_commands__module__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "module",
+            "required": true,
+            "schema": {
+              "title": "Module",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCommandIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Command"
+      }
+    },
     "/api/admin/features/{name}": {
       "put": {
         "operationId": "set_feature_api_admin_features__name__put",
@@ -6159,6 +7709,45 @@
           }
         },
         "summary": "Set Feature"
+      }
+    },
+    "/api/admin/health": {
+      "get": {
+        "operationId": "get_health_api_admin_health_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminHealthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Health"
       }
     },
     "/api/admin/maintenance": {
@@ -6287,6 +7876,624 @@
           }
         },
         "summary": "Overview"
+      }
+    },
+    "/api/admin/payments": {
+      "get": {
+        "operationId": "list_payments_api_admin_payments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "charge_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Charge Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(paid|refunded)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "plan",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(pro|max)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plan"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPaymentOut"
+                  },
+                  "title": "Response List Payments Api Admin Payments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Payments"
+      }
+    },
+    "/api/admin/payments/summary": {
+      "get": {
+        "operationId": "payments_summary_api_admin_payments_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPaymentsSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Payments Summary"
+      }
+    },
+    "/api/admin/payments/{payment_id}/refund": {
+      "post": {
+        "operationId": "refund_payment_api_admin_payments__payment_id__refund_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "title": "Payment Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRefundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refund Payment"
+      }
+    },
+    "/api/admin/plans/matrix": {
+      "get": {
+        "operationId": "get_matrix_api_admin_plans_matrix_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMatrixOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Matrix"
+      },
+      "put": {
+        "operationId": "put_matrix_api_admin_plans_matrix_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminMatrixIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMatrixSaveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Matrix"
+      }
+    },
+    "/api/admin/promo": {
+      "get": {
+        "operationId": "list_promo_api_admin_promo_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPromoOut"
+                  },
+                  "title": "Response List Promo Api Admin Promo Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Promo"
+      },
+      "post": {
+        "operationId": "create_promo_api_admin_promo_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPromoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Promo"
+      }
+    },
+    "/api/admin/promo/{code}": {
+      "delete": {
+        "operationId": "disable_promo_api_admin_promo__code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disable Promo"
+      }
+    },
+    "/api/admin/referrals": {
+      "get": {
+        "operationId": "referrals_api_admin_referrals_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminReferrerOut"
+                  },
+                  "title": "Response Referrals Api Admin Referrals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Referrals"
+      }
+    },
+    "/api/admin/referrals/{referrer_id}/cancel": {
+      "post": {
+        "operationId": "cancel_referrals_api_admin_referrals__referrer_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "referrer_id",
+            "required": true,
+            "schema": {
+              "title": "Referrer Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Referrals"
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "operationId": "get_stats_api_admin_stats_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 7,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Stats"
       }
     },
     "/api/admin/test": {
@@ -6645,6 +8852,64 @@
           }
         },
         "summary": "Put Sim"
+      }
+    },
+    "/api/admin/tools/{name}": {
+      "post": {
+        "operationId": "run_tool_api_admin_tools__name__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminToolOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Tool"
       }
     },
     "/api/admin/users": {
@@ -7154,6 +9419,180 @@
         "summary": "Label"
       }
     },
+    "/api/admin/users/{user_id}/limits": {
+      "get": {
+        "operationId": "owner_limits_api_admin_users__user_id__limits_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminOwnerLimitOut"
+                  },
+                  "title": "Response Owner Limits Api Admin Users  User Id  Limits Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Owner Limits"
+      }
+    },
+    "/api/admin/users/{user_id}/limits/{metric}": {
+      "delete": {
+        "operationId": "delete_owner_limit_api_admin_users__user_id__limits__metric__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Owner Limit"
+      },
+      "put": {
+        "operationId": "put_owner_limit_api_admin_users__user_id__limits__metric__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminOwnerLimitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Owner Limit"
+      }
+    },
     "/api/admin/users/{user_id}/note": {
       "put": {
         "operationId": "note_api_admin_users__user_id__note_put",
@@ -7210,6 +9649,122 @@
           }
         },
         "summary": "Note"
+      }
+    },
+    "/api/admin/users/{user_id}/plan/grant": {
+      "post": {
+        "operationId": "grant_plan_api_admin_users__user_id__plan_grant_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminGrantIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGrantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grant Plan"
+      }
+    },
+    "/api/admin/users/{user_id}/plan/revoke": {
+      "post": {
+        "operationId": "revoke_plan_api_admin_users__user_id__plan_revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Plan"
       }
     },
     "/api/admin/users/{user_id}/reset-alerts": {

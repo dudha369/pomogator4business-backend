@@ -127,6 +127,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Commands */
+        get: operations["list_commands_api_admin_commands_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/commands/{module}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Command */
+        put: operations["put_command_api_admin_commands__module__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/features/{name}": {
         parameters: {
             query?: never;
@@ -137,6 +171,23 @@ export interface paths {
         get?: never;
         /** Set Feature */
         put: operations["set_feature_api_admin_features__name__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Health */
+        get: operations["get_health_api_admin_health_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -190,6 +241,161 @@ export interface paths {
         };
         /** Overview */
         get: operations["overview_api_admin_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payments */
+        get: operations["list_payments_api_admin_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments Summary */
+        get: operations["payments_summary_api_admin_payments_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payments/{payment_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refund Payment */
+        post: operations["refund_payment_api_admin_payments__payment_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plans/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Matrix */
+        get: operations["get_matrix_api_admin_plans_matrix_get"];
+        /** Put Matrix */
+        put: operations["put_matrix_api_admin_plans_matrix_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/promo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Promo */
+        get: operations["list_promo_api_admin_promo_get"];
+        put?: never;
+        /** Create Promo */
+        post: operations["create_promo_api_admin_promo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/promo/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disable Promo */
+        delete: operations["disable_promo_api_admin_promo__code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Referrals */
+        get: operations["referrals_api_admin_referrals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/referrals/{referrer_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Referrals */
+        post: operations["cancel_referrals_api_admin_referrals__referrer_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stats */
+        get: operations["get_stats_api_admin_stats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -297,6 +503,23 @@ export interface paths {
         post?: never;
         /** Delete Sim */
         delete: operations["delete_sim_api_admin_test_sim_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/tools/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Tool */
+        post: operations["run_tool_api_admin_tools__name__post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -421,6 +644,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{user_id}/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Limits */
+        get: operations["owner_limits_api_admin_users__user_id__limits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/limits/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Owner Limit */
+        put: operations["put_owner_limit_api_admin_users__user_id__limits__metric__put"];
+        post?: never;
+        /** Delete Owner Limit */
+        delete: operations["delete_owner_limit_api_admin_users__user_id__limits__metric__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{user_id}/note": {
         parameters: {
             query?: never;
@@ -432,6 +690,40 @@ export interface paths {
         /** Note */
         put: operations["note_api_admin_users__user_id__note_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/plan/grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Plan */
+        post: operations["grant_plan_api_admin_users__user_id__plan_grant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{user_id}/plan/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Plan */
+        post: operations["revoke_plan_api_admin_users__user_id__plan_revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1623,6 +1915,18 @@ export interface components {
             /** New Per Day */
             new_per_day: number | null;
         };
+        /** AdminActivityOut */
+        AdminActivityOut: {
+            /** Dau */
+            dau: number;
+            /** Mau */
+            mau: number;
+            retention: components["schemas"]["AdminRetention"];
+            /** Series */
+            series: components["schemas"]["AdminDayPoint"][];
+            /** Wau */
+            wau: number;
+        };
         /** AdminAlertOut */
         AdminAlertOut: {
             /** Code */
@@ -1640,6 +1944,13 @@ export interface components {
             /** Features Off */
             features_off: string[];
             maintenance: components["schemas"]["AdminMaintenanceOut"] | null;
+        };
+        /** AdminArchiveTotals */
+        AdminArchiveTotals: {
+            /** Entries */
+            entries: number;
+            /** Media Bytes */
+            media_bytes: number;
         };
         /** AdminAuditOut */
         AdminAuditOut: {
@@ -1692,12 +2003,79 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** AdminBreakdownOut */
+        AdminBreakdownOut: {
+            archive: components["schemas"]["AdminArchiveTotals"];
+            connections: components["schemas"]["app__features__admin__schemas_plans__AdminConnectionsOut"];
+            /** Locales */
+            locales: components["schemas"]["AdminNamedCount"][];
+            /** Sources */
+            sources: components["schemas"]["AdminNamedCount"][];
+            /** Timezones */
+            timezones: components["schemas"]["AdminNamedCount"][];
+            /** Users */
+            users: number;
+        };
         /** AdminBusinessOut */
         AdminBusinessOut: {
             /** Enabled */
             enabled: boolean;
             /** Since */
             since: number | null;
+        };
+        /** AdminCommandIn */
+        AdminCommandIn: {
+            /** Badge */
+            badge?: ("new" | "beta") | null;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm?: boolean;
+            /** Description */
+            description?: {
+                [key: string]: string;
+            };
+            /**
+             * Disabled
+             * @default false
+             */
+            disabled?: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden?: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AdminCommandOut */
+        AdminCommandOut: {
+            /** Badge */
+            badge: ("new" | "beta") | null;
+            /** Description */
+            description: {
+                [key: string]: string;
+            };
+            /** Disabled */
+            disabled: boolean;
+            /** Group */
+            group: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Module */
+            module: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /** AdminCommandStat */
+        AdminCommandStat: {
+            /** Command */
+            command: string;
+            /** Count */
+            count: number;
+            /** Errors */
+            errors: number;
         };
         /**
          * AdminConfirm
@@ -1710,16 +2088,61 @@ export interface components {
              */
             confirm?: boolean;
         };
-        /** AdminConnectionsOut */
-        AdminConnectionsOut: {
-            business: components["schemas"]["AdminBusinessOut"] | null;
-            mirror: components["schemas"]["AdminMirrorOut"] | null;
-            userbot: components["schemas"]["AdminUserbotOut"] | null;
-        };
         /** AdminCountOut */
         AdminCountOut: {
             /** Count */
             count: number;
+        };
+        /** AdminDayPoint */
+        AdminDayPoint: {
+            /** Dau */
+            dau: number;
+            /** Day */
+            day: string;
+            /** New */
+            new: number;
+        };
+        /** AdminDbOut */
+        AdminDbOut: {
+            /** Bytes */
+            bytes: number | null;
+            /** Tables */
+            tables: components["schemas"]["AdminDbTable"][];
+        };
+        /** AdminDbTable */
+        AdminDbTable: {
+            /** Bytes */
+            bytes: number;
+            /** Name */
+            name: string;
+        };
+        /** AdminFeatureChange */
+        AdminFeatureChange: {
+            /**
+             * Clear
+             * @default false
+             */
+            clear?: boolean;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /** Feature */
+            feature: string;
+            /**
+             * Period
+             * @default day
+             * @enum {string}
+             */
+            period?: "day" | "week" | "month";
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "pro" | "max";
+            /** Quota */
+            quota?: number | null;
         };
         /** AdminFeatureIn */
         AdminFeatureIn: {
@@ -1771,10 +2194,93 @@ export interface components {
             /** Until */
             until: number;
         };
+        /** AdminFunnelOut */
+        AdminFunnelOut: {
+            /** Caught */
+            caught: number;
+            /** Connected */
+            connected: number;
+            /** Paid */
+            paid: number;
+            /** Started */
+            started: number;
+        };
+        /** AdminGrantIn */
+        AdminGrantIn: {
+            /** Days */
+            days: number;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "pro" | "max";
+        };
+        /** AdminGrantOut */
+        AdminGrantOut: {
+            /** Expires At */
+            expires_at: number | null;
+            /** Plan */
+            plan: string;
+        };
+        /** AdminHealthOut */
+        AdminHealthOut: {
+            /** Backfill */
+            backfill: {
+                [key: string]: number;
+            } | null;
+            /** Build */
+            build: string;
+            /** Checks */
+            checks: {
+                [key: string]: unknown;
+            }[];
+            db: components["schemas"]["AdminDbOut"];
+            /** Env */
+            env: {
+                [key: string]: boolean;
+            };
+            /** Last Update Age S */
+            last_update_age_s: number | null;
+            /** Migration */
+            migration: number | null;
+            /** Migration Repo */
+            migration_repo: number;
+            /** Retention */
+            retention: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "degraded" | "fail";
+            /** Uptime S */
+            uptime_s: number;
+            virustotal: components["schemas"]["AdminVtOut"];
+        };
         /** AdminLabelIn */
         AdminLabelIn: {
             /** On */
             on: boolean;
+        };
+        /** AdminLimitChange */
+        AdminLimitChange: {
+            /**
+             * Clear
+             * @default false
+             */
+            clear?: boolean;
+            /** Metric */
+            metric: string;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "pro" | "max";
+            /** Value */
+            value?: number | null;
         };
         /** AdminLimitOut */
         AdminLimitOut: {
@@ -1819,6 +2325,103 @@ export interface components {
             /** Until */
             until: number | null;
         };
+        /** AdminMatrixFeature */
+        AdminMatrixFeature: {
+            /** Function */
+            function: boolean;
+            /** Group */
+            group: string;
+            /** Name */
+            name: string;
+        };
+        /** AdminMatrixIn */
+        AdminMatrixIn: {
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm?: boolean;
+            /** Features */
+            features?: components["schemas"]["AdminFeatureChange"][];
+            /** Limits */
+            limits?: components["schemas"]["AdminLimitChange"][];
+        };
+        /** AdminMatrixLimit */
+        AdminMatrixLimit: {
+            /** Base */
+            base: number | null;
+            /** Custom */
+            custom: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "state" | "window" | "value";
+            /** Metric */
+            metric: string;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "pro" | "max";
+            /** Value */
+            value: number | null;
+        };
+        /** AdminMatrixOut */
+        AdminMatrixOut: {
+            /** Features */
+            features: components["schemas"]["AdminMatrixFeature"][];
+            /** Limits */
+            limits: components["schemas"]["AdminMatrixLimit"][];
+            /** Plans */
+            plans: ("free" | "pro" | "max")[];
+            preset: components["schemas"]["AdminPreset"];
+            /** Rules */
+            rules: components["schemas"]["AdminMatrixRule"][];
+        };
+        /** AdminMatrixRule */
+        AdminMatrixRule: {
+            /** Enabled */
+            enabled: boolean;
+            /** Feature */
+            feature: string;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "day" | "week" | "month";
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "pro" | "max";
+            /** Quota */
+            quota: number | null;
+        };
+        /** AdminMatrixSaveOut */
+        AdminMatrixSaveOut: {
+            /** Saved */
+            saved: boolean;
+            /** Warnings */
+            warnings: components["schemas"]["AdminMatrixWarning"][];
+        };
+        /** AdminMatrixWarning */
+        AdminMatrixWarning: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "closed" | "destructive";
+            /** Name */
+            name: string;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "pro" | "max";
+            /** Recent Users */
+            recent_users?: number | null;
+        };
         /** AdminMeOut */
         AdminMeOut: {
             /** Permissions */
@@ -1832,6 +2435,13 @@ export interface components {
             running: boolean;
             /** Username */
             username: string | null;
+        };
+        /** AdminNamedCount */
+        AdminNamedCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
         };
         /** AdminNoteIn */
         AdminNoteIn: {
@@ -1865,6 +2475,73 @@ export interface components {
             /** Wau */
             wau: number;
         };
+        /** AdminOwnerLimitIn */
+        AdminOwnerLimitIn: {
+            /** Until */
+            until?: number | null;
+            /** Value */
+            value?: number | null;
+        };
+        /** AdminOwnerLimitOut */
+        AdminOwnerLimitOut: {
+            /** Metric */
+            metric: string;
+            /** Until */
+            until: number | null;
+            /** Value */
+            value: number | null;
+        };
+        /** AdminPaymentLine */
+        AdminPaymentLine: {
+            /** N */
+            n: number;
+            /** Period */
+            period: string;
+            /** Plan */
+            plan: string;
+            /** Stars */
+            stars: number;
+            /** Status */
+            status: string;
+        };
+        /** AdminPaymentOut */
+        AdminPaymentOut: {
+            /** Amount */
+            amount: number;
+            /** Charge Id */
+            charge_id: string;
+            /** Created At */
+            created_at: number;
+            /** Days */
+            days: number;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Owner Id */
+            owner_id: number;
+            /** Period */
+            period: string;
+            /** Plan */
+            plan: string;
+            /** Status */
+            status: string;
+        };
+        /** AdminPaymentsSummaryOut */
+        AdminPaymentsSummaryOut: {
+            /** By Plan */
+            by_plan: components["schemas"]["AdminPaymentLine"][];
+            /** Count Paid */
+            count_paid: number;
+            /** Count Refunded */
+            count_refunded: number;
+            /** Payers */
+            payers: number;
+            /** Stars Paid */
+            stars_paid: number;
+            /** Stars Refunded */
+            stars_refunded: number;
+        };
         /** AdminPlanOut */
         AdminPlanOut: {
             /** Expires At */
@@ -1873,6 +2550,84 @@ export interface components {
             plan: string;
             /** Source */
             source: string;
+        };
+        /** AdminPreset */
+        AdminPreset: {
+            /** Features */
+            features: components["schemas"]["AdminMatrixRule"][];
+            /** Limits */
+            limits: components["schemas"]["AdminPresetLimit"][];
+        };
+        /** AdminPresetLimit */
+        AdminPresetLimit: {
+            /** Metric */
+            metric: string;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "free" | "pro" | "max";
+            /** Value */
+            value: number | null;
+        };
+        /** AdminPromoIn */
+        AdminPromoIn: {
+            /** Code */
+            code: string;
+            /** Days */
+            days: number;
+            /**
+             * Plan
+             * @enum {string}
+             */
+            plan: "pro" | "max";
+            /** Uses */
+            uses: number;
+            /** Valid Days */
+            valid_days?: number | null;
+        };
+        /** AdminPromoOut */
+        AdminPromoOut: {
+            /** Code */
+            code: string;
+            /** Days */
+            days: number;
+            /** Expires At */
+            expires_at: number | null;
+            /** Plan */
+            plan: string;
+            /** Used */
+            used: number;
+            /** Uses Left */
+            uses_left: number;
+        };
+        /** AdminReferrerOut */
+        AdminReferrerOut: {
+            /** Activated */
+            activated: number;
+            /** Invited */
+            invited: number;
+            /** Referrer Id */
+            referrer_id: number;
+            /** Rewarded */
+            rewarded: number;
+        };
+        /** AdminRefundOut */
+        AdminRefundOut: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "ok" | "not_found" | "already" | "failed";
+        };
+        /** AdminRetention */
+        AdminRetention: {
+            /** D1 */
+            d1: number | null;
+            /** D30 */
+            d30: number | null;
+            /** D7 */
+            d7: number | null;
         };
         /** AdminRoleIn */
         AdminRoleIn: {
@@ -1923,6 +2678,17 @@ export interface components {
             events: components["schemas"]["AdminSecurityEventOut"][];
             /** Score */
             score: number;
+        };
+        /** AdminStatsOut */
+        AdminStatsOut: {
+            activity: components["schemas"]["AdminActivityOut"];
+            breakdown: components["schemas"]["AdminBreakdownOut"];
+            /** Commands */
+            commands: components["schemas"]["AdminCommandStat"][];
+            /** Days */
+            days: number;
+            funnel: components["schemas"]["AdminFunnelOut"];
+            money: components["schemas"]["AdminPaymentsSummaryOut"];
         };
         /** AdminTestNotifyIn */
         AdminTestNotifyIn: {
@@ -1986,6 +2752,13 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** AdminToolOut */
+        AdminToolOut: {
+            /** Detail */
+            detail?: number | null;
+            /** Ok */
+            ok: boolean;
+        };
         /** AdminUserCardOut */
         AdminUserCardOut: {
             /** Active Days 30 */
@@ -1998,7 +2771,7 @@ export interface components {
             banned: boolean;
             /** Bans */
             bans: components["schemas"]["AdminBanOut"][];
-            connections: components["schemas"]["AdminConnectionsOut"];
+            connections: components["schemas"]["app__features__admin__schemas__AdminConnectionsOut"];
             /** First Seen */
             first_seen: number | null;
             freeze: components["schemas"]["AdminFreezeOut"] | null;
@@ -2059,6 +2832,17 @@ export interface components {
             items: components["schemas"]["AdminUserRow"][];
             /** Total */
             total: number;
+        };
+        /** AdminVtOut */
+        AdminVtOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Exhausted */
+            exhausted: boolean;
+            /** Limit */
+            limit: number;
+            /** Used */
+            used: number;
         };
         /** AdminWarnIn */
         AdminWarnIn: {
@@ -2551,6 +3335,8 @@ export interface components {
         CommandInfo: {
             /** Aliases */
             aliases: string[];
+            /** Badge */
+            badge?: string | null;
             /** Description */
             description: string;
             /** Long Description */
@@ -3327,6 +4113,21 @@ export interface components {
             /** Chats */
             chats: components["schemas"]["WaitingChat"][];
         };
+        /** AdminConnectionsOut */
+        app__features__admin__schemas__AdminConnectionsOut: {
+            business: components["schemas"]["AdminBusinessOut"] | null;
+            mirror: components["schemas"]["AdminMirrorOut"] | null;
+            userbot: components["schemas"]["AdminUserbotOut"] | null;
+        };
+        /** AdminConnectionsOut */
+        app__features__admin__schemas_plans__AdminConnectionsOut: {
+            /** Business */
+            business: number;
+            /** Mirrors */
+            mirrors: number;
+            /** Userbot */
+            userbot: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -3610,6 +4411,74 @@ export interface operations {
             };
         };
     };
+    list_commands_api_admin_commands_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCommandOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_command_api_admin_commands__module__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                module: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCommandIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_feature_api_admin_features__name__put: {
         parameters: {
             query?: never;
@@ -3634,6 +4503,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_health_api_admin_health_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHealthOut"];
                 };
             };
             /** @description Validation Error */
@@ -3731,6 +4631,380 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payments_api_admin_payments_get: {
+        parameters: {
+            query?: {
+                user_id?: number | null;
+                charge_id?: string | null;
+                status?: string | null;
+                plan?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payments_summary_api_admin_payments_summary_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPaymentsSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_payment_api_admin_payments__payment_id__refund_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRefundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_matrix_api_admin_plans_matrix_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMatrixOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_matrix_api_admin_plans_matrix_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminMatrixIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMatrixSaveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_promo_api_admin_promo_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPromoOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_promo_api_admin_promo_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPromoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_promo_api_admin_promo__code__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    referrals_api_admin_referrals_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReferrerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_referrals_api_admin_referrals__referrer_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                referrer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stats_api_admin_stats_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatsOut"];
                 };
             };
             /** @description Validation Error */
@@ -4012,6 +5286,43 @@ export interface operations {
             };
         };
     };
+    run_tool_api_admin_tools__name__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminToolOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_users_api_admin_users_get: {
         parameters: {
             query?: {
@@ -4271,6 +5582,111 @@ export interface operations {
             };
         };
     };
+    owner_limits_api_admin_users__user_id__limits_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOwnerLimitOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_owner_limit_api_admin_users__user_id__limits__metric__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminOwnerLimitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_owner_limit_api_admin_users__user_id__limits__metric__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     note_api_admin_users__user_id__note_put: {
         parameters: {
             query?: never;
@@ -4285,6 +5701,80 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdminNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grant_plan_api_admin_users__user_id__plan_grant_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminGrantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGrantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_plan_api_admin_users__user_id__plan_revoke_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminConfirm"];
             };
         };
         responses: {

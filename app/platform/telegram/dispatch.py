@@ -3,6 +3,7 @@
 
 import logging
 
+from app.features.admin import usage
 from app.features.alerts.bot import report
 from app.features.limits.bot import can_use, gate
 from app.features.security import signals
@@ -54,9 +55,11 @@ async def dispatch_command(message, inc: Incoming):
         args=args,
         locale=await get_locale(inc.connection["owner_id"]),
     )
+    usage.record(cmd.name)
     try:
         await cmd.handler(ctx)
     except Exception:
+        usage.record(cmd.name, error=True)
         # команду часто удаляют ДО выполнения: без этого при сбое она исчезает молча
         logger.exception("Сбой команды %s", cmd.name)
         await report(

@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     ADMIN_FLAGS_OFF: bool = False  # игнорировать app_flags (перерыв, доступ, функции)
     ADMIN_WARN_LIMIT: int = 3  # предупреждений до автобана
     ADMIN_WARN_BAN_HOURS: int = 24  # срок автобана
+    DB_SIZE_ALERT_MB: int = 400  # оповестить админов, если БД больше (0 — выкл.)
+    USERBOT_REVOKE_ALERT: int = 3  # столько отозванных сессий юзербота — оповещение
     ADMIN_ACTIONS_PER_MINUTE: int = 30  # лимит изменяющих действий одного админа
     ADMIN_AUDIT_RETENTION_DAYS: int = 365
     USER_DAILY_RETENTION_DAYS: int = 400

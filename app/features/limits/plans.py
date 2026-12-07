@@ -1,4 +1,5 @@
-"""Метрики, планы и их лимиты. Живут в коде и env, а не в БД: меняются деплоем.
+"""Метрики, планы и их лимиты. Источники по приоритету: таблица `plan_limits` (админ-панель,
+задача 30, снимок в памяти) > env > код.
 
 Лимит `None` — без ограничений, `0` — запрещено. В env: `PLAN_LIMITS_FREE="mirrors=1,
 linkscan_checks_day=50"`; `-1` значит «без лимита», не названные метрики берут значение
@@ -79,6 +80,24 @@ DEFAULTS: dict[str, dict[str, int | None]] = {
 
 WINDOW_SECONDS = 86400
 
+# снимок `plan_limits`: (тариф, метрика) → значение (None — без лимита). Обновляет
+# `limits.service.refresh_db_limits`; `limit_for` синхронный, поэтому читает снимок
+_db_limits: dict[tuple[str, str], int | None] = {}
+
+
+def set_db_limits(rows: dict[tuple[str, str], int | None]) -> None:
+    global _db_limits
+    _db_limits = rows
+
+
+def base_limit(plan: str, metric: str) -> int | None:
+    """Значение без таблицы БД (env > код): «что вернётся, если строку убрать»."""
+    plan = plan if plan in PLAN_NAMES else "free"
+    overrides = _parse(getattr(settings, f"PLAN_LIMITS_{plan.upper()}"))
+    if metric in overrides:
+        return overrides[metric]
+    return DEFAULTS[plan].get(metric)
+
 
 @lru_cache(maxsize=16)
 def _parse(raw: str) -> dict[str, int | None]:
@@ -113,10 +132,9 @@ def limit_for(plan: str, metric: str) -> int | None:
     if plan == ADMIN:
         return None
     plan = plan if plan in PLAN_NAMES else "free"
-    overrides = _parse(getattr(settings, f"PLAN_LIMITS_{plan.upper()}"))
-    if metric in overrides:
-        return overrides[metric]
-    return DEFAULTS[plan].get(metric)
+    if (plan, metric) in _db_limits:
+        return _db_limits[(plan, metric)]
+    return base_limit(plan, metric)
 
 
 def period_start(metric: str, now: int) -> int | None:

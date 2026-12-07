@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from app.features.limits import modules
 from app.platform.i18n import t
 from app.platform.telegram.registry import registry
 
@@ -15,6 +16,7 @@ class CommandInfo(BaseModel):
     aliases: list[str]
     title: str
     description: str
+    badge: str | None = None
     long_description: str
     usage: str
     owner_only: bool
@@ -28,7 +30,10 @@ class CommandsOut(BaseModel):
 @router.get("/commands", response_model=CommandsOut)
 async def list_commands(locale: str = "ru"):
     result = []
+    over = await modules.overrides()
     for module_name, commands in sorted(registry.modules().items()):
+        if module_name in over and over[module_name].hidden:
+            continue  # скрыто администратором (задача 30)
         for cmd in commands:
             result.append(
                 {
@@ -37,6 +42,7 @@ async def list_commands(locale: str = "ru"):
                     "aliases": cmd.aliases,
                     "title": t(f"cmdmeta.{cmd.name}.title", locale),
                     "description": t(f"cmdmeta.{cmd.name}.short", locale),
+                    "badge": over[module_name].badge if module_name in over else None,
                     "long_description": t(f"cmdmeta.{cmd.name}.long", locale),
                     "usage": t(f"cmdmeta.{cmd.name}.usage", locale),
                     "owner_only": cmd.owner_only,

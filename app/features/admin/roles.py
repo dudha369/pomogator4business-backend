@@ -28,6 +28,10 @@ PERMS: dict[str, frozenset[str]] = {
     "access": _SENIOR,
     "features": _SENIOR,
     "admins": frozenset({ROOT}),
+    "plans_edit": _SENIOR,  # матрица тарифов, лимиты, план пользователя (задача 30)
+    "refund": _SENIOR,  # возврат Stars и ручное начисление
+    "promo": _SENIOR,  # промокоды и награды рефералов
+    "commands_edit": _SENIOR,  # скрыть/выключить модуль, описания
     "test": _SENIOR,  # режим тестирования над собой (задача 37); у support нет админского тарифа
 }
 

@@ -139,3 +139,17 @@ class AdminTestState(Model):
 
     class Meta:
         table = "admin_test_state"
+
+
+class CommandUsageDaily(Model):
+    """Популярность и ошибки команд по дням: имя команды и счётчики, без содержимого."""
+
+    id = fields.BigIntField(pk=True)
+    command = fields.CharField(max_length=48)
+    day = fields.DateField(db_index=True)
+    count = fields.IntField(default=0)
+    errors = fields.IntField(default=0)
+
+    class Meta:
+        table = "command_usage_daily"
+        unique_together = (("command", "day"),)

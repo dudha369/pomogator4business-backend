@@ -6,7 +6,7 @@ import time
 from app.features.archive import capacity
 from app.features.history import rule_queries
 from app.features.limits import queries, service
-from app.features.limits.plans import METRICS, limit_for, period_start
+from app.features.limits.plans import METRICS, period_start
 from app.features.mirror.queries import get_mirror
 
 _PERIOD = {"window": "day", "state": "current", "value": "plan"}
@@ -32,7 +32,7 @@ async def overview(owner_id: int) -> dict:
     limits = [
         {
             "metric": name,
-            "limit": limit_for(plan["plan"], name),
+            "limit": await service.limit_of(owner_id, plan["plan"], name),
             "used": await used(owner_id, name, now),
             "period": _PERIOD[metric.kind],
         }
