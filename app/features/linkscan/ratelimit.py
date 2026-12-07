@@ -62,6 +62,15 @@ class DailyBudget:
         self._used += 1
         return True
 
+    @property
+    def used(self) -> int:
+        """Использовано сегодня (для админ-панели); после смены суток — 0."""
+        return self._used if int(self._clock() // 86400) == self._day else 0
+
+    @property
+    def blocked(self) -> bool:
+        return self._blocked_day == int(self._clock() // 86400)
+
     def exhaust(self) -> None:
         """Провайдер сам ответил «лимит исчерпан» (429): до конца суток не пробуем."""
         self._blocked_day = int(self._clock() // 86400)

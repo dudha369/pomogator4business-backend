@@ -332,3 +332,18 @@ async def newest_log_id(connection_ids) -> int | None:
         .values("log_id")
     )
     return row["log_id"] if row else None
+
+
+async def connections_with_events(since: int | None = None) -> set[str]:
+    """Подключения, у которых есть хотя бы одно пойманное событие (для воронки админки).
+    Только идентификаторы подключений, содержимое не читается."""
+    query = ArchiveLog.all()
+    if since is not None:
+        query = query.filter(created_at__gte=since)
+    return set(await query.distinct().values_list("connection_id", flat=True))
+
+
+async def totals() -> tuple[int, int]:
+    """(записей, байт файлов) по всему архиву — агрегат для статистики администратора."""
+    total = await ArchiveLog.all().annotate(size=Sum("media_size")).values("size")
+    return await ArchiveLog.all().count(), int(total[0]["size"] or 0) if total else 0

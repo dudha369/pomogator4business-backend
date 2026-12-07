@@ -15,6 +15,7 @@ from aiogram.types import (
 )
 
 from app.features.admin import flags
+from app.features.admin import tools as admin_tools
 from app.features.admin.gate import ban_of
 from app.features.admin.roles import is_admin, is_staff
 from app.features.billing import prices, referrals, refund, service
@@ -23,6 +24,7 @@ from app.features.billing.models import BillingState, Payment
 from app.features.billing.start import promo_text
 from app.features.limits import queries as limit_queries
 from app.platform.i18n import t
+from app.platform.tasks import spawn
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.billing")
@@ -97,6 +99,10 @@ async def on_paid(message: Message) -> None:
         until = datetime.fromtimestamp(expires, UTC).strftime("%d.%m.%Y")
         text = t("billing.paid", locale, plan=new_plan, until=until)
     await message.answer(text)
+    spawn(
+        admin_tools.payment_received(owner_id, plan, period, payment.total_amount),
+        name="payment_notice",
+    )
 
 
 async def _current_rank(owner_id: int) -> int:

@@ -35,3 +35,40 @@ async def redeem(owner_id: int, raw: str) -> tuple[str, int | None] | str:
         return "used"
     except LookupError:
         return "exhausted"
+
+
+# --- управление (админ-панель, задача 30) ----------------------------------------------------
+
+
+async def create(
+    code: str, plan: str, days: int, uses: int, expires_at: int | None
+) -> bool:
+    """Создаёт код (верхний регистр). False — такой код уже есть."""
+    code = code.strip().upper()
+    if await PromoCode.filter(code=code).exists():
+        return False
+    await PromoCode.create(
+        code=code, plan=plan, days=days, uses_left=uses, expires_at=expires_at
+    )
+    return True
+
+
+async def disable(code: str) -> bool:
+    """Гасит код: использований не остаётся (история применений сохраняется)."""
+    return bool(await PromoCode.filter(code=code.strip().upper()).update(uses_left=0))
+
+
+async def listing(limit: int = 100) -> list[dict]:
+    """Коды с числом применений (одним запросом на агрегат)."""
+    rows = (
+        await PromoCode.all()
+        .order_by("-expires_at")
+        .limit(limit)
+        .values("code", "plan", "days", "uses_left", "expires_at")
+    )
+    used: dict[str, int] = {}
+    for code in await PromoRedemption.filter(
+        code__in=[r["code"] for r in rows]
+    ).values_list("code", flat=True):
+        used[code] = used.get(code, 0) + 1
+    return [{**r, "used": used.get(r["code"], 0)} for r in rows]

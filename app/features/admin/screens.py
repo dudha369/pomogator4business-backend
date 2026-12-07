@@ -78,6 +78,7 @@ async def main(role: str, locale: str):
             button(t("adm.btn.audit", locale), "adm:log"),
         ]
     )
+    rows.append([button(t("adm.btn.ops", locale), "adm:o")])
     if can(role, "test"):
         rows.append([button(t("adm.btn.test", locale), "adm:t")])
     if can(role, "amnesty") and o["banned"]:

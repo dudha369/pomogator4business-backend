@@ -1,5 +1,6 @@
 """Единая точка проверки лимитов тарифа. Без aiogram: предупреждение — в `bot.py`."""
 
+import logging
 import time
 from dataclasses import dataclass
 
@@ -11,8 +12,11 @@ from app.features.limits.plans import (
     METRICS,
     limit_for,
     period_start,
+    set_db_limits,
 )
 from app.platform.ttl_cache import ttl_cache
+
+logger = logging.getLogger("limits")
 
 
 @dataclass(frozen=True)
@@ -29,10 +33,43 @@ class Denied:
     period: int | None  # начало окна для оконных метрик
 
 
+_DB_TTL = 5.0
+_db_loaded = 0.0
+
+
+async def refresh_db_limits(force: bool = False) -> None:
+    """Подтягивает `plan_limits` в снимок `plans`. Не чаще раза в 5 с на процесс; сбой БД
+    оставляет прежний снимок (лимиты не должны пропасть из-за мелкого сбоя)."""
+    global _db_loaded
+    now = time.monotonic()
+    if not force and now - _db_loaded < _DB_TTL:
+        return
+    _db_loaded = now
+    try:
+        set_db_limits(await queries.plan_limit_rows())
+    except Exception:
+        logger.exception("plan_limits не прочитаны: остался прежний снимок")
+
+
+@ttl_cache
+async def _own_overrides(owner_id: int) -> dict:
+    return await queries.owner_override_rows(owner_id)
+
+
+async def limit_of(owner_id: int, plan: str, metric: str) -> int | None:
+    """Лимит владельца: персональное переопределение > лимит тарифа (`limit_for`)."""
+    if plan != ADMIN:
+        row = (await _own_overrides(owner_id)).get(metric)
+        if row and (not row[1] or row[1] > time.time()):
+            return row[0]
+    return limit_for(plan, metric)
+
+
 @ttl_cache
 async def plan_of(owner_id: int) -> dict:
     """{plan, source, expires_at}. Владелец проекта — виртуальный план `admin`;
     нет строки или срок истёк — free (мягко: данные при этом не трогаем)."""
+    await refresh_db_limits()
     if await is_admin(owner_id):
         return {"plan": ADMIN, "source": "admin", "expires_at": None}
     row = await queries.get_plan(owner_id)
@@ -98,7 +135,7 @@ async def check(
     if kind == "value":
         raise ValueError(f"{metric}: это значение плана, а не счётчик (limit_for)")
     plan = (await (effective_plan_of if simulate else plan_of)(owner_id))["plan"]
-    limit = limit_for(plan, metric)
+    limit = await limit_of(owner_id, plan, metric)
     if limit is None:
         return Allowed()
     if kind == "state":

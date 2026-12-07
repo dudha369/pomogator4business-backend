@@ -6,8 +6,8 @@
 смотрит). Без aiogram. Пассивные модули без команд (архив, проверка ссылок) не закрываются
 никогда: тариф не должен случайно отключить архив.
 
-Админ-панель (задача 30) заменит `overrides()` чтением таблицы: скрыть модуль, выключить
-для всех, подменить описание."""
+`overrides()` читает таблицу `command_overrides` (задача 30): скрыть модуль, выключить для
+всех, подменить описание."""
 
 import time
 from dataclasses import dataclass, field
@@ -47,11 +47,24 @@ class ModuleOverride:
     hidden: bool = False  # не показывать в списках
     disabled: bool = False  # выключен для всех
     description: dict[str, str] = field(default_factory=dict)  # язык → текст
+    reason: str | None = None
+    badge: str | None = None  # new | beta
 
 
+@ttl_cache
 async def overrides() -> dict[str, ModuleOverride]:
-    """Точка подключения админ-панели. Пока переопределений нет."""
-    return {}
+    """Переопределения админ-панели (`command_overrides`); кэш сбрасывает запись."""
+    rows = await queries.command_override_rows()
+    return {
+        name: ModuleOverride(
+            hidden=r["hidden"],
+            disabled=r["disabled"],
+            description={k: v for k, v in (r["description"] or {}).items() if v},
+            reason=r["reason"],
+            badge=r["badge"],
+        )
+        for name, r in rows.items()
+    }
 
 
 @ttl_cache

@@ -13,6 +13,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from app.features.admin import (
+    bot_ops,
     bot_test,
     flags,
     notify,
@@ -370,6 +371,11 @@ async def _ok(cq, ctx: Ctx, token: str) -> None:
     if action["action"].startswith("test_"):  # раздел «Тест» (задача 37)
         await bot_test.confirmed(cq, ctx, action["action"])
         return
+    if action["action"].startswith(
+        "ops_"
+    ):  # платежи, промокоды, инструменты (задача 30)
+        await bot_ops.confirmed(cq, ctx, action)
+        return
     name, uid = action["action"], ctx.user_id
     target = action.get("target")
     if name == "ban":
@@ -432,6 +438,7 @@ _ROUTES = {
     "ad": _dismiss,
     "log": _audit,
     "t": bot_test.route,
+    "o": bot_ops.route,
     "ok": _ok,
     "cancel": _cancel,
 }

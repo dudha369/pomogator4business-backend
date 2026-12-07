@@ -45,3 +45,50 @@ class PlanFeature(Model):
     class Meta:
         table = "plan_features"
         unique_together = (("plan", "feature"),)
+
+
+class PlanLimit(Model):
+    """Числовой лимит тарифа из админ-панели (задача 30). Приоритет: переопределение
+    владельца > эта таблица > env > код. `value` NULL — без лимита; нет строки — берётся
+    следующий источник."""
+
+    id = fields.IntField(pk=True)
+    plan = fields.CharField(max_length=16)  # free | pro | max
+    metric = fields.CharField(max_length=32)  # ключ `plans.METRICS`
+    value = fields.BigIntField(null=True)
+
+    class Meta:
+        table = "plan_limits"
+        unique_together = (("plan", "metric"),)
+
+
+class OwnerLimitOverride(Model):
+    """Персональное переопределение лимита владельца; `until` (unix) — до какого времени."""
+
+    id = fields.IntField(pk=True)
+    owner_id = fields.BigIntField(db_index=True)
+    metric = fields.CharField(max_length=32)
+    value = fields.BigIntField(null=True)  # NULL — без лимита
+    until = fields.BigIntField(null=True)
+    by = fields.BigIntField()
+
+    class Meta:
+        table = "owner_limit_overrides"
+        unique_together = (("owner_id", "metric"),)
+
+
+class CommandOverride(Model):
+    """Переопределение модуля команд для всех пользователей (задача 30): скрыть из списков,
+    выключить с причиной, подменить описание, пометка. Нет строки — модуль как в коде."""
+
+    module = fields.CharField(max_length=32, pk=True)
+    hidden = fields.BooleanField(default=False)
+    disabled = fields.BooleanField(default=False)
+    reason = fields.CharField(max_length=200, null=True)
+    badge = fields.CharField(max_length=8, null=True)  # new | beta
+    description = fields.JSONField(
+        default=dict
+    )  # {"ru": "...", "en": "...", "uk": "..."}
+
+    class Meta:
+        table = "command_overrides"

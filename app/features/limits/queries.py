@@ -1,7 +1,14 @@
 from tortoise.exceptions import IntegrityError
 from tortoise.expressions import F
 
-from app.features.limits.models import OwnerPlan, PlanFeature, UsageCounter
+from app.features.limits.models import (
+    CommandOverride,
+    OwnerLimitOverride,
+    OwnerPlan,
+    PlanFeature,
+    PlanLimit,
+    UsageCounter,
+)
 from app.platform.ttl_cache import clear_all
 
 
@@ -94,3 +101,26 @@ async def reset_usage(owner_id: int) -> int:
     count = await UsageCounter.filter(owner_id=owner_id).delete()
     clear_all()
     return count
+
+
+async def plan_limit_rows() -> dict[tuple[str, str], int | None]:
+    rows = await PlanLimit.all().values("plan", "metric", "value")
+    return {(r["plan"], r["metric"]): r["value"] for r in rows}
+
+
+async def owner_override_rows(
+    owner_id: int,
+) -> dict[str, tuple[int | None, int | None]]:
+    """Персональные лимиты владельца: метрика → (значение, until). Срок не фильтруем:
+    это делает вызывающий (чтобы результат можно было кэшировать)."""
+    rows = await OwnerLimitOverride.filter(owner_id=owner_id).values(
+        "metric", "value", "until"
+    )
+    return {r["metric"]: (r["value"], r["until"]) for r in rows}
+
+
+async def command_override_rows() -> dict[str, dict]:
+    rows = await CommandOverride.all().values(
+        "module", "hidden", "disabled", "reason", "badge", "description"
+    )
+    return {r["module"]: r for r in rows}
