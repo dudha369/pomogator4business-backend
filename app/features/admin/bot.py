@@ -25,6 +25,7 @@ from app.features.admin import (
 from app.features.admin.filters import IsStaff
 from app.features.admin.models import UserLabel
 from app.features.admin.roles import can, role_of
+from app.features.broadcast import bot as broadcast_bot
 from app.platform.i18n import t
 from db.models.user_locale import get_locale
 
@@ -439,6 +440,7 @@ _ROUTES = {
     "log": _audit,
     "t": bot_test.route,
     "o": bot_ops.route,
+    "b": broadcast_bot.route,
     "ok": _ok,
     "cancel": _cancel,
 }

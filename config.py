@@ -46,6 +46,14 @@ class Settings(BaseSettings):
     ADMIN_ACTIONS_PER_MINUTE: int = 30  # лимит изменяющих действий одного админа
     ADMIN_AUDIT_RETENTION_DAYS: int = 365
     USER_DAILY_RETENTION_DAYS: int = 400
+    # рассылки (задача 31)
+    BROADCAST_RATE_PER_SEC: int = (
+        25  # общий лимит Telegram около 30 в секунду на весь бот
+    )
+    BROADCAST_DELIVERY_RETENTION_DAYS: int = 30  # получатели и нажатия
+    BROADCAST_RETENTION_DAYS: int = 365  # сами рассылки (счётчики), 0 — вечно
+    BROADCAST_AUTOPAUSE_ERRORS: int = 5  # подряд не пользовательских отказов -> пауза
+    BROADCAST_MAX_RECIPIENTS: int = 100000
     # безопасность и антиабьюз (app/features/security): пороги консервативные, подбираем по данным
     # подписки и рефералы (app/features/billing)
     BILLING_GRACE_DAYS: int = (
@@ -254,6 +262,7 @@ TORTOISE_ORM = {
                 "app.features.admin.models",
                 "app.features.security.models",
                 "app.features.billing.models",
+                "app.features.broadcast.models",
                 "aerich.models",
             ],
             "default_connection": "default",

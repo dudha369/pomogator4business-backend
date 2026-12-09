@@ -41,11 +41,17 @@ class AdminOverviewOut(BaseModel):
     features: list[AdminFeatureOut]
 
 
+class AdminAnnouncementOut(BaseModel):
+    id: int
+    text: str
+
+
 class AdminAppStatusOut(BaseModel):
     """Для всех пользователей: баннер планового перерыва и выключенные функции."""
 
     maintenance: AdminMaintenanceOut | None
     features_off: list[str]
+    announcement: AdminAnnouncementOut | None = None  # объявление-баннер (задача 31)
 
 
 class AdminUserRow(BaseModel):

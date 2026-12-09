@@ -11,6 +11,7 @@ from tortoise import Tortoise
 
 from app.features.admin import gate
 from app.features.admin import usage as admin_usage
+from app.features.broadcast.sender import run_worker as run_broadcasts
 from app.features.connection import live as live_connections
 from app.features.emoji_clock.bot import run_emoji_clock
 from app.features.mirror.manager import mirror_dispatcher, mirror_manager
@@ -91,6 +92,7 @@ async def lifespan(app: FastAPI):
     _background_tasks.append(spawn(run_retention_loop(), name="retention"))
     _background_tasks.append(spawn(run_reminders_loop(bot), name="reminders"))
     _background_tasks.append(spawn(run_scheduled_loop(bot), name="scheduled"))
+    _background_tasks.append(spawn(run_broadcasts(bot), name="broadcasts"))
     _background_tasks.append(spawn(ops_sink.run_writer(), name="ops_writer"))
     _background_tasks.append(spawn(admin_usage.run_writer(), name="admin_usage"))
     _background_tasks.append(

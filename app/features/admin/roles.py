@@ -32,6 +32,7 @@ PERMS: dict[str, frozenset[str]] = {
     "refund": _SENIOR,  # возврат Stars и ручное начисление
     "promo": _SENIOR,  # промокоды и награды рефералов
     "commands_edit": _SENIOR,  # скрыть/выключить модуль, описания
+    "broadcast": _SENIOR,  # рассылки и объявления (задача 31); support только смотрит
     "test": _SENIOR,  # режим тестирования над собой (задача 37); у support нет админского тарифа
 }
 

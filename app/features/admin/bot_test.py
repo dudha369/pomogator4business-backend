@@ -51,6 +51,7 @@ async def _home(cq, ctx) -> None:
             button(t("adm.test.btn.onboarding", loc), "adm:t:o"),
             button(t("adm.test.btn.reset", loc), "adm:t:r"),
         ],
+        [button(t("bc.btn.dry_entry", loc), "adm:b")],  # dry-run рассылки (задача 31)
         screens.back(loc),
     ]
     await _edit(cq.message, text, markup(*rows))

@@ -26,6 +26,9 @@ class BotUser(Model):
     consent_at = fields.DatetimeField(null=True)
     # постоянная reply-клавиатура внизу чата (необязательная настройка, по умолчанию выключена)
     reply_kb = fields.BooleanField(default=False)
+    # бот заблокирован пользователем (403 при отправке или `my_chat_member`): в рассылки не
+    # попадает, пока человек снова не напишет боту (задача 31)
+    bot_blocked_at = fields.DatetimeField(null=True)
 
     class Meta:
         table = "bot_users"
