@@ -27,7 +27,6 @@ from aiogram.types import (
     InputRichBlockCollage,
     InputRichBlockDetails,
     InputRichBlockDocument,
-    InputRichBlockFooter,
     InputRichBlockMap,
     InputRichBlockParagraph,
     InputRichBlockPhoto,
@@ -73,6 +72,10 @@ def can_use_rich(snaps_entries, prefs: ArchivePrefs | None = None) -> bool:
 # ------------------------------ текстовые блоки -------------------------------
 
 
+def spacer_block():
+    return InputRichBlockParagraph(text=EMPTY)
+
+
 def paragraphs(markup: str) -> list:
     """Строки HTML -> абзацы (каждая строка — отдельный блок)."""
     return [
@@ -86,6 +89,7 @@ def header_blocks(locale, mention, forward=None, header_key="archive.deleted_hea
     source = format_forward(forward)
     if source:
         blocks += paragraphs(t("archive.forwarded_from", locale, source=source))
+    blocks.append(spacer_block())
     return blocks
 
 
@@ -279,6 +283,7 @@ def build_edit_history(
         blocks += media_blocks(locale, list(media_snaps), prefs)
     blocks += label_block(locale, "archive.caption_before")
     blocks.append(quote_block(*versions[-2]))
+    blocks.append(spacer_block())
     blocks += label_block(locale, "archive.caption_after")
     blocks.append(quote_block(None, html=current_html))
 
@@ -298,9 +303,4 @@ def build_edit_history(
                 blocks=inner,
             )
         )
-    blocks.append(
-        InputRichBlockFooter(
-            text=html_to_rich(t("archive.edits_count", locale, count=len(versions) - 1))
-        )
-    )
     return _message(blocks)

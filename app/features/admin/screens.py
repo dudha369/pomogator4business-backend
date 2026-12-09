@@ -132,13 +132,15 @@ async def card(user_id: int, role: str, locale: str):
         source=esc(c["source"] or dash),
         lang=c["locale"] or dash,
         plan=esc(plan),
-        business=dash
-        if not conn["business"]
-        else ("✓" if conn["business"]["enabled"] else "✗"),
+        business=(
+            dash
+            if not conn["business"]
+            else ("✓" if conn["business"]["enabled"] else "✗")
+        ),
         userbot=dash if not conn["userbot"] else esc(conn["userbot"]["status"]),
-        mirror=dash
-        if not conn["mirror"]
-        else ("✓" if conn["mirror"]["running"] else "✗"),
+        mirror=(
+            dash if not conn["mirror"] else ("✓" if conn["mirror"]["running"] else "✗")
+        ),
         alerts=esc(", ".join(a["code"] for a in c["alerts"][:6]) or dash),
         labels=esc(", ".join(c["labels"]) or dash),
         warns=len(c["warnings"]),

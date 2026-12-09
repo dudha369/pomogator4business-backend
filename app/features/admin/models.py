@@ -48,7 +48,8 @@ class Ban(Model):
 
 class UserFreeze(Model):
     """Заморозка: временное ограничение команд и мини-приложения. Архив продолжает писаться,
-    данные не удаляются. Источник истины; активна, пока `lifted_at` пуст и срок не вышел."""
+    данные не удаляются. Источник истины; активна, пока `lifted_at` пуст и срок не вышел.
+    """
 
     id = fields.BigIntField(pk=True)
     user_id = fields.BigIntField(db_index=True)
@@ -127,7 +128,8 @@ class UserDaily(Model):
 
 class AdminTestState(Model):
     """Режим тестирования администратора (задача 37): подмена тарифа и имитация состояний.
-    Одна строка на администратора. Только метаданные; настоящие данные не затрагиваются."""
+    Одна строка на администратора. Только метаданные; настоящие данные не затрагиваются.
+    """
 
     owner_id = fields.BigIntField(pk=True, generated=False)
     plan = fields.CharField(max_length=8, null=True)  # free | pro | max

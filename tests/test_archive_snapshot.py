@@ -617,8 +617,9 @@ async def test_all_edits_of_one_message_share_one_notice(rich, bot, client):
     assert len(bot.edited) == 2  # …которое обновили на 2-й и 3-й правках
     last = bot.edited[-1]["rich_message"]
     text = texts(last)
-    assert "Было: | v3" in text.replace("\n", " ") or "v3" in text
-    assert "v4" in text and "Ранние версии: 2" in text and "Изменений: 3" in text
+    assert "Было: | v3" in text.replace("\n", " ")
+    assert "Стало: | v4" in text.replace("\n", " ")
+    assert "Ранние версии: 2" in text
     assert "details" in kinds(last)
     # версии идут по порядку: в свёрнутом блоке самая ранняя
     details = next(b for b in last.blocks if b.type == "details")
@@ -631,7 +632,11 @@ async def test_first_edit_has_no_collapsed_history(rich, bot):
     msg = await receive(bot, "было")
     await edit(bot, msg, "стало")
     message = bot.rich_sent[0]["rich_message"]
-    assert "details" not in kinds(message) and "Изменений: 1" in texts(message)
+    assert "details" not in kinds(message)
+
+    text = texts(message)
+    assert "Было:" in text and "было" in text
+    assert "Стало:" in text and "стало" in text
     assert "Сообщение изменено" in texts(message)
 
 
@@ -645,9 +650,11 @@ async def test_edit_goes_to_new_message_if_notice_is_gone(rich, bot, monkeypatch
     monkeypatch.setattr(bot, "edit_message_text", gone)
     await edit(bot, msg, "c")
     assert len(bot.rich_sent) == 2  # новое уведомление, а не тишина
-    assert "Изменений: 2" in texts(
-        bot.rich_sent[1]["rich_message"]
-    )  # история сохранена
+    text = texts(bot.rich_sent[1]["rich_message"])
+
+    assert "Было:" in text and "b" in text
+    assert "Стало:" in text and "c" in text
+    assert "Ранние версии: 1" in text and "a" in text
 
 
 async def test_different_messages_do_not_share_a_notice(rich, bot):

@@ -489,7 +489,8 @@ async def set_media_status(connection_id, chat_id, message_id, status) -> None:
 
 async def trim_history(keep):
     """Технический потолок окна слежения: оставляет по `keep` последних строк НА КАЖДОЕ
-    подключение, самые старые удаляет (как `trim_message_log`). Возвращает число строк."""
+    подключение, самые старые удаляет (как `trim_message_log`). Возвращает число строк.
+    """
     removed = 0
     ids = await MessageHistory.all().distinct().values_list("connection_id", flat=True)
     for connection_id in ids:
@@ -510,7 +511,8 @@ async def trim_history(keep):
 async def trim_history_media(max_bytes, batch=200):
     """Потолок объёма файлов в окне: на каждое подключение освобождает байты самых
     старых файлов (строка и текст остаются, статус `trimmed`). Размер берём из открытой
-    колонки file_size: шифротекст читать не нужно. Возвращает число освобождённых файлов."""
+    колонки file_size: шифротекст читать не нужно. Возвращает число освобождённых файлов.
+    """
     freed = 0
     ids = (
         await MessageHistory.filter(media_data__not_isnull=True)

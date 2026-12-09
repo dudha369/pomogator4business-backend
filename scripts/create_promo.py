@@ -1,6 +1,7 @@
 """Создать промокод: uv run python scripts/create_promo.py HELLO pro 7 --uses 100 --days-valid 30
 
-Код хранится в верхнем регистре; применяется `/promo КОД` или ссылкой `?start=promo_КОД`."""
+Код хранится в верхнем регистре; применяется `/promo КОД` или ссылкой `?start=promo_КОД`.
+"""
 
 import argparse
 import asyncio
