@@ -53,7 +53,8 @@ async def scan(
     now: int | None = None,
 ) -> Verdict:
     """`kind` — "url" или "file" (value — sha256). Дешёвые провайдеры спрашиваем всегда,
-    дорогие (VirusTotal) — только если после них остаётся подозрение без подтверждения."""
+    дорогие (VirusTotal) — только если после них остаётся подозрение без подтверждения.
+    """
     now = int(time.time()) if now is None else now
     active = [p for p in (PROVIDERS if providers is None else providers) if p.enabled()]
     verdict = local
@@ -99,9 +100,11 @@ def link_details(
         "url": link.url[:150],
         "domain": link.host,
         # условие Google для предупреждений на основе Safe Browsing
-        "attribution": "\n\n" + t("linkscan.google", locale)
-        if "safebrowsing" in verdict.sources
-        else "",
+        "attribution": (
+            "\n\n" + t("linkscan.google", locale)
+            if "safebrowsing" in verdict.sources
+            else ""
+        ),
     }
 
 

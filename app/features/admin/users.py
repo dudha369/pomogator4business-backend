@@ -1,5 +1,6 @@
 """Чтение для панели: поиск, список, карточка, сводка. Только метаданные и счётчики:
-alerts — коды без `details`, архив и сообщения не читаются вообще (тест слоёв это держит)."""
+alerts — коды без `details`, архив и сообщения не читаются вообще (тест слоёв это держит).
+"""
 
 import time
 from datetime import UTC, date, datetime, timedelta
@@ -152,14 +153,16 @@ async def card(user_id: int) -> dict | None:
         "source": user["source"],
         "locale": locale.locale if locale else None,
         "banned": user["banned"],
-        "freeze": None
-        if freeze_row is None
-        else {
-            "reason": freeze_row.reason,
-            "until": freeze["until"],
-            "auto": freeze_row.auto,
-            "by": freeze_row.by,
-        },
+        "freeze": (
+            None
+            if freeze_row is None
+            else {
+                "reason": freeze_row.reason,
+                "until": freeze["until"],
+                "auto": freeze_row.auto,
+                "by": freeze_row.by,
+            }
+        ),
         # оценка риска и список событий, давших её (только виды и счётчики)
         "security": {"score": risk, "events": risk_events},
         "bans": [
@@ -194,21 +197,27 @@ async def card(user_id: int) -> dict | None:
         "plan": {k: plan[k] for k in ("plan", "source", "expires_at")},
         "limits": plan["limits"],
         "connections": {
-            "business": None
-            if connection is None
-            else {
-                "enabled": connection.is_enabled,
-                "since": _ts(connection.created_at),
-            },
-            "userbot": None
-            if userbot is None
-            else {"status": userbot["status"], "connected": userbot["connected"]},
-            "mirror": None
-            if mirror is None
-            else {
-                "username": mirror["bot_username"],
-                "running": mirror_manager.is_running(user_id),
-            },
+            "business": (
+                None
+                if connection is None
+                else {
+                    "enabled": connection.is_enabled,
+                    "since": _ts(connection.created_at),
+                }
+            ),
+            "userbot": (
+                None
+                if userbot is None
+                else {"status": userbot["status"], "connected": userbot["connected"]}
+            ),
+            "mirror": (
+                None
+                if mirror is None
+                else {
+                    "username": mirror["bot_username"],
+                    "running": mirror_manager.is_running(user_id),
+                }
+            ),
         },
         # только коды и счётчики: `details` зашифрованы и панели не нужны
         "alerts": [

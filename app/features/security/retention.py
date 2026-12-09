@@ -22,7 +22,8 @@ async def purge_events(now):
 @retention_task("freezes_closed")
 async def close_expired_freezes(now):
     """Заморозки с вышедшим сроком закрываются (решения о доступе идут по сроку напрямую,
-    `gate.active_freezes`; задача держит данные чистыми и список «действующих» коротким)."""
+    `gate.active_freezes`; задача держит данные чистыми и список «действующих» коротким).
+    """
     from app.features.admin.models import UserFreeze
 
     return await UserFreeze.filter(lifted_at=None, until__lt=int(now)).update(

@@ -33,7 +33,8 @@ async def seen(
     profile: bool = False,
 ) -> None:
     """Отметка активности из бота и мини-приложения. Строки `bot_users` не создаёт.
-    `profile=True` — источник знает username/name (initData, сообщение), их и обновляем."""
+    `profile=True` — источник знает username/name (initData, сообщение), их и обновляем.
+    """
     from app.features.menu import queries
 
     if not due(user_id):

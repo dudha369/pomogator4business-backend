@@ -26,7 +26,8 @@ def _bot():
 
 async def send_test(actor: int, broadcast_id: int, bot=None) -> str:
     """То же сообщение, что получат остальные, — одному администратору. Получателей не
-    создаёт. Возвращает исход (`sent` | `rich_fallback`); отказ Telegram — BroadcastError."""
+    создаёт. Возвращает исход (`sent` | `rich_fallback`); отказ Telegram — BroadcastError.
+    """
     await admin.authorize(actor, "broadcast")
     row = await Broadcast.get_or_none(id=broadcast_id)
     if row is None:

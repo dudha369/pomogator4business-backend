@@ -149,7 +149,10 @@ async def test_edit_history_can_be_turned_off(rich, bot):
     await edit(bot, msg, "b")
     await edit(bot, msg, "c")
     assert len(bot.rich_sent) == 2 and bot.edited == []
-    assert "Изменений: 1" in texts(bot.rich_sent[1]["rich_message"])
+
+    text = texts(bot.rich_sent[1]["rich_message"])
+    assert "Было:" in text and "b" in text
+    assert "Стало:" in text and "c" in text
 
 
 async def test_caption_edit_can_hide_the_file(rich, bot):

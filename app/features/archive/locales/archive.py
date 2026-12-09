@@ -1,8 +1,8 @@
 RU = {
-    "archive.media_animation": "🎞 GIF сохранён",
-    "archive.media_audio": "🎵 Аудио сохранено",
-    "archive.media_sticker": "🖼 Стикер сохранён",
-    "archive.media_document": "📄 Файл сохранён",
+    "archive.media_animation": '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> GIF сохранён',
+    "archive.media_audio": '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> Аудио сохранено',
+    "archive.media_sticker": '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> Стикер сохранён',
+    "archive.media_document": '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> Файл сохранён',
     "archive.edited_notice": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Сообщение изменено!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}\n\n'
@@ -19,10 +19,10 @@ RU = {
     "archive.open_message_button": "Перейти к сообщению",
     "archive.link_unavailable": "Ссылка недоступна — у собеседника нет username.",
     "archive.media_placeholder": "[медиа-сообщение]",
-    "archive.media_photo": "📷 Исчезающее фото сохранено",
-    "archive.media_video": "🎥 Исчезающее видео сохранено",
-    "archive.media_voice": "🎤 Голосовое сообщение сохранено",
-    "archive.media_video_note": "⭕ Видео-кружок сохранён",
+    "archive.media_photo": '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> Исчезающее фото сохранено',
+    "archive.media_video": '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> Исчезающее видео сохранено',
+    "archive.media_voice": '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> Голосовое сообщение сохранено',
+    "archive.media_video_note": '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> Кружок сохранён',
     "archive.delete_notice_button": "Удалить у себя",
     "archive.rescued_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Спасено медиа, которое могло исчезнуть</b>\n'
@@ -46,21 +46,21 @@ RU = {
     ),
     "archive.forwarded_from": '<tg-emoji emoji-id="5260450573768990626">↪️</tg-emoji> <b>Переслано от:</b> {source}',
     "archive.empty_text": "—",
-    "archive.media_unavailable": "⚠️ Файл не удалось восстановить",
+    "archive.media_unavailable": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji>️ Файл не удалось восстановить',
     "archive.caption_before": '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Было:</b>',
     "archive.caption_after": '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Стало:</b>',
-    "archive.detail_venue": "📍 Место",
-    "archive.detail_location": "📍 Геолокация",
-    "archive.detail_contact": "👤 Контакт",
-    "archive.detail_poll": "📊 Опрос",
+    "archive.detail_venue": '<tg-emoji emoji-id="5258509201306557640">📍</tg-emoji> Место',
+    "archive.detail_location": '<tg-emoji emoji-id="5258509201306557640">📍</tg-emoji> Геолокация',
+    "archive.detail_contact": '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> Контакт',
+    "archive.detail_poll": '<tg-emoji emoji-id="5258330865674494479">📊</tg-emoji> Опрос',
     "archive.detail_dice": "Выпало",
     "archive.detail_gift": '<tg-emoji emoji-id="5963213811597970978">🎁</tg-emoji> Подарок',
-    "archive.detail_unique_gift": '<tg-emoji emoji-id="5963213811597970978">🎁</tg-emoji> Уникальный подарок',
+    "archive.detail_unique_gift": '<tg-emoji emoji-id="5298988357538328017">💎</tg-emoji> Уникальный подарок',
     "archive.detail_story": "📖 История",
-    "archive.detail_checklist": "✅ Чек-лист",
-    "archive.detail_paid_media": "⭐ Платное медиа",
-    "archive.detail_live_photo": "📸 Живое фото",
-    "archive.detail_other": "📎 Сообщение неподдерживаемого типа",
+    "archive.detail_checklist": '<tg-emoji emoji-id="5258453452631056344">📝</tg-emoji> Чек-лист',
+    "archive.detail_paid_media": '<tg-emoji emoji-id="5258165702707125574">⭐</tg-emoji> Платное медиа',
+    "archive.detail_live_photo": '<tg-emoji emoji-id="5258205968025525531">📸</tg-emoji> Живое фото',
+    "archive.detail_other": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> Сообщение неподдерживаемого типа',
     "archive.btn_deleted": "Сообщение собеседника удалено!",
     "archive.btn_deleted_own": "Ваше сообщение удалено!",
     "archive.btn_forwarded": "Переслано от {name}",
@@ -76,7 +76,6 @@ RU = {
     "archive.dice_of": "{value} из {max}",
     "archive.dice_rolled": "Выпало",
     "archive.history_earlier": "Ранние версии: {count}",
-    "archive.edits_count": "Изменений: {count}",
     "archive.edited_text_header": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Сообщение изменено!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
@@ -96,10 +95,10 @@ RU = {
 }
 
 EN = {
-    "archive.media_animation": "🎞 GIF saved",
-    "archive.media_audio": "🎵 Audio saved",
-    "archive.media_sticker": "🖼 Sticker saved",
-    "archive.media_document": "📄 File saved",
+    "archive.media_animation": '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> GIF saved',
+    "archive.media_audio": '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> Audio saved',
+    "archive.media_sticker": '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> Sticker saved',
+    "archive.media_document": '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> File saved',
     "archive.edited_notice": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Message edited!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}\n\n'
@@ -116,10 +115,10 @@ EN = {
     "archive.open_message_button": "Go to message",
     "archive.link_unavailable": "Link unavailable — this contact has no username.",
     "archive.media_placeholder": "[media message]",
-    "archive.media_photo": "📷 Disappearing photo saved",
-    "archive.media_video": "🎥 Disappearing video saved",
-    "archive.media_voice": "🎤 Voice message saved",
-    "archive.media_video_note": "⭕ Video note saved",
+    "archive.media_photo": '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> Disappearing photo saved',
+    "archive.media_video": '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> Disappearing video saved',
+    "archive.media_voice": '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> Voice message saved',
+    "archive.media_video_note": '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> Video note saved',
     "archive.delete_notice_button": "Delete for me",
     "archive.rescued_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Saved media that could have vanished</b>\n'
@@ -143,21 +142,21 @@ EN = {
     ),
     "archive.forwarded_from": '<tg-emoji emoji-id="5260450573768990626">↪️</tg-emoji> <b>Forwarded from:</b> {source}',
     "archive.empty_text": "—",
-    "archive.media_unavailable": "⚠️ The file could not be recovered",
+    "archive.media_unavailable": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> The file could not be recovered',
     "archive.caption_before": '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Was:</b>',
     "archive.caption_after": '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Now:</b>',
-    "archive.detail_venue": "📍 Venue",
-    "archive.detail_location": "📍 Location",
-    "archive.detail_contact": "👤 Contact",
-    "archive.detail_poll": "📊 Poll",
+    "archive.detail_venue": '<tg-emoji emoji-id="5258509201306557640">📍</tg-emoji> Venue',
+    "archive.detail_location": '<tg-emoji emoji-id="5258509201306557640">📍</tg-emoji> Location',
+    "archive.detail_contact": '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> Contact',
+    "archive.detail_poll": '<tg-emoji emoji-id="5258330865674494479">📊</tg-emoji> Poll',
     "archive.detail_dice": "Rolled",
     "archive.detail_gift": '<tg-emoji emoji-id="5963213811597970978">🎁</tg-emoji> Gift',
-    "archive.detail_unique_gift": '<tg-emoji emoji-id="5963213811597970978">🎁</tg-emoji> Unique gift',
+    "archive.detail_unique_gift": '<tg-emoji emoji-id="5298988357538328017">💎</tg-emoji> Unique gift',
     "archive.detail_story": "📖 Story",
-    "archive.detail_checklist": "✅ Checklist",
-    "archive.detail_paid_media": "⭐ Paid media",
-    "archive.detail_live_photo": "📸 Live photo",
-    "archive.detail_other": "📎 Unsupported message type",
+    "archive.detail_checklist": '<tg-emoji emoji-id="5258453452631056344">📝</tg-emoji> Checklist',
+    "archive.detail_paid_media": '<tg-emoji emoji-id="5258165702707125574">⭐</tg-emoji> Paid media',
+    "archive.detail_live_photo": '<tg-emoji emoji-id="5258205968025525531">📸</tg-emoji> Live photo',
+    "archive.detail_other": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> Unsupported message type',
     "archive.btn_deleted": "Contact's message deleted!",
     "archive.btn_deleted_own": "Your message deleted!",
     "archive.btn_forwarded": "Forwarded from {name}",
@@ -173,7 +172,6 @@ EN = {
     "archive.dice_of": "{value} of {max}",
     "archive.dice_rolled": "Rolled",
     "archive.history_earlier": "Earlier versions: {count}",
-    "archive.edits_count": "Edits: {count}",
     "archive.edited_text_header": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Message edited!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
@@ -193,10 +191,10 @@ EN = {
 }
 
 UK = {
-    "archive.media_animation": "🎞 GIF збережено",
-    "archive.media_audio": "🎵 Аудіо збережено",
-    "archive.media_sticker": "🖼 Стікер збережено",
-    "archive.media_document": "📄 Файл збережено",
+    "archive.media_animation": '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> GIF збережено',
+    "archive.media_audio": '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> Аудіо збережено',
+    "archive.media_sticker": '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> Стікер збережено',
+    "archive.media_document": '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> Файл збережено',
     "archive.edited_notice": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Повідомлення змінено!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}\n\n'
@@ -213,10 +211,10 @@ UK = {
     "archive.open_message_button": "Перейти до повідомлення",
     "archive.link_unavailable": "Посилання недоступне — у співрозмовника немає username.",
     "archive.media_placeholder": "[медіаповідомлення]",
-    "archive.media_photo": "📷 Зникаюче фото збережено",
-    "archive.media_video": "🎥 Зникаюче відео збережено",
-    "archive.media_voice": "🎤 Голосове повідомлення збережено",
-    "archive.media_video_note": "⭕ Відео-гурток збережено",
+    "archive.media_photo": '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> Зникаюче фото збережено',
+    "archive.media_video": '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> Зникаюче відео збережено',
+    "archive.media_voice": '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> Голосове повідомлення збережено',
+    "archive.media_video_note": '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> Відео-гурток збережено',
     "archive.delete_notice_button": "Видалити у себе",
     "archive.rescued_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Збережено медіа, яке могло зникнути</b>\n'
@@ -240,21 +238,21 @@ UK = {
     ),
     "archive.forwarded_from": '<tg-emoji emoji-id="5260450573768990626">↪️</tg-emoji> <b>Переслано від:</b> {source}',
     "archive.empty_text": "—",
-    "archive.media_unavailable": "⚠️ Не вдалося відновити файл",
+    "archive.media_unavailable": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> Не вдалося відновити файл',
     "archive.caption_before": '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Було:</b>',
     "archive.caption_after": '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Стало:</b>',
-    "archive.detail_venue": "📍 Місце",
-    "archive.detail_location": "📍 Геолокація",
-    "archive.detail_contact": "👤 Контакт",
-    "archive.detail_poll": "📊 Опитування",
+    "archive.detail_venue": '<tg-emoji emoji-id="5258509201306557640">📍</tg-emoji> Місце',
+    "archive.detail_location": '<tg-emoji emoji-id="5258509201306557640">📍</tg-emoji> Геолокація',
+    "archive.detail_contact": '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> Контакт',
+    "archive.detail_poll": '<tg-emoji emoji-id="5258330865674494479">📊</tg-emoji> Опитування',
     "archive.detail_dice": "Випало",
     "archive.detail_gift": '<tg-emoji emoji-id="5963213811597970978">🎁</tg-emoji> Подарунок',
-    "archive.detail_unique_gift": '<tg-emoji emoji-id="5963213811597970978">🎁</tg-emoji> Унікальний подарунок',
+    "archive.detail_unique_gift": '<tg-emoji emoji-id="5298988357538328017">💎</tg-emoji> Унікальний подарунок',
     "archive.detail_story": "📖 Історія",
-    "archive.detail_checklist": "✅ Чек-лист",
-    "archive.detail_paid_media": "⭐ Платне медіа",
-    "archive.detail_live_photo": "📸 Жива фотографія",
-    "archive.detail_other": "📎 Непідтримуваний тип повідомлення",
+    "archive.detail_checklist": '<tg-emoji emoji-id="5258453452631056344">📝</tg-emoji> Чек-лист',
+    "archive.detail_paid_media": '<tg-emoji emoji-id="5258165702707125574">⭐</tg-emoji> Платне медіа',
+    "archive.detail_live_photo": '<tg-emoji emoji-id="5258205968025525531">📸</tg-emoji> Жива фотографія',
+    "archive.detail_other": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> Непідтримуваний тип повідомлення',
     "archive.btn_deleted": "Повідомлення співрозмовника видалено!",
     "archive.btn_deleted_own": "Ваше повідомлення видалено!",
     "archive.btn_forwarded": "Переслано від {name}",
@@ -270,7 +268,6 @@ UK = {
     "archive.dice_of": "{value} з {max}",
     "archive.dice_rolled": "Випало",
     "archive.history_earlier": "Ранні версії: {count}",
-    "archive.edits_count": "Змін: {count}",
     "archive.edited_text_header": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Повідомлення змінено!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'

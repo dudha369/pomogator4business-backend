@@ -110,9 +110,11 @@ async def _health(cq, ctx) -> None:
         repo=h["migration_repo"],
         bad=", ".join(bad) or t("adm.none", loc),
         db=_mb(h["db"]["bytes"]),
-        vt=f"{vt['used']}/{vt['limit'] or '∞'}"
-        if vt["enabled"]
-        else t("adm.none", loc),
+        vt=(
+            f"{vt['used']}/{vt['limit'] or '∞'}"
+            if vt["enabled"]
+            else t("adm.none", loc)
+        ),
     )
     await _edit(cq.message, text, markup(_app(loc, "health"), _back(loc)))
     await cq.answer()

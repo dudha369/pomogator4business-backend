@@ -175,12 +175,14 @@ async def _after_reason(message: Message, ctx: Ctx, data: dict, reason, *, edit:
     text = ctx.t(
         "adm.confirm.ban",
         id=target,
-        until=ctx.t("adm.confirm.until", until=screens.utc(until))
-        if until
-        else ctx.t("adm.confirm.forever"),
-        reason=ctx.t("adm.confirm.reason", reason=screens.esc(reason))
-        if reason
-        else "",
+        until=(
+            ctx.t("adm.confirm.until", until=screens.utc(until))
+            if until
+            else ctx.t("adm.confirm.forever")
+        ),
+        reason=(
+            ctx.t("adm.confirm.reason", reason=screens.esc(reason)) if reason else ""
+        ),
     )
     await _reply(
         message, *screens.confirm(text, token, ctx.locale, f"u:{target}"), edit

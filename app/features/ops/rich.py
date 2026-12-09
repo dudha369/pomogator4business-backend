@@ -101,12 +101,16 @@ def _modes(overview: dict, locale: str) -> list:
     features = overview.get("features_off") or []
     return _lines(
         first,
-        t("ops.rich.m.access", locale, v=t(f"ops.rich.m.access.{access}", locale))
-        if access
-        else "",
-        t("ops.rich.m.features_off", locale, v=esc(", ".join(features)))
-        if features
-        else t("ops.rich.m.features_ok", locale),
+        (
+            t("ops.rich.m.access", locale, v=t(f"ops.rich.m.access.{access}", locale))
+            if access
+            else ""
+        ),
+        (
+            t("ops.rich.m.features_off", locale, v=esc(", ".join(features)))
+            if features
+            else t("ops.rich.m.features_ok", locale)
+        ),
     )
 
 

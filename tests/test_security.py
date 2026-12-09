@@ -15,7 +15,9 @@ from fastapi import FastAPI
 
 from app.features.admin import gate, service
 from app.features.admin.models import AdminAudit, UserFreeze, UserLabel
-from app.features.admin.retention import sync_expired_bans  # noqa: F401  (регистрация задач)
+from app.features.admin.retention import (
+    sync_expired_bans,  # noqa: F401  (регистрация задач)
+)
 from app.features.history.service import get_history_entry
 from app.features.security import actions, limiter, scoring, signals
 from app.features.security import screens as sec_screens
@@ -621,7 +623,9 @@ async def test_security_layer_never_reads_message_content():
         "archive_log",
         "vault",
     )
-    root = Path(__file__).resolve().parents[1] / "app/features/security"  # noqa: ASYNC240
+    root = (
+        Path(__file__).resolve().parents[1] / "app/features/security"  # noqa: ASYNC240
+    )
     for path in root.rglob("*.py"):
         source = path.read_text(encoding="utf-8")
         for word in forbidden:
@@ -629,7 +633,9 @@ async def test_security_layer_never_reads_message_content():
 
 
 async def test_security_logic_layers_do_not_import_aiogram():
-    root = Path(__file__).resolve().parents[1] / "app/features/security"  # noqa: ASYNC240
+    root = (
+        Path(__file__).resolve().parents[1] / "app/features/security"  # noqa: ASYNC240
+    )
     for name in ("service.py", "actions.py", "signals.py", "scoring.py", "limiter.py"):
         source = (root / name).read_text(encoding="utf-8")
         assert "import aiogram" not in source and "from aiogram" not in source, name

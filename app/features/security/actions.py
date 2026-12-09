@@ -2,7 +2,8 @@
 
 Бот (`sec:`) и REST зовут одни и те же функции; роль проверяется свежо на каждом действии,
 действие и строка журнала `admin_audit` пишутся в одной транзакции. Белый список — метка
-`trusted` (`admin.service.set_label`, право `trust`), здесь только заморозка и жалобы."""
+`trusted` (`admin.service.set_label`, право `trust`), здесь только заморозка и жалобы.
+"""
 
 import time
 from datetime import UTC, datetime

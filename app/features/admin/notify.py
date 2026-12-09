@@ -29,26 +29,38 @@ async def _emit(kind: str, actor: int, **info) -> None:
                 return t("admin.notice.maintenance_off", locale, actor=actor), None
             mode = t(f"adm.mt.{info['mode']}", locale)
             until = _until(info.get("until"), locale)
-            return t(
-                "admin.notice.maintenance_on",
-                locale,
-                actor=actor,
-                mode=mode,
-                until=until,
-            ), None
+            return (
+                t(
+                    "admin.notice.maintenance_on",
+                    locale,
+                    actor=actor,
+                    mode=mode,
+                    until=until,
+                ),
+                None,
+            )
         if kind == "admin_set":
             role = t(f"adm.role.{info['role']}", locale)
-            return t(
-                "admin.notice.admin_set",
-                locale,
-                actor=actor,
-                target=info["target"],
-                role=role,
-            ), None
+            return (
+                t(
+                    "admin.notice.admin_set",
+                    locale,
+                    actor=actor,
+                    target=info["target"],
+                    role=role,
+                ),
+                None,
+            )
         if kind == "admin_remove":
-            return t(
-                "admin.notice.admin_remove", locale, actor=actor, target=info["target"]
-            ), None
+            return (
+                t(
+                    "admin.notice.admin_remove",
+                    locale,
+                    actor=actor,
+                    target=info["target"],
+                ),
+                None,
+            )
         return t("admin.notice.amnesty", locale, actor=actor, count=info["count"]), None
 
     try:

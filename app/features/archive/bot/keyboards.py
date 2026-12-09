@@ -21,8 +21,9 @@ def link_keyboard(locale, username, message_id):
     if username:
         button = InlineKeyboardButton(
             text=label,
-            url=f"https://t.me/{username}/{message_id}",
             icon_custom_emoji_id=ICON_OPEN,
+            style="primary",
+            url=f"https://t.me/{username}/{message_id}",
         )
     else:
         button = InlineKeyboardButton(

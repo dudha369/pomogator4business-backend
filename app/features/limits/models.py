@@ -79,7 +79,8 @@ class OwnerLimitOverride(Model):
 
 class CommandOverride(Model):
     """Переопределение модуля команд для всех пользователей (задача 30): скрыть из списков,
-    выключить с причиной, подменить описание, пометка. Нет строки — модуль как в коде."""
+    выключить с причиной, подменить описание, пометка. Нет строки — модуль как в коде.
+    """
 
     module = fields.CharField(max_length=32, pk=True)
     hidden = fields.BooleanField(default=False)

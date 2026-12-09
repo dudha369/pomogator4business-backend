@@ -66,7 +66,8 @@ async def on_pre_checkout(query: PreCheckoutQuery) -> None:
 @router.message(F.successful_payment)
 async def on_paid(message: Message) -> None:
     """Начисляет тариф. Сюда платёж доходит и у замороженного, и при полном перерыве:
-    `AccessMiddleware` его не отбрасывает (деньги списаны, значит тариф начислить обязаны)."""
+    `AccessMiddleware` его не отбрасывает (деньги списаны, значит тариф начислить обязаны).
+    """
     payment = message.successful_payment
     parsed = prices.parse(payment.invoice_payload)
     if parsed is None or message.from_user is None:

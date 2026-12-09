@@ -22,7 +22,8 @@ class Staff:
 
 def need(perm: str):
     """Зависимость: не персонал — 404 (существование панели не раскрываем), роли не хватает
-    прав — 403 `admin_forbidden` (не закрывает приложение, в отличие от `not_allowed`)."""
+    прав — 403 `admin_forbidden` (не закрывает приложение, в отличие от `not_allowed`).
+    """
 
     async def dep(user: dict = Depends(require_user)) -> Staff:
         role = await role_of(user["id"])

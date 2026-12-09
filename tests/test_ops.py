@@ -332,9 +332,11 @@ async def _set_aerich(version):
     await conn.execute_script('DELETE FROM "aerich"')
     if version:
         await conn.execute_query(
-            "INSERT INTO aerich (id, version, app, content) VALUES (1, ?, 'models', '{}')"
-            if "sqlite" in settings.DB_URL
-            else "INSERT INTO aerich (id, version, app, content) VALUES (1, $1, 'models', '{}')",
+            (
+                "INSERT INTO aerich (id, version, app, content) VALUES (1, ?, 'models', '{}')"
+                if "sqlite" in settings.DB_URL
+                else "INSERT INTO aerich (id, version, app, content) VALUES (1, $1, 'models', '{}')"
+            ),
             [version],
         )
 

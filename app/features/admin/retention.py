@@ -32,7 +32,8 @@ async def purge_daily(now):
 @retention_task("bans_expired")
 async def sync_expired_bans(now):
     """Баны с вышедшим сроком закрываются, флаг `bot_users.banned` снимается. Решения о доступе
-    принимаются по сроку напрямую (`gate.active_bans`), задача лишь держит данные чистыми."""
+    принимаются по сроку напрямую (`gate.active_bans`), задача лишь держит данные чистыми.
+    """
     clear_all()
     active = set(await active_bans())
     stale = [
