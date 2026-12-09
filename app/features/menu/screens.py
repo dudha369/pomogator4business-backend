@@ -2,6 +2,7 @@
 добавится медиа, а у медиа лимит подписи именно такой (проверяет тест)."""
 
 import html
+import logging
 from dataclasses import dataclass
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -16,6 +17,8 @@ from config import settings
 from db.models.user_locale import has_chosen_locale
 
 Screen = tuple[str, InlineKeyboardMarkup]
+
+logger = logging.getLogger("bot.menu")
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,22 @@ async def _test_banner(ctx: Ctx) -> str:
     return t("menu.test.banner", ctx.locale, what=", ".join(what)) if what else ""
 
 
+async def _announcement(ctx: Ctx) -> str:
+    """Объявление-баннер (задача 31) строкой над главным меню; подпись экрана ≤ 1024."""
+    from app.features.broadcast import announce  # лениво: broadcast импортирует admin
+
+    try:
+        note = await announce.current(ctx.locale)
+    except Exception:
+        logger.exception("Не удалось прочитать объявление")
+        return ""
+    if not note:
+        return ""
+    text = note["text"]
+    text = text if len(text) <= 220 else text[:219] + "…"
+    return f"📣 {html.escape(text)}"
+
+
 async def main(ctx: Ctx) -> Screen:
     st = await service.statuses(ctx.owner_id)
     part = await service.greeting_part(ctx.owner_id)
@@ -61,6 +80,8 @@ async def main(ctx: Ctx) -> Screen:
     loc = ctx.locale
     if banner := await _test_banner(ctx):
         text = f"{banner}\n\n{text}"
+    if note := await _announcement(ctx):
+        text = f"{note}\n\n{text}"
     row_services = [k.status_button(loc, "mirror", st.mirror.state, "m:mirror")]
     if st.userbot:
         row_services.append(k.status_button(loc, "userbot", st.userbot.state, "m:ub"))

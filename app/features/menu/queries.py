@@ -16,7 +16,10 @@ async def touch(
 ) -> bool:
     """Обновляет last_seen; строку НЕ создаёт (её создаёт `/start`). True — строка есть.
     С `profile=True` обновляет и публичные username/name (None — их нет у человека)."""
-    values: dict = {"last_seen": now}
+    values: dict = {
+        "last_seen": now,
+        "bot_blocked_at": None,
+    }  # написал — значит не блокирует
     if profile or username or name:
         values["username"] = username.lower()[:32] if username else None
         values["name"] = name[:64] if name else None

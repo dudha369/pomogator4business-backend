@@ -99,9 +99,15 @@ async def app_status(user: dict = Depends(require_user)):
         for name in flags.FEATURES
         if await gate.feature_block(name, user["id"]) is not None
     ]
+    from app.features.broadcast import (
+        announce,
+    )  # лениво: broadcast импортирует admin.api
+    from db.models.user_locale import get_locale
+
     return {
         "maintenance": _maintenance_out(await flags.maintenance()),
         "features_off": off,
+        "announcement": await announce.current(await get_locale(user["id"])),
     }
 
 
