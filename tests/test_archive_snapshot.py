@@ -732,9 +732,7 @@ async def test_gift_is_resent_as_its_sticker_with_summary_button(ready, bot):
         is_video=False,
     )
     msg = make_message(chat_id=CHAT, from_id=CHAT)
-    msg.gift = GiftInfo(
-        gift=Gift(id="g1", sticker=sticker, star_count=25), text="с днём"
-    )
+    msg.gift = GiftInfo(gift=Gift(id="g1", sticker=sticker, star_count=25))
     await on_business_message(msg, bot)
     await on_business_deleted(deleted_event(CHAT, [msg.message_id]), bot)
 

@@ -12,6 +12,7 @@ from app.features.broadcast.bot import router as broadcast_router
 from app.features.broadcast.bot_cb import router as broadcast_cb_router
 from app.features.connection.bot import router as connection_router
 from app.features.games.bot import router as games_router
+from app.features.gifts.probe import GiftProbeMiddleware
 from app.features.history.outgoing import install_outgoing_recorder
 from app.features.linkscan.bot import router as linkscan_router
 from app.features.menu.bot import router as menu_router
@@ -43,6 +44,9 @@ def setup_routes() -> Dispatcher:
     dp.update.outer_middleware(OpsContextMiddleware("bot"))
     dp.update.outer_middleware(UpdateLoggingMiddleware())
     dp.update.outer_middleware(AccessMiddleware())  # бан, перерыв, закрытый доступ
+    dp.update.outer_middleware(
+        GiftProbeMiddleware()
+    )  # разведка: формы апдейтов про подарки
 
     dp.include_router(connection_router)
     dp.include_router(business_messages_router)

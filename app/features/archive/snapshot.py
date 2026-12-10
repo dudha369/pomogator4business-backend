@@ -3,7 +3,7 @@
 Сам снимок (типы, колонки, `entry_snapshot`) — в `app.features.history.snapshot`; здесь только то,
 что нужно уведомлениям об удалении/правке. aiogram здесь нет."""
 
-from app.features.history.snapshot import FILE_KINDS, MAX_DOWNLOAD_BYTES
+from app.features.history.snapshot import FILE_KINDS, GIFT_KINDS, MAX_DOWNLOAD_BYTES  # noqa: F401
 
 
 def public_view(snap):
@@ -47,6 +47,3 @@ def edit_kind(old, new):
     if text_changed:
         return "caption_removed" if not new_text else "caption"
     return None
-
-
-GIFT_KINDS = ("gift", "unique_gift")

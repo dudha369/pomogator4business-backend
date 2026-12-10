@@ -184,6 +184,7 @@ def test_retention_modules_live_in_features():
         "autoresponder",
         "billing",
         "broadcast",
+        "gifts",
         "history",
         "limits",
         "linkscan",
