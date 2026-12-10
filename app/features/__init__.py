@@ -24,6 +24,7 @@ FEATURES = (
     "echo",
     "emoji_clock",
     "games",
+    "gifts",
     "history",
     "limits",
     "linkscan",

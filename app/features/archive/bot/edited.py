@@ -11,6 +11,7 @@ from app.features.archive.bot.keyboards import link_keyboard
 from app.features.archive.bot.notices import notice_allowed
 from app.features.archive.prefs import defaults
 from app.features.archive.service import TEXT_EDITS
+from app.features.gifts import edits as gift_edits
 from app.features.history.adapter import build_snapshot
 from app.platform.telegram.mentions import format_mention
 from app.platform.telegram.self_actions import is_bot_edit
@@ -92,6 +93,8 @@ async def on_business_edited(message: Message, bot: Bot):
     if not await service.is_enabled(connection_id):
         return
     snap = build_snapshot(message, bot_id=getattr(bot, "id", None))
+    if await gift_edits.handle(bot, message, snap):
+        return
     if snap is None:
         return
     connection = await get_connection(connection_id)

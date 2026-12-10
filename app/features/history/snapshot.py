@@ -35,11 +35,15 @@ PAYLOAD_FIELDS = (
     ("dice", "dice"),
     ("gift", "gift"),
     ("unique_gift", "unique_gift"),
+    ("gift_upgrade", "gift_upgrade_sent"),  # улучшение оплачено после отправки
     ("story", "story"),
     ("checklist", "checklist"),
     ("paid_media", "paid_media"),
     ("live_photo", "live_photo"),
 )
+
+# подарки: показываются карточкой или стикером (file_id стикера кладётся в снимок)
+GIFT_KINDS = ("gift", "unique_gift", "gift_upgrade")
 
 KINDS = ("text", *FILE_KINDS, *(k for k, _ in PAYLOAD_FIELDS), "other")
 

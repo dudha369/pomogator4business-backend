@@ -4,6 +4,7 @@
 
 from app.features.history.snapshot import (
     FILE_KINDS,
+    GIFT_KINDS,
     PAYLOAD_FIELDS,
     gift_sticker,
 )
@@ -170,7 +171,7 @@ def _build_snapshot(message, bot_id=None):
         value = getattr(message, attr, None)
         if value:
             snap.update(kind=kind, payload=_dump(value))
-            if kind in ("gift", "unique_gift"):
+            if kind in GIFT_KINDS:
                 _attach_gift_sticker(snap)
             return snap
 

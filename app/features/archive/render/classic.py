@@ -9,6 +9,7 @@ import re
 from difflib import SequenceMatcher
 from html import escape
 
+from app.features.history.snapshot import GIFT_KINDS
 from app.platform.i18n import t
 
 CAPTION_LIMIT = 1024  # подпись к медиа
@@ -154,7 +155,7 @@ def kind_detail(locale, snap) -> str:
         lines = [label, escape(p.get("question") or ""), *options]
     elif kind == "dice":
         lines = [f"<b>{describe_dice(locale, p.get('emoji'), p.get('value'))}</b>"]
-    elif kind in ("gift", "unique_gift"):
+    elif kind in GIFT_KINDS:
         lines = _gift_lines(locale, snap)
         lines[0] = f"<b>{lines[0]}</b>"
     else:

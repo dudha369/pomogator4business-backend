@@ -29,6 +29,7 @@ from app.features.archive.render.classic import (
 )
 from app.features.archive.service import gift_sticker_id
 from app.features.archive.snapshot import GIFT_KINDS
+from app.features.gifts import notices as gift_notices
 from app.features.history.snapshot import FILE_KINDS
 from app.platform.i18n import t
 
@@ -63,6 +64,10 @@ async def _text(bot, chat_id, text, markup):
 
 async def deleted(bot, chat_id, locale, mention, sender, snap, entry, header_key, own):
     kind = snap["kind"]
+    if kind in GIFT_KINDS and await gift_notices.deleted(
+        bot, chat_id, locale, mention, sender, snap, header_key, own
+    ):
+        return
     is_file = kind in FILE_KINDS
     delete_one = delete_keyboard(locale)
     file = file_input(entry, snap) if is_file else None

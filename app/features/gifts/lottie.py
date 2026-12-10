@@ -1,0 +1,44 @@
+"""TGS (gzip-Lottie) -> кадры Pillow через rlottie. Только синхронный код: вызывать в потоке."""
+
+import gzip
+from dataclasses import dataclass
+
+from PIL import Image
+from rlottie_python import LottieAnimation
+
+MAX_SOURCE_BYTES = 1024 * 1024  # TGS стикера — до 64 КБ; больше — не наш случай
+
+
+@dataclass
+class Clip:
+    """Загруженная анимация: кадры берём по времени, а не по номеру исходного кадра."""
+
+    anim: LottieAnimation
+    fps: float
+    frames: int
+
+    @property
+    def seconds(self) -> float:
+        return self.frames / self.fps if self.fps else 0.0
+
+    def frame_at(self, t: float, size: int) -> Image.Image:
+        """RGBA-кадр квадрата `size` в момент `t` секунд (зацикленно)."""
+        number = int(t * self.fps) % max(self.frames, 1)
+        image = self.anim.render_pillow_frame(number, width=size, height=size)
+        return image.convert("RGBA")
+
+
+def load(tgs: bytes) -> Clip | None:
+    """Clip или None, если это не читаемый TGS."""
+    if not tgs or len(tgs) > MAX_SOURCE_BYTES:
+        return None
+    try:
+        data = gzip.decompress(tgs).decode("utf-8")
+        anim = LottieAnimation.from_data(data)
+        fps = float(anim.lottie_animation_get_framerate())
+        frames = int(anim.lottie_animation_get_totalframe())
+    except Exception:  # битый файл — «нет анимации», а не сбой уведомления
+        return None
+    if fps <= 0 or frames <= 0:
+        return None
+    return Clip(anim, fps, frames)
