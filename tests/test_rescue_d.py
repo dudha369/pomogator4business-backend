@@ -39,7 +39,8 @@ async def test_rescued_media_is_sent_to_owner_once(ready, bot):
 
     ((kind, kw),) = bot.media_sent
     assert kind == "photo" and kw["chat_id"] == OWNER_ID
-    assert "секрет" in kw["caption"] and "Спасено" in kw["caption"]
+    assert "секрет" in kw["caption"] and "Сохранено исчезающее фото" in kw["caption"]
+    assert "Подпись сохранена вместе с медиа" in kw["caption"]
 
     await on_business_message(reply(replied), bot)  # повторный ответ
     assert len(bot.media_sent) == 1

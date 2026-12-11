@@ -335,7 +335,11 @@ async def test_converted_gift_notifies_and_logs(ready, bot):
     await _edit(bot, msg, gift=converted)
 
     (notice,) = bot.sent
-    assert "обменян на звёзды" in notice["text"] and "⭐ 12" in notice["text"]
+    assert (
+        "обменян на звёзды" in notice["text"]
+        and "Чат:" in notice["text"]
+        and "⭐ 12" in notice["text"]
+    )
     (event,) = await get_recent_archive(CONNECTION_ID, 10)
     assert event["edit_kind"] == changes.CONVERTED
 
@@ -346,7 +350,7 @@ async def test_unparsed_edit_of_gift_notifies_without_losing_history(ready, bot)
     msg = await _gift_message(bot, _regular())
     await _edit(bot, msg)  # сообщение стало служебным: подарка в нём нет
     (notice,) = bot.sent
-    assert "изменилось" in notice["text"]
+    assert "Сообщение о подарке изменено" in notice["text"]
     entry = await get_history_entry(CONNECTION_ID, CHAT, msg.message_id)
     assert entry["kind"] == "gift"  # прежний подарок остался в истории
 

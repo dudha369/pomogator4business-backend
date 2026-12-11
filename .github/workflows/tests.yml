@@ -38,6 +38,8 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+      # ffmpeg нужен тестам карточек подарков (tests/test_gifts.py); в Docker он есть
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       # та же версия Python и те же пакеты (uv.lock), что и в Docker
       - run: uv python install 3.11
       - run: uv sync --frozen

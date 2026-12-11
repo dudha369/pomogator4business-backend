@@ -1,14 +1,21 @@
-"""Тексты уведомлений о подарках."""
+_E = '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji>'
+_U = '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji>'
+
+
+def _header(title: str, chat: str) -> str:
+    """Заголовок в общем стиле архива: ✏️ жирный заголовок + строка чата."""
+    return f"{_E} <b>{title}</b>\n{_U} <b>{chat}:</b> {{mention}}"
+
 
 RU = {
-    "gifts.converted_header": "🔄 <b>Подарок от {mention} обменян на звёзды</b>",
-    "gifts.changed_header": "🔄 <b>Сообщение о подарке от {mention} изменилось</b>",
+    "gifts.converted_header": _header("Подарок обменян на звёзды!", "Чат"),
+    "gifts.changed_header": _header("Сообщение о подарке изменено!", "Чат"),
 }
 EN = {
-    "gifts.converted_header": "🔄 <b>The gift from {mention} was exchanged for Stars</b>",
-    "gifts.changed_header": "🔄 <b>The gift message from {mention} changed</b>",
+    "gifts.converted_header": _header("Gift exchanged for Stars!", "Chat"),
+    "gifts.changed_header": _header("Gift message changed!", "Chat"),
 }
 UK = {
-    "gifts.converted_header": "🔄 <b>Подарунок від {mention} обміняно на зірки</b>",
-    "gifts.changed_header": "🔄 <b>Повідомлення про подарунок від {mention} змінилося</b>",
+    "gifts.converted_header": _header("Подарунок обміняно на зірки!", "Чат"),
+    "gifts.changed_header": _header("Повідомлення про подарунок змінено!", "Чат"),
 }

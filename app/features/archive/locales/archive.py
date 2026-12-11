@@ -1,33 +1,48 @@
 RU = {
-    "archive.media_animation": '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> GIF сохранён',
-    "archive.media_audio": '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> Аудио сохранено',
-    "archive.media_sticker": '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> Стикер сохранён',
-    "archive.media_document": '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> Файл сохранён',
-    "archive.edited_notice": (
-        '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Сообщение изменено!</b>\n'
-        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}\n\n'
-        '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Было:</b>\n'
-        "<blockquote expandable>{old_text}</blockquote>\n\n"
-        '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Стало:</b>\n'
-        "<blockquote expandable>{new_text}</blockquote>"
-    ),
-    "archive.deleted_notice": (
-        '<tg-emoji emoji-id="5258130763148172425">🗑</tg-emoji> <b>Сообщение удалено!</b>\n'
-        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}\n\n'
-        "<blockquote expandable>{old_text}</blockquote>"
-    ),
-    "archive.open_message_button": "Перейти к сообщению",
-    "archive.link_unavailable": "Ссылка недоступна — у собеседника нет username.",
-    "archive.media_placeholder": "[медиа-сообщение]",
-    "archive.media_photo": '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> Исчезающее фото сохранено',
-    "archive.media_video": '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> Исчезающее видео сохранено',
-    "archive.media_voice": '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> Голосовое сообщение сохранено',
-    "archive.media_video_note": '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> Кружок сохранён',
-    "archive.delete_notice_button": "Удалить у себя",
-    "archive.rescued_header": (
-        '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Спасено медиа, которое могло исчезнуть</b>\n'
+    "archive.rescued.photo": (
+        '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> <b>Сохранено исчезающее фото</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
     ),
+    "archive.rescued.video": (
+        '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> <b>Сохранено исчезающее видео</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.video_note": (
+        '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> <b>Сохранено исчезающее видеосообщение</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.voice": (
+        '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> <b>Сохранено исчезающее голосовое сообщение</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.animation": (
+        '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> <b>Сохранён GIF из ответа</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.audio": (
+        '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> <b>Сохранено аудио из ответа</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.sticker": (
+        '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> <b>Сохранён стикер из ответа</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.document": (
+        '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> <b>Сохранён файл из ответа</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.other": (
+        '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Сохранено медиа, которое могло исчезнуть</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.caption": "<b>Подпись сохранена вместе с медиа:</b>",
+    "archive.btn_rescued": "Сохранено из вашего ответа",
+    "archive.btn_rescued.video_note": "Сохранено исчезающее видеосообщение",
+    "archive.btn_rescued.sticker": "Сохранён стикер из ответа",
+    "archive.toast_rescued": "Сохранено из вашего ответа",
+    "archive.open_message_button": "Перейти к сообщению",
+    "archive.link_unavailable": "Ссылка недоступна — у собеседника нет username.",
+    "archive.delete_notice_button": "Удалить у себя",
     "archive.deleted_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Удалено сообщение собеседника!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
@@ -45,8 +60,7 @@ RU = {
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
     ),
     "archive.forwarded_from": '<tg-emoji emoji-id="5260450573768990626">↪️</tg-emoji> <b>Переслано от:</b> {source}',
-    "archive.empty_text": "—",
-    "archive.media_unavailable": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji>️ Файл не удалось восстановить',
+    "archive.media_unavailable": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> Файл не удалось восстановить',
     "archive.caption_before": '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Было:</b>',
     "archive.caption_after": '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Стало:</b>',
     "archive.detail_venue": '<tg-emoji emoji-id="5258509201306557640">📍</tg-emoji> Место',
@@ -75,7 +89,6 @@ RU = {
     "archive.dice_jackpot": "Джекпот!",
     "archive.dice_triple": "Три в ряд!",
     "archive.dice_of": "{value} из {max}",
-    "archive.dice_rolled": "Выпало",
     "archive.history_earlier": "Ранние версии: {count}",
     "archive.edited_text_header": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Сообщение изменено!</b>\n'
@@ -96,35 +109,50 @@ RU = {
 }
 
 EN = {
-    "archive.media_animation": '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> GIF saved',
-    "archive.media_audio": '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> Audio saved',
-    "archive.media_sticker": '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> Sticker saved',
-    "archive.media_document": '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> File saved',
-    "archive.edited_notice": (
-        '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Message edited!</b>\n'
-        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}\n\n'
-        '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Before:</b>\n'
-        "<blockquote expandable>{old_text}</blockquote>\n\n"
-        '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>After:</b>\n'
-        "<blockquote expandable>{new_text}</blockquote>"
-    ),
-    "archive.deleted_notice": (
-        '<tg-emoji emoji-id="5258130763148172425">🗑</tg-emoji> <b>Message deleted!</b>\n'
-        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}\n\n'
-        "<blockquote expandable>{old_text}</blockquote>"
-    ),
-    "archive.open_message_button": "Go to message",
-    "archive.link_unavailable": "Link unavailable — this contact has no username.",
-    "archive.media_placeholder": "[media message]",
-    "archive.media_photo": '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> Disappearing photo saved',
-    "archive.media_video": '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> Disappearing video saved',
-    "archive.media_voice": '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> Voice message saved',
-    "archive.media_video_note": '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> Video note saved',
-    "archive.delete_notice_button": "Delete for me",
-    "archive.rescued_header": (
-        '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Saved media that could have vanished</b>\n'
+    "archive.rescued.photo": (
+        '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> <b>Saved a disappearing photo</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
     ),
+    "archive.rescued.video": (
+        '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> <b>Saved a disappearing video</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.video_note": (
+        '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> <b>Saved a disappearing video message</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.voice": (
+        '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> <b>Saved a disappearing voice message</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.animation": (
+        '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> <b>Saved a GIF from the reply</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.audio": (
+        '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> <b>Saved audio from the reply</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.sticker": (
+        '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> <b>Saved a sticker from the reply</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.document": (
+        '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> <b>Saved a file from the reply</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.other": (
+        '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Saved media that could have disappeared</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
+    ),
+    "archive.rescued.caption": "<b>Caption saved with the media:</b>",
+    "archive.btn_rescued": "Saved from your reply",
+    "archive.btn_rescued.video_note": "Saved a disappearing video message",
+    "archive.btn_rescued.sticker": "Saved a sticker from the reply",
+    "archive.toast_rescued": "Saved from your reply",
+    "archive.open_message_button": "Go to message",
+    "archive.link_unavailable": "Link unavailable — this contact has no username.",
+    "archive.delete_notice_button": "Delete for me",
     "archive.deleted_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>The contact\'s message was deleted!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
@@ -142,7 +170,6 @@ EN = {
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Chat:</b> {mention}'
     ),
     "archive.forwarded_from": '<tg-emoji emoji-id="5260450573768990626">↪️</tg-emoji> <b>Forwarded from:</b> {source}',
-    "archive.empty_text": "—",
     "archive.media_unavailable": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> The file could not be recovered',
     "archive.caption_before": '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Was:</b>',
     "archive.caption_after": '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Now:</b>',
@@ -172,7 +199,6 @@ EN = {
     "archive.dice_jackpot": "Jackpot!",
     "archive.dice_triple": "Three in a row!",
     "archive.dice_of": "{value} of {max}",
-    "archive.dice_rolled": "Rolled",
     "archive.history_earlier": "Earlier versions: {count}",
     "archive.edited_text_header": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Message edited!</b>\n'
@@ -193,35 +219,50 @@ EN = {
 }
 
 UK = {
-    "archive.media_animation": '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> GIF збережено',
-    "archive.media_audio": '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> Аудіо збережено',
-    "archive.media_sticker": '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> Стікер збережено',
-    "archive.media_document": '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> Файл збережено',
-    "archive.edited_notice": (
-        '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Повідомлення змінено!</b>\n'
-        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}\n\n'
-        '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Було:</b>\n'
-        "<blockquote expandable>{old_text}</blockquote>\n\n"
-        '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Стало:</b>\n'
-        "<blockquote expandable>{new_text}</blockquote>"
+    "archive.rescued.photo": (
+        '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> <b>Збережено зникаюче фото</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
     ),
-    "archive.deleted_notice": (
-        '<tg-emoji emoji-id="5258130763148172425">🗑</tg-emoji> <b>Повідомлення видалено!</b>\n'
-        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}\n\n'
-        "<blockquote expandable>{old_text}</blockquote>"
+    "archive.rescued.video": (
+        '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> <b>Збережено зникаюче відео</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
     ),
-    "archive.open_message_button": "Перейти до повідомлення",
-    "archive.link_unavailable": "Посилання недоступне — у співрозмовника немає username.",
-    "archive.media_placeholder": "[медіаповідомлення]",
-    "archive.media_photo": '<tg-emoji emoji-id="5258254475386167466">🖼</tg-emoji> Зникаюче фото збережено',
-    "archive.media_video": '<tg-emoji emoji-id="5258391252914676042">🎞</tg-emoji> Зникаюче відео збережено',
-    "archive.media_voice": '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> Голосове повідомлення збережено',
-    "archive.media_video_note": '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> Відео-гурток збережено',
-    "archive.delete_notice_button": "Видалити у себе",
-    "archive.rescued_header": (
+    "archive.rescued.video_note": (
+        '<tg-emoji emoji-id="5258077307985207053">📹</tg-emoji> <b>Збережено зникаюче відеоповідомлення</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.voice": (
+        '<tg-emoji emoji-id="5260652149469094137">🎤</tg-emoji> <b>Збережено зникаюче голосове повідомлення</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.animation": (
+        '<tg-emoji emoji-id="5258212268742549391">🎞</tg-emoji> <b>Збережено GIF з відповіді</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.audio": (
+        '<tg-emoji emoji-id="5258289810082111221">🎵</tg-emoji> <b>Збережено аудіо з відповіді</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.sticker": (
+        '<tg-emoji emoji-id="5258318251355545562">🙂</tg-emoji> <b>Збережено стікер з відповіді</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.document": (
+        '<tg-emoji emoji-id="5257965810634202885">📄</tg-emoji> <b>Збережено файл з відповіді</b>\n'
+        '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
+    ),
+    "archive.rescued.other": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Збережено медіа, яке могло зникнути</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
     ),
+    "archive.rescued.caption": "<b>Підпис збережено разом із медіа:</b>",
+    "archive.btn_rescued": "Збережено з вашої відповіді",
+    "archive.btn_rescued.video_note": "Збережено зникаюче відеоповідомлення",
+    "archive.btn_rescued.sticker": "Збережено стікер з відповіді",
+    "archive.toast_rescued": "Збережено з вашої відповіді",
+    "archive.open_message_button": "Перейти до повідомлення",
+    "archive.link_unavailable": "Посилання недоступне — у співрозмовника немає username.",
+    "archive.delete_notice_button": "Видалити у себе",
     "archive.deleted_header": (
         '<tg-emoji emoji-id="5258389041006518073">📦</tg-emoji> <b>Видалено повідомлення співрозмовника!</b>\n'
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
@@ -239,7 +280,6 @@ UK = {
         '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji> <b>Чат:</b> {mention}'
     ),
     "archive.forwarded_from": '<tg-emoji emoji-id="5260450573768990626">↪️</tg-emoji> <b>Переслано від:</b> {source}',
-    "archive.empty_text": "—",
     "archive.media_unavailable": '<tg-emoji emoji-id="5260342697075416641">❌</tg-emoji> Не вдалося відновити файл',
     "archive.caption_before": '<tg-emoji emoji-id="5258419835922030550">⏲️</tg-emoji> <b>Було:</b>',
     "archive.caption_after": '<tg-emoji emoji-id="5258258882022612173">⏱️</tg-emoji> <b>Стало:</b>',
@@ -269,7 +309,6 @@ UK = {
     "archive.dice_jackpot": "Джекпот!",
     "archive.dice_triple": "Три в ряд!",
     "archive.dice_of": "{value} з {max}",
-    "archive.dice_rolled": "Випало",
     "archive.history_earlier": "Ранні версії: {count}",
     "archive.edited_text_header": (
         '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji> <b>Повідомлення змінено!</b>\n'
