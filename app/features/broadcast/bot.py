@@ -406,6 +406,11 @@ async def _sc(cq, ctx: Ctx, value: str) -> None:
     )
 
 
+async def _sr(cq, ctx: Ctx) -> None:
+    """Рекламная ↔ служебная: рекламная не идёт отказавшимся и тем, кто без согласия."""
+    await _seg_edit(cq, ctx, lambda s: s.__setitem__("promo", not s.get("promo")))
+
+
 async def _ss(cq, ctx: Ctx) -> None:
     def change(s: dict) -> None:
         cur = s.get("sample_percent")
@@ -558,6 +563,7 @@ _HANDLERS = {
     "sa": _sa,
     "sc": _sc,
     "ss": _ss,
+    "sr": _sr,
     "sz": _sz,
     "si": _si,
     "sx": _sx,

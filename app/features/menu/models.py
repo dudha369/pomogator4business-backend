@@ -29,6 +29,8 @@ class BotUser(Model):
     # бот заблокирован пользователем (403 при отправке или `my_chat_member`): в рассылки не
     # попадает, пока человек снова не напишет боту (задача 31)
     bot_blocked_at = fields.DatetimeField(null=True)
+    # отказ от РЕКЛАМНЫХ рассылок (задача 42б): служебные приходят всё равно; NULL — получает
+    promo_opt_out_at = fields.DatetimeField(null=True)
 
     class Meta:
         table = "bot_users"

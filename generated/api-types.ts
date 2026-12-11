@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/promo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Promo
+         * @description Отказ от рекламных рассылок (или возврат к ним).
+         */
+        post: operations["update_promo_api_account_promo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/account/timezone": {
         parameters: {
             query?: never;
@@ -1571,6 +1591,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consent */
+        get: operations["get_consent_api_consent_get"];
+        put?: never;
+        /** Accept Consent */
+        post: operations["accept_consent_api_consent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/custom-emoji/{emoji_id}": {
         parameters: {
             query?: never;
@@ -2136,6 +2174,8 @@ export interface components {
             connection: components["schemas"]["ConnectionInfo"] | null;
             emoji_status: components["schemas"]["EmojiStatusState"];
             mirror: components["schemas"]["MirrorStatus"];
+            /** Promo Opt Out */
+            promo_opt_out: boolean;
             /** Timezone */
             timezone: string | null;
             /** Timezone Offset Minutes */
@@ -3268,7 +3308,7 @@ export interface components {
          * ApiErrorCode
          * @enum {string}
          */
-        ApiErrorCode: "maintenance" | "session_expired" | "not_allowed" | "banned" | "feature_disabled" | "frozen" | "limit_reached" | "rate_limited" | "bad_request" | "not_found" | "conflict" | "validation_error" | "upstream_error" | "internal_error" | "start_failed" | "invalid_format" | "connection_failed" | "consent_required" | "not_waiting_password" | "userbot_unavailable" | "admin_forbidden";
+        ApiErrorCode: "maintenance" | "session_expired" | "not_allowed" | "banned" | "feature_disabled" | "frozen" | "terms_required" | "limit_reached" | "rate_limited" | "bad_request" | "not_found" | "conflict" | "validation_error" | "upstream_error" | "internal_error" | "start_failed" | "invalid_format" | "connection_failed" | "consent_required" | "not_waiting_password" | "userbot_unavailable" | "admin_forbidden";
         /** ApiErrorOut */
         ApiErrorOut: {
             code: components["schemas"]["ApiErrorCode"];
@@ -3913,6 +3953,17 @@ export interface components {
                 [key: string]: boolean | null;
             };
         };
+        /** ConsentOut */
+        ConsentOut: {
+            /** Accepted */
+            accepted: boolean;
+            /** Privacy Url */
+            privacy_url: string | null;
+            /** Terms Url */
+            terms_url: string | null;
+            /** Version */
+            version: number;
+        };
         /** DayActivity */
         DayActivity: {
             /** Date */
@@ -4380,6 +4431,11 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** PromoOptOut */
+        PromoOptOut: {
+            /** Opt Out */
+            opt_out: boolean;
+        };
         /** PromoOut */
         PromoOut: {
             /** Message */
@@ -4696,6 +4752,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_promo_api_account_promo_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoOptOut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoOptOut"];
                 };
             };
             /** @description Validation Error */
@@ -8307,6 +8398,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_consent_api_consent_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_consent_api_consent_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
                 };
             };
             /** @description Validation Error */

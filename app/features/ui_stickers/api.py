@@ -8,7 +8,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
-from app.platform.api.deps import require_user
+from app.platform.api.deps import require_user_any
 from app.platform.blob_cache import BlobCache
 from app.platform.media import (
     StickerNotInSet,
@@ -50,7 +50,7 @@ async def _fetch(name: str, bot):
         }
     },
 )
-async def get_ui_sticker(name: StickerName, _user: dict = Depends(require_user)):
+async def get_ui_sticker(name: StickerName, _user: dict = Depends(require_user_any)):
     from bot_instance import bot
 
     key = str(name)

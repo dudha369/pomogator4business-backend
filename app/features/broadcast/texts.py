@@ -60,6 +60,8 @@ def segment_line(seg: dict, locale: str) -> str:
     """Короткое описание сегмента одной строкой."""
     mode = seg.get("mode", "filter")
     parts = [t(f"bc.seg.mode.{mode}", locale)]
+    if seg.get("promo"):
+        parts.append(t("bc.seg.promo", locale))
     if seg.get("languages"):
         parts.append(t("bc.seg.lang", locale, v=", ".join(seg["languages"])))
     if seg.get("plans"):
@@ -123,6 +125,15 @@ def preview_text(info: dict, locale: str) -> str:
                 blocked=auto["blocked"],
                 manual=info["manual_excluded"],
                 sampled=info["sampled_out"],
+            )
+        )
+    if "opted_out" in auto:  # рекламная рассылка
+        lines.append(
+            t(
+                "bc.preview.promo",
+                locale,
+                opted_out=auto["opted_out"],
+                no_consent=auto["no_consent"],
             )
         )
     for u in info["sample"][:10]:

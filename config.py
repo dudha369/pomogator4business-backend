@@ -75,7 +75,12 @@ class Settings(BaseSettings):
     )
     REFERRAL_MAX_REWARDS: int = 10  # потолок наград на пригласившего
     REFERRAL_BURST_PER_HOUR: int = 10  # новых по одной ссылке за час: сигнал в security
-    SUPPORT_URL: str = ""  # ссылка «Связаться» в сообщении о заморозке (необязательно)
+    SUPPORT_URL: str = (
+        ""  # ссылка «Связаться» (заморозка, /paysupport, /terms); необязательно
+    )
+    SUPPORT_EMAIL: str = ""  # почта поддержки для /paysupport и /terms; необязательно
+    # жёсткое согласие: без «Принимаю» бот, мини-приложение и архив стоят; false — аварийно выкл
+    CONSENT_GATE: bool = True
     SECURITY_AUTOFREEZE: bool = (
         True  # False — только жалобы, без автоматической заморозки
     )

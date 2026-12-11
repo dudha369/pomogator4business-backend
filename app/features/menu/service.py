@@ -12,11 +12,10 @@ from app.features.admin import activity as activity_state
 from app.features.admin import test_state
 from app.features.alerts.states import CHECKS
 from app.features.menu import queries
+from app.features.menu.consent import CONSENT_VERSION
+from app.platform.ttl_cache import clear_all
 from config import settings
 from db.models.user_locale import get_timezone_offset, has_chosen_locale
-
-# поднять при изменении условий или политики: согласие спросят заново
-CONSENT_VERSION = 1
 
 # права, без которых бот не работает вовсе: нет чтения — не видно переписки (архив),
 # нет ответов — не выполняются команды и автоответчик. Красная кнопка — только за них.
@@ -106,6 +105,22 @@ async def needs_consent(user_id: int) -> bool:
 async def accept_consent(user_id: int) -> None:
     await register(user_id)  # строка могла отсутствовать (подключение до этой версии)
     await queries.save_consent(user_id, CONSENT_VERSION, _now())
+    clear_all()  # шлюз согласия (`consent.has_consent`) должен открыться сразу
+
+
+# --- рекламные рассылки -------------------------------------------------------------------------
+
+
+async def promo_opt_out(user_id: int) -> bool:
+    user = await queries.get_user(user_id)
+    return bool(user and user["promo_opt_out_at"])
+
+
+async def set_promo_opt_out(user_id: int, opt_out: bool) -> bool:
+    """Отказ от рекламных рассылок (служебные приходят всё равно); новое значение."""
+    await register(user_id)  # строки могло не быть (открыл только мини-приложение)
+    await queries.set_promo_opt_out(user_id, _now() if opt_out else None)
+    return opt_out
 
 
 async def next_step(user_id: int) -> str | None:

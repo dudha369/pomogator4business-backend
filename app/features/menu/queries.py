@@ -98,3 +98,7 @@ async def reset_consent(user_id: int) -> None:
     """Забывает согласие (режим тестирования администратора). `source` и `start_arg`
     не трогаем: это аналитика, она пишется один раз при создании строки."""
     await BotUser.filter(user_id=user_id).update(consent_version=None, consent_at=None)
+
+
+async def set_promo_opt_out(user_id: int, when: datetime | None) -> None:
+    await BotUser.filter(user_id=user_id).update(promo_opt_out_at=when)

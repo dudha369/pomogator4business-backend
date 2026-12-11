@@ -11,6 +11,9 @@ os.environ["BOT_TOKEN"] = "123456:TEST"
 # по умолчанию SQLite в памяти; TEST_DB_URL позволяет прогнать тесты на Postgres
 os.environ["DB_URL"] = os.environ.get("TEST_DB_URL", "sqlite://:memory:")
 os.environ.setdefault("WEBHOOK_SECRET", "test-secret")
+# жёсткое согласие выключено по умолчанию: тесты фич не проходят онбординг;
+# включают его тесты согласия (`tests/test_consent.py`)
+os.environ["CONSENT_GATE"] = "false"
 
 import pytest
 import pytest_asyncio

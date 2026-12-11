@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.platform.api.deps import require_user
+from app.platform.api.deps import require_user_any
 from app.platform.i18n import LANGUAGE_NAMES
 from db.models import user_locale as locale_db
 
@@ -15,7 +15,7 @@ class LocaleOut(BaseModel):
 
 
 @router.get("/locale", response_model=LocaleOut)
-async def get_locale(user: dict = Depends(require_user)):
+async def get_locale(user: dict = Depends(require_user_any)):
     return {"locale": await locale_db.get_locale(user["id"])}
 
 
@@ -24,7 +24,7 @@ class LocaleUpdate(BaseModel):
 
 
 @router.post("/locale", response_model=LocaleOut)
-async def update_locale(payload: LocaleUpdate, user: dict = Depends(require_user)):
+async def update_locale(payload: LocaleUpdate, user: dict = Depends(require_user_any)):
     if payload.locale not in LANGUAGE_NAMES:
         raise HTTPException(status_code=400, detail="Unsupported locale")
 

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from app.features.admin import flags, gate, service, users
 from app.features.admin import schemas as s
 from app.features.admin.roles import PERMS, can, role_of
-from app.platform.api.deps import require_user
+from app.platform.api.deps import require_user, require_user_any
 from app.platform.api.errors import ApiErrorCode, api_error
 
 router = APIRouter()
@@ -93,7 +93,7 @@ async def me(user: dict = Depends(require_user)):
 
 
 @router.get("/app-status", response_model=s.AdminAppStatusOut)
-async def app_status(user: dict = Depends(require_user)):
+async def app_status(user: dict = Depends(require_user_any)):
     """Баннер планового перерыва и выключенные функции — для любого пользователя."""
     off = [
         name
