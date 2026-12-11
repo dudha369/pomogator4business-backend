@@ -175,14 +175,14 @@ def declined(ctx: Ctx) -> Screen:
 
 async def render(screen: str, ctx: Ctx) -> Screen:
     """Экран по имени: main, biz, mirror, mirror_add, mirror_off, userbot, plan, tut, tut:<тема>, lang, consent, declined,
-    fn/fg:<группа>/fm:<модуль> (Функционал), set* (Настройки)."""
+    docs, paysupport, fn/fg:<группа>/fm:<модуль> (Функционал), set* (Настройки)."""
     if screen.startswith("tut:") and screen[4:] in TOPICS:
         return tutorial(ctx, screen[4:])
     if screen.split(":")[0] in ("fn", "fg", "fm"):
         from app.features.menu import screens_commands
 
         return await screens_commands.render(screen, ctx)
-    if screen.startswith("set"):
+    if screen.startswith("set") or screen in ("docs", "paysupport"):
         from app.features.menu import screens_settings
 
         return await screens_settings.render(screen, ctx)

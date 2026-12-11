@@ -7,7 +7,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response
 
-from app.platform.api.deps import require_user
+from app.platform.api.deps import require_user_any
 from app.platform.blob_cache import BlobCache
 from app.platform.media import download_custom_emoji
 
@@ -34,7 +34,7 @@ _cache = BlobCache()
 )
 async def get_custom_emoji(
     emoji_id: str = Path(pattern=r"^\d{1,32}$"),
-    _user: dict = Depends(require_user),
+    _user: dict = Depends(require_user_any),
 ):
     from bot_instance import bot
 

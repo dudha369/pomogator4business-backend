@@ -1,4 +1,4 @@
-"""REST оболочки мини-приложения: главная, аккаунт, настройки, команды, алиасы, бэкап, пинг."""
+"""REST оболочки мини-приложения: главная, согласие, аккаунт, настройки, команды, алиасы, бэкап, пинг."""
 
 from fastapi import APIRouter
 
@@ -7,6 +7,7 @@ from app.features.miniapp.api import (
     aliases,
     backup,
     commands,
+    consent,
     home,
     locale,
     ping,
@@ -14,5 +15,15 @@ from app.features.miniapp.api import (
 )
 
 router = APIRouter()
-for _module in (locale, commands, settings, account, aliases, ping, backup, home):
+for _module in (
+    locale,
+    consent,
+    commands,
+    settings,
+    account,
+    aliases,
+    ping,
+    backup,
+    home,
+):
     router.include_router(_module.router)

@@ -1,5 +1,5 @@
 """Сводка для вкладки "Аккаунт" мини-приложения: подключение, зеркало,
-эмодзи-статус, часовой пояс."""
+эмодзи-статус, часовой пояс, рекламные рассылки."""
 
 import json
 
@@ -12,6 +12,7 @@ from app.features.emoji_clock.queries import (
     is_emoji_status_enabled,
     is_emoji_status_granted,
 )
+from app.features.menu import service as menu_service
 from app.features.mirror.queries import get_mirror
 from app.platform.api.deps import require_user
 from app.platform.api.schemas import EmojiStatusState, MirrorStatus
@@ -40,6 +41,9 @@ class AccountOut(BaseModel):
     emoji_status: EmojiStatusState
     timezone_offset_minutes: int
     timezone: str | None
+    promo_opt_out: (
+        bool  # отказался от рекламных рассылок (служебные приходят всё равно)
+    )
 
 
 class TimezoneOut(BaseModel):
@@ -87,6 +91,19 @@ async def get_account(user: dict = Depends(require_user)):
         },
         "timezone_offset_minutes": await get_timezone_offset(owner_id),
         "timezone": await get_timezone_name(owner_id),
+        "promo_opt_out": await menu_service.promo_opt_out(owner_id),
+    }
+
+
+class PromoOptOut(BaseModel):
+    opt_out: bool
+
+
+@router.post("/account/promo", response_model=PromoOptOut)
+async def update_promo(payload: PromoOptOut, user: dict = Depends(require_user)):
+    """Отказ от рекламных рассылок (или возврат к ним)."""
+    return {
+        "opt_out": await menu_service.set_promo_opt_out(user["id"], payload.opt_out)
     }
 
 

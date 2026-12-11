@@ -19,6 +19,10 @@
           "mirror": {
             "$ref": "#/components/schemas/MirrorStatus"
           },
+          "promo_opt_out": {
+            "title": "Promo Opt Out",
+            "type": "boolean"
+          },
           "timezone": {
             "anyOf": [
               {
@@ -40,7 +44,8 @@
           "mirror",
           "emoji_status",
           "timezone_offset_minutes",
-          "timezone"
+          "timezone",
+          "promo_opt_out"
         ],
         "title": "AccountOut",
         "type": "object"
@@ -3449,6 +3454,7 @@
           "banned",
           "feature_disabled",
           "frozen",
+          "terms_required",
           "limit_reached",
           "rate_limited",
           "bad_request",
@@ -5665,6 +5671,48 @@
         "title": "ConnectionInfo",
         "type": "object"
       },
+      "ConsentOut": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "privacy_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Url"
+          },
+          "terms_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Url"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted",
+          "version",
+          "terms_url",
+          "privacy_url"
+        ],
+        "title": "ConsentOut",
+        "type": "object"
+      },
       "DayActivity": {
         "properties": {
           "date": {
@@ -6988,6 +7036,19 @@
         "title": "PromoIn",
         "type": "object"
       },
+      "PromoOptOut": {
+        "properties": {
+          "opt_out": {
+            "title": "Opt Out",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "opt_out"
+        ],
+        "title": "PromoOptOut",
+        "type": "object"
+      },
       "PromoOut": {
         "properties": {
           "message": {
@@ -7984,6 +8045,56 @@
           }
         },
         "summary": "Get Account"
+      }
+    },
+    "/api/account/promo": {
+      "post": {
+        "description": "Отказ от рекламных рассылок (или возврат к ним).",
+        "operationId": "update_promo_api_account_promo_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoOptOut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoOptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Promo"
       }
     },
     "/api/account/timezone": {
@@ -13510,6 +13621,82 @@
           }
         },
         "summary": "List Commands"
+      }
+    },
+    "/api/consent": {
+      "get": {
+        "operationId": "get_consent_api_consent_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Consent"
+      },
+      "post": {
+        "operationId": "accept_consent_api_consent_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Consent"
       }
     },
     "/api/custom-emoji/{emoji_id}": {

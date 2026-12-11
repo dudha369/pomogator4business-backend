@@ -1,8 +1,8 @@
 """Сегмент получателей: категории, поштучный список, исключения, доля. Без aiogram.
 
 Формула: (фильтры ∪ include) − exclude − автоисключения. Автоисключения (бан, заморозка,
-«заблокировал бота») действуют ВСЕГДА, в том числе на include, и проверяются заново в момент
-отправки. Пустой сегмент «всем» не означает: `mode="all"` включается явно.
+«заблокировал бота»; у рекламной — ещё отказ от рекламы и нет согласия) действуют ВСЕГДА,
+в том числе на include, и проверяются заново в момент отправки. Пустой сегмент «всем» не означает: `mode="all"` включается явно.
 
 Читаются только метаданные (`bot_users`, `user_locale`, `owner_plans`, `user_labels`,
 `connections`, строки доставки). В памяти держатся только id: для ботов нашего масштаба это
@@ -18,6 +18,7 @@ from app.features.admin.gate import active_bans, active_freezes
 from app.features.admin.models import UserLabel
 from app.features.broadcast.models import BroadcastClick, BroadcastDelivery
 from app.features.limits.models import OwnerPlan
+from app.features.menu.consent import CONSENT_VERSION
 from app.features.menu.models import BotUser
 from config import settings
 from db.models.connection import Connection
@@ -53,6 +54,9 @@ class Segment(BaseModel):
     sample_percent: int | None = Field(default=None, ge=1, le=99)
     include: list[int] = Field(default_factory=list, max_length=5000)
     exclude: list[int] = Field(default_factory=list, max_length=5000)
+    # рекламная рассылка (задача 42б): без отказавшихся от рекламы и без принявших условия
+    # текущей версии; служебная (False) идёт всем, в том числе без согласия
+    promo: bool = False
 
     def has_filters(self) -> bool:
         return any(
@@ -212,6 +216,11 @@ async def resolve(seg: Segment, *, salt: int = 0) -> Resolution:
         "blocked": len(picked & (blocked - banned - frozen)),
     }
     picked -= banned | frozen | blocked
+    if seg.promo:
+        opted_out, no_consent = await promo_excluded(picked)
+        auto["opted_out"] = len(opted_out)
+        auto["no_consent"] = len(no_consent - opted_out)
+        picked -= opted_out | no_consent
     if len(picked) > settings.BROADCAST_MAX_RECIPIENTS:
         raise SegmentError("too_many")
     return Resolution(
@@ -220,6 +229,16 @@ async def resolve(seg: Segment, *, salt: int = 0) -> Resolution:
         manual_excluded=manual,
         sampled_out=sampled_out,
     )
+
+
+async def promo_excluded(ids: set[int]) -> tuple[set[int], set[int]]:
+    """Кого нельзя звать рекламой: (отказались, не приняли условия текущей версии)."""
+    rows = await BotUser.filter(user_id__in=list(ids)).values_list(
+        "user_id", "promo_opt_out_at", "consent_version"
+    )
+    opted_out = {u for u, opt, _ in rows if opt is not None}
+    accepted = {u for u, _, v in rows if (v or 0) >= CONSENT_VERSION}
+    return opted_out, set(ids) - accepted
 
 
 async def preview(seg: Segment, *, salt: int = 0, sample: int = 20) -> dict:

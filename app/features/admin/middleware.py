@@ -1,4 +1,4 @@
-"""Шлюз доступа на уровне апдейта: бан, перерыв, закрытый доступ.
+"""Шлюз доступа на уровне апдейта: бан, перерыв, закрытый доступ, согласие.
 
 Один outer-middleware на Dispatcher (`dp.update`) видит ВСЕ виды апдейтов:
 - личные сообщения и callback — владелец = автор;
@@ -8,7 +8,8 @@
 - заморожен: как мягкий перерыв — `data["restricted"]="frozen"`, архив пишется и уведомляет,
   команды стоят; в личке короткий ответ со сроком;
 - полный перерыв: апдейты не-персонала отбрасываются; мягкий: `data["restricted"]="maintenance"` —
-  конвейер доходит только до записи архива (`maintenance_gate`), уведомления архива работают.
+  конвейер доходит только до записи архива (`maintenance_gate`), уведомления архива работают;
+- нет согласия с условиями текущей версии — `menu.consent_bot` (для всех, включая персонал).
 Сбой самой проверки не должен ронять бота: логируем и пропускаем."""
 
 import html
@@ -28,6 +29,7 @@ from app.features.admin.gate import (
     user_block,
 )
 from app.features.admin.roles import is_staff
+from app.features.menu import consent_bot
 from app.platform.i18n import t
 from config import settings
 from db.models.user_locale import get_locale
@@ -118,31 +120,43 @@ class AccessMiddleware(BaseMiddleware):
             return await handler(event, data)
         try:
             user_id, kind = await _subject(event)
-            if user_id is None or await is_staff(user_id):
+            if user_id is None:
                 return await handler(event, data)
-            if kind == "dm":
-                block = await user_block(user_id)
-                if block is None and event.message and await _new_and_closed(user_id):
-                    block = Block("not_allowed", "registration")
-                if block:
-                    await _notify(event, data["bot"], block)
-                    return None
-                if await _too_fast(event, user_id, data["bot"]):
-                    return None
-            elif banned := await ban_of(user_id):
-                logger.debug("апдейт забаненного владельца отброшен: %s", banned.code)
+            if not await is_staff(user_id) and await _blocked(
+                event, data, user_id, kind
+            ):
                 return None
-            elif kind == "biz":
-                if await freeze_of(user_id):
-                    data["restricted"] = "frozen"
-                maintenance = await flags.maintenance()
-                if maintenance and maintenance.active:
-                    if maintenance.mode == "full":
-                        return None
-                    data["restricted"] = "maintenance"
+            # согласие нужно всем, включая персонал (одно нажатие, доступ не теряется)
+            if await consent_bot.blocked(event, data["bot"], user_id, kind):
+                return None
         except Exception:
             logger.exception("Проверка доступа не удалась: апдейт пропущен дальше")
         return await handler(event, data)
+
+
+async def _blocked(event: Update, data: dict, user_id: int, kind: str) -> bool:
+    """Бан, заморозка, перерыв, закрытый доступ, ограничитель. True — апдейт отброшен;
+    мягкие ограничения бизнес-апдейта пишутся в `data["restricted"]`."""
+    if kind == "dm":
+        block = await user_block(user_id)
+        if block is None and event.message and await _new_and_closed(user_id):
+            block = Block("not_allowed", "registration")
+        if block:
+            await _notify(event, data["bot"], block)
+            return True
+        return await _too_fast(event, user_id, data["bot"])
+    if banned := await ban_of(user_id):
+        logger.debug("апдейт забаненного владельца отброшен: %s", banned.code)
+        return True
+    if kind == "biz":
+        if await freeze_of(user_id):
+            data["restricted"] = "frozen"
+        maintenance = await flags.maintenance()
+        if maintenance and maintenance.active:
+            if maintenance.mode == "full":
+                return True
+            data["restricted"] = "maintenance"
+    return False
 
 
 async def _too_fast(update: Update, user_id: int, bot) -> bool:

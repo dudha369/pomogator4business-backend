@@ -7,6 +7,7 @@
 from dataclasses import dataclass
 
 from app.features.history import rule_queries
+from app.features.menu.consent import has_consent
 from app.platform.sources import is_channel_peer
 from app.platform.ttl_cache import clear_all
 
@@ -37,6 +38,9 @@ async def rule_for(owner_id: int, chat_id: int, kind: str, source: str) -> Rule:
 
 
 async def should_archive(owner_id: int, chat_id: int, kind: str, source: str) -> bool:
+    """Без согласия владельца с условиями не пишется ничего (оба источника)."""
+    if not await has_consent(owner_id):
+        return False
     return (await rule_for(owner_id, chat_id, kind, source)).enabled
 
 

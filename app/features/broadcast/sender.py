@@ -26,7 +26,7 @@ from aiogram.exceptions import (
 from tortoise.expressions import F
 
 from app.features.admin import gate
-from app.features.broadcast import render, service
+from app.features.broadcast import render, segments, service
 from app.features.broadcast.models import Broadcast, BroadcastDelivery
 from app.features.menu.models import BotUser
 from config import settings
@@ -154,11 +154,14 @@ async def _finish(
 
 
 async def _one(
-    bot, row: Broadcast, d: BroadcastDelivery, bans: set, freezes: set
+    bot, row: Broadcast, d: BroadcastDelivery, bans: set, freezes: set, no_promo: set
 ) -> str | None:
     """Результат одной доставки; None — отложено (429), строка вернулась в `pending`."""
     if d.user_id in bans or d.user_id in freezes:
         await _finish(d, "skipped", "restricted", "skipped")
+        return "skipped"
+    if d.user_id in no_promo:  # отказался от рекламы уже после старта рассылки
+        await _finish(d, "skipped", "promo_opt_out", "skipped")
         return "skipped"
     try:
         outcome = await deliver(bot, d.user_id, row)
@@ -209,7 +212,15 @@ async def run_batch(bot, row: Broadcast) -> int:
             await _report_done(row.id)
         return 0
     bans, freezes = set(await gate.active_bans()), set(await gate.active_freezes())
-    results = await asyncio.gather(*(_one(bot, row, d, bans, freezes) for d in claimed))
+    no_promo: set[int] = set()
+    if (row.segment or {}).get("promo"):
+        opted_out, no_consent = await segments.promo_excluded(
+            {d.user_id for d in claimed}
+        )
+        no_promo = opted_out | no_consent
+    results = await asyncio.gather(
+        *(_one(bot, row, d, bans, freezes, no_promo) for d in claimed)
+    )
     streak = 0
     for r in results:
         streak = streak + 1 if r == "setup" else 0

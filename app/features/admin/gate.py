@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from app.features.admin import flags
 from app.features.admin.models import Ban, UserFreeze, UserLabel
 from app.features.admin.roles import is_staff
+from app.features.menu.consent import has_consent
 from app.platform.api.errors import ApiErrorCode, api_error
 from app.platform.ttl_cache import ttl_cache
 
@@ -82,8 +83,11 @@ async def user_block(user_id: int) -> Block | None:
 
 async def paused(owner_id: int) -> bool:
     """Фоновые «ответы» владельцу (часы, напоминания, отложенные, зеркало): забанен,
-    заморожен или идёт перерыв. Запись и уведомления архива это не останавливает."""
+    заморожен, не принял условия или идёт перерыв. Запись архива при заморозке и перерыве
+    это не останавливает (без согласия архив стоит сам: `history.rules.should_archive`)."""
     if owner_id in await active_bans() or owner_id in await active_freezes():
+        return True
+    if not await has_consent(owner_id):
         return True
     maintenance = await flags.maintenance()
     return bool(maintenance and maintenance.active and not await is_staff(owner_id))

@@ -159,6 +159,7 @@ def segment(seg: dict, loc: str):
                 "adm:b:sc:0",
             ),
         ],
+        [button(_tick(bool(seg.get("promo")), t("bc.btn.promo", loc)), "adm:b:sr")],
         [
             button(
                 t(

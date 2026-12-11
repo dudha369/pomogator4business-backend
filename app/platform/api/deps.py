@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from fastapi import Depends, Header, HTTPException
 
 from app.features.admin import activity, gate
+from app.features.menu.consent import has_consent
 from app.platform.api.errors import ApiErrorCode, api_error
 from app.platform.tasks import spawn
 from app.platform.telegram.auth import validate_init_data
@@ -15,9 +16,11 @@ from config import settings
 from db.models.connection import get_connection_by_owner
 
 
-async def require_user(
+async def require_user_any(
     x_telegram_init_data: str = Header(..., alias="X-Telegram-Init-Data"),
 ):
+    """Пользователь из initData БЕЗ проверки согласия: только для экрана согласия и того,
+    что ему нужно (язык, стикеры, эмодзи). Остальные эндпоинты — `require_user`."""
     parsed = validate_init_data(x_telegram_init_data, settings.BOT_TOKEN)
     if not parsed:
         raise HTTPException(status_code=401, detail="Invalid init data")
@@ -48,6 +51,14 @@ async def require_user(
             activity.seen(user["id"], user.get("username"), name or None, profile=True),
             name="activity",
         )
+    return user
+
+
+async def require_user(user: dict = Depends(require_user_any)):
+    """Пользователь, принявший условия текущей версии (иначе 403 `terms_required`:
+    фронтенд показывает экран согласия с кнопкой «Принимаю»)."""
+    if not await has_consent(user["id"]):
+        raise api_error(403, ApiErrorCode.terms_required)
     return user
 
 

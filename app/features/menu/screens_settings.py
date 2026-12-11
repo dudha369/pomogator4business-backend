@@ -1,4 +1,4 @@
-"""Экраны «Настройки»: язык, часовой пояс, префикс, уведомления архива."""
+"""Экраны «Настройки»: язык, часовой пояс, префикс, уведомления архива, реклама, документы."""
 
 from aiogram.types import InlineKeyboardButton
 
@@ -7,6 +7,7 @@ from app.features.menu import prefs_service as p
 from app.features.menu import service
 from app.features.menu.screens import Ctx, Screen
 from app.platform.i18n import LANGUAGE_NAMES, t
+from config import settings
 from db.models.connection import get_connection_by_owner
 
 
@@ -52,8 +53,55 @@ async def main(ctx: Ctx) -> Screen:
             )
         ]
     )
+    promo = not await service.promo_opt_out(ctx.owner_id)
+    rows.append(
+        [
+            InlineKeyboardButton(
+                text=f"{_onoff(promo)} {t('menu.btn.set_ads', loc)}",
+                callback_data="m:ads",
+            )
+        ]
+    )
+    rows.append([k.btn(loc, "menu.btn.docs", "m:docs")])
     rows.append([k.webapp_button(loc, "menu.btn.more_settings", "/settings")])
     return "\n".join(lines), k.kb(*rows, k.back(loc))
+
+
+# --- документы и поддержка (задача 42б): открываются и без согласия ----------------------------
+
+
+def _support_line(loc: str) -> str:
+    """Контакты поддержки из env (ссылка — отдельной кнопкой, почта — текстом)."""
+    if settings.SUPPORT_EMAIL:
+        return t("menu.support.email", loc, email=_code(settings.SUPPORT_EMAIL))
+    if settings.SUPPORT_URL:
+        return t("menu.support.button", loc)
+    return t("menu.support.none", loc)
+
+
+def _legal_rows(loc: str) -> list[list]:
+    return [
+        [k.link_button(loc, "menu.btn.support", settings.SUPPORT_URL)],
+        [
+            k.link_button(loc, "menu.btn.terms", settings.TERMS_URL),
+            k.link_button(loc, "menu.btn.privacy", settings.PRIVACY_URL),
+        ],
+    ]
+
+
+def docs(ctx: Ctx) -> Screen:
+    """`/terms`: ссылки на условия и политику, контакты поддержки."""
+    loc = ctx.locale
+    published = settings.TERMS_URL or settings.PRIVACY_URL
+    text = t("menu.docs", loc) if published else t("menu.docs.none", loc)
+    return f"{text}\n\n{_support_line(loc)}", k.kb(*_legal_rows(loc), k.back(loc))
+
+
+def paysupport(ctx: Ctx) -> Screen:
+    """`/paysupport`: как получить помощь с оплатой Stars (требование Telegram к ботам с оплатой)."""
+    loc = ctx.locale
+    text = f"{t('menu.paysupport', loc)}\n\n{_support_line(loc)}"
+    return text, k.kb(*_legal_rows(loc), k.back(loc))
 
 
 def _code(value: str) -> str:
@@ -123,11 +171,14 @@ async def archive(ctx: Ctx) -> Screen:
 
 
 async def render(screen: str, ctx: Ctx) -> Screen:
-    """`set`, `set_lang`, `set_tz`, `set_tz_input`, `set_prefix`, `set_archive`."""
+    """`set`, `set_lang`, `set_tz`, `set_tz_input`, `set_prefix`, `set_archive`, `docs`,
+    `paysupport`."""
     simple = {
         "set_lang": language,
         "set_tz_input": timezone_input,
         "set_prefix": prefix_input,
+        "docs": docs,
+        "paysupport": paysupport,
     }
     if screen in simple:
         return simple[screen](ctx)

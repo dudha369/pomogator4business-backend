@@ -1,5 +1,5 @@
 """Меню в чате с ботом: `/start` (с аргументами), главное меню, статус-кнопки, подключение,
-инструкции, язык и согласие. Тонкий транспорт над `service` и `screens`.
+инструкции, язык, согласие, документы (`/terms`) и помощь с оплатой (`/paysupport`). Тонкий транспорт над `service` и `screens`.
 
 Навигация — правкой одного сообщения; шаги первого запуска (язык → согласие) показываются
 вместо запрошенного экрана, запрошенный запоминается в FSM-данных (`pending`)."""
@@ -44,7 +44,7 @@ _INPUT_STATES = {
 }
 
 # экраны, которые показываются и до языка/согласия
-_OPEN = {"lang", "consent", "declined"}
+_OPEN = {"lang", "consent", "declined", "docs", "paysupport"}
 
 
 class ActivityMiddleware(BaseMiddleware):
@@ -191,6 +191,9 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         "tz": {None: "set_tz", "man": "set_tz_input"}.get(arg, "set"),
         "pf": "set_prefix",
         "ar": "set_archive",
+        "ads": "set",
+        "docs": "docs",
+        "paysupport": "paysupport",
     }.get(action, "main")
 
     toast = None
@@ -211,6 +214,14 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         await prefs.save_preset(user.id, int(arg))
     elif action == "ar" and arg:
         await prefs.toggle_archive(user.id, arg)
+    elif action == "ads":
+        opted_out = await service.set_promo_opt_out(
+            user.id, not await service.promo_opt_out(user.id)
+        )
+        toast = t(
+            "menu.ads.toast.off" if opted_out else "menu.ads.toast.on",
+            await get_locale(user.id),
+        )
 
     # «Тариф» из предупреждения: экран приходит новым сообщением, предупреждение остаётся
     edit = not (action == "plan" and arg == "new")
@@ -286,6 +297,20 @@ async def cmd_settings(message: Message, state: FSMContext, bot: Bot):
     user = message.from_user
     await service.register(user.id)
     await _show(message, user, state, bot, "set", edit=False)
+
+
+@router.message(Command("terms"), F.chat.type == "private")
+async def cmd_terms(message: Message, state: FSMContext, bot: Bot):
+    """Условия, политика и поддержка; работает и без согласия."""
+    await service.register(message.from_user.id)
+    await _show(message, message.from_user, state, bot, "docs", edit=False)
+
+
+@router.message(Command("paysupport"), F.chat.type == "private")
+async def cmd_paysupport(message: Message, state: FSMContext, bot: Bot):
+    """Помощь с оплатой Stars (Telegram требует её от ботов с платежами)."""
+    await service.register(message.from_user.id)
+    await _show(message, message.from_user, state, bot, "paysupport", edit=False)
 
 
 @router.message(
