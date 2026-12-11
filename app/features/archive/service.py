@@ -35,6 +35,34 @@ def deleted_header_key(own: bool) -> str:
     return "archive.deleted_header_own" if own else "archive.deleted_header"
 
 
+RESCUED_KINDS = frozenset(
+    {
+        "photo",
+        "video",
+        "video_note",
+        "voice",
+        "animation",
+        "audio",
+        "sticker",
+        "document",
+    }
+)
+
+
+def rescued_header_key(kind) -> str:
+    """Заголовок спасённого медиа по виду; неизвестный вид — общий."""
+    return f"archive.rescued.{kind if kind in RESCUED_KINDS else 'other'}"
+
+
+def rescued_banner_key(kind) -> str:
+    """Подпись серой кнопки под стикером/кружком (у них нет подписи для заголовка)."""
+    return (
+        f"archive.btn_rescued.{kind}"
+        if kind in ("video_note", "sticker")
+        else "archive.btn_rescued"
+    )
+
+
 def gift_sticker_id(snap):
     """file_id стикера подарка."""
     return snap.get("file_id") or (gift_sticker(snap.get("payload")) or {}).get(

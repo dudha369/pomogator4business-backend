@@ -25,19 +25,12 @@ async def on_delete_notice(call: CallbackQuery):
     await call.answer()
 
 
-@router.callback_query(F.data == "archive:delete_pair")
-async def on_delete_pair(call: CallbackQuery):
-    for msg in (call.message, getattr(call.message, "reply_to_message", None)):
-        if msg is None:
-            continue
-        try:
-            await msg.delete()
-        except Exception:
-            log_suppressed("archive/bot/callbacks.py:delete_pair", benign=True)
-    await call.answer()
-
-
-@router.callback_query(F.data == "archive:info")
+@router.callback_query(F.data.in_({"archive:info", "archive:info:rescued"}))
 async def on_info(call: CallbackQuery):
     locale = await get_locale(call.from_user.id)
-    await call.answer(t("archive.toast_deleted", locale))
+    key = (
+        "archive.toast_rescued"
+        if call.data.endswith(":rescued")
+        else "archive.toast_deleted"
+    )
+    await call.answer(t(key, locale))

@@ -71,7 +71,7 @@ async def _rescue(inc: Incoming, replied) -> None:
     )
     # диагностика без содержимого: какие поля пришли, что нашлось в истории, что решили
     logger.info(
-        "rescue: decision=%s reply_fields=%s media=%s protected=%s history=%s kind=%s",
+        "rescue: decision=%s reply_fields=%s media=%s protected=%s history=%s history_kind=%s",
         decision,
         shape["fields"],
         shape["media"],

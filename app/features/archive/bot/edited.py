@@ -68,13 +68,9 @@ async def notify_edited(
         if notice_id:
             return notice_id
 
-    if change == "text":
+    if change in TEXT_EDITS[:3]:
         return await send_classic.edited_text(
-            bot, chat_id, locale, mention, old, new, link_kb
-        )
-    if change in ("caption", "caption_removed"):
-        return await send_classic.edited_caption(
-            bot, chat_id, locale, mention, old, new, link_kb
+            bot, chat_id, locale, mention, change, old, new, link_kb
         )
 
     notice_id = await send_rich.try_edited_media(

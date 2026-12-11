@@ -1,4 +1,3 @@
-from tortoise.exceptions import IntegrityError
 from tortoise.expressions import F
 
 from app.features.limits.models import (
@@ -45,15 +44,15 @@ async def consume(owner_id: int, metric: str, period: int, need: int, limit: int
     fits = counter.filter(value__lte=limit - need)
     if await fits.update(value=F("value") + need):
         return True
-    if await counter.exists():  # строка есть, но места нет
-        return False
-    try:
-        await UsageCounter.create(
-            owner_id=owner_id, metric=metric, period_start=period, value=need
-        )
-    except IntegrityError:  # параллельная проверка создала строку раньше
-        return bool(await fits.update(value=F("value") + need))
-    return True
+    # строки может не быть (первое использование за период): создаём её без ошибки при
+    # гонке (ON CONFLICT DO NOTHING) и повторяем тот же атомарный UPDATE. Раньше после
+    # неудачного UPDATE проверялось «строка есть» → при параллельном создании строки
+    # соседней проверкой ошибочно возвращался отказ при свободном месте.
+    await UsageCounter.bulk_create(
+        [UsageCounter(owner_id=owner_id, metric=metric, period_start=period, value=0)],
+        ignore_conflicts=True,
+    )
+    return bool(await fits.update(value=F("value") + need))
 
 
 async def purge_before(period: int) -> int:

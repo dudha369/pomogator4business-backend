@@ -93,8 +93,8 @@ async def try_edit_history(
 ):
     """Правка текста/подписи: ОДНО сообщение на всё сообщение собеседника.
 
-    Первое уведомление отправляем, на каждую следующую правку тем же сообщением
-    обновляем историю (ранние версии сворачиваются). Возвращает id уведомления."""
+    На каждую правку приходит НОВОЕ уведомление с историей всех правок (ранние версии
+    сворачиваются), прежнее уведомление удаляется. Возвращает id нового (или None)."""
     versions, times = edit_versions(
         previous if prefs.edit_history else [], old, new, now, created_at
     )
@@ -113,19 +113,15 @@ async def try_edit_history(
         media_snaps=_history_media(new, message_id, albums, prefs),
         prefs=prefs,
     )
-    if notice_id:
+    new_id = await send(bot, chat_id, rich, link_kb)
+    if new_id and notice_id:
+        # старое уведомление могло уйти вверх по чату и остаться незамеченным: шлём новое
+        # (с полной историей) внизу, а прежнее убираем, чтобы чат не засорялся
         try:
-            await bot.edit_message_text(
-                chat_id=chat_id,
-                message_id=notice_id,
-                rich_message=rich,
-                reply_markup=link_kb,
-            )
-            return notice_id
+            await bot.delete_message(chat_id=chat_id, message_id=notice_id)
         except Exception:
-            # уведомление удалили у себя или оно устарело — начинаем новое
-            logger.info("Не удалось обновить уведомление %s", notice_id, exc_info=True)
-    return await send(bot, chat_id, rich, link_kb)
+            logger.info("Не удалось удалить прежнее уведомление %s", notice_id)
+    return new_id
 
 
 async def try_edited_media(

@@ -49,7 +49,9 @@ def delete_keyboard(locale, callback="archive:delete_notice"):
     )
 
 
-def sender_keyboard(locale, sender, snap, *, profile=True, own=False, banner=True):
+def sender_keyboard(
+    locale, sender, snap, *, profile=True, own=False, banner=True, banner_key=None
+):
     """Кнопки под содержимым, к которому нельзя дописать подпись (стикер, кружок,
     геолокация, контакт, подарок). Сверху серая «заглушка» со статусом, ниже цветные
     рабочие кнопки: профиль и «переслано от» (синие), «Удалить у себя» (красная)."""
@@ -59,11 +61,16 @@ def sender_keyboard(locale, sender, snap, *, profile=True, own=False, banner=Tru
             [
                 InlineKeyboardButton(
                     text=t(
-                        "archive.btn_deleted_own" if own else "archive.btn_deleted",
+                        banner_key
+                        or (
+                            "archive.btn_deleted_own" if own else "archive.btn_deleted"
+                        ),
                         locale,
                     ),
                     icon_custom_emoji_id=ICON_DELETED,
-                    callback_data="archive:info",
+                    callback_data="archive:info:rescued"
+                    if banner_key
+                    else "archive:info",
                 )
             ]
         )

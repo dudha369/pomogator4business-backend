@@ -10,6 +10,7 @@ from aiogram.types import (
     LinkPreviewOptions,
 )
 
+from app.features.archive import service
 from app.features.archive.bot.keyboards import delete_keyboard, sender_keyboard
 from app.features.archive.bot.media_io import (
     CAPTIONABLE,
@@ -23,9 +24,6 @@ from app.features.archive.render.classic import (
     MESSAGE_LIMIT,
     before_after,
     build_notice,
-    clip_text,
-    highlight_edit,
-    render_text,
 )
 from app.features.archive.service import gift_sticker_id
 from app.features.archive.snapshot import GIFT_KINDS
@@ -62,8 +60,11 @@ async def _text(bot, chat_id, text, markup):
 # --- удалено --------------------------------------------------------------------
 
 
-async def deleted(bot, chat_id, locale, mention, sender, snap, entry, header_key, own):
+async def deleted(
+    bot, chat_id, locale, mention, sender, snap, entry, header_key, own, rescued=False
+):
     kind = snap["kind"]
+    banner_key = service.rescued_banner_key(kind) if rescued else None
     if kind in GIFT_KINDS and await gift_notices.deleted(
         bot, chat_id, locale, mention, sender, snap, header_key, own
     ):
@@ -75,7 +76,12 @@ async def deleted(bot, chat_id, locale, mention, sender, snap, entry, header_key
 
     if kind in CAPTIONABLE and file:
         caption = build_notice(
-            locale, mention, snap, limit=CAPTION_LIMIT, header_key=header_key
+            locale,
+            mention,
+            snap,
+            limit=CAPTION_LIMIT,
+            header_key=header_key,
+            caption_label_key="archive.rescued.caption" if rescued else None,
         )
         try:
             await send_media(
@@ -94,7 +100,14 @@ async def deleted(bot, chat_id, locale, mention, sender, snap, entry, header_key
     if resend:
         for profile in (True, False):  # профиль может быть закрыт приватностью
             try:
-                markup = sender_keyboard(locale, sender, snap, profile=profile, own=own)
+                markup = sender_keyboard(
+                    locale,
+                    sender,
+                    snap,
+                    profile=profile,
+                    own=own,
+                    banner_key=banner_key,
+                )
                 await send_media(bot, chat_id, snap, file, markup=markup)
                 return
             except Exception:
@@ -110,6 +123,7 @@ async def deleted(bot, chat_id, locale, mention, sender, snap, entry, header_key
         limit=MESSAGE_LIMIT - 100,
         header_key=header_key,
         detail=kind != "text" and not is_file,
+        caption_label_key="archive.rescued.caption" if rescued else None,
     )
     if is_file and (not file or send_failed):
         text += "\n\n" + t("archive.media_unavailable", locale)
@@ -152,23 +166,14 @@ async def album(bot, chat_id, locale, mention, items, header_key):
 # --- изменено -------------------------------------------------------------------
 
 
-async def edited_text(bot, chat_id, locale, mention, old, new, link_kb):
-    # обрезаем: без этого два текста по 4096 дают >4096 и Telegram отклоняет
-    text = t(
-        "archive.edited_notice",
-        locale,
-        mention=mention,
-        old_text=render_text(*clip_text(old["text"], old.get("entities"))),
-        new_text=await highlight_edit(
-            old["text"], old.get("entities"), new["text"], new.get("entities")
-        ),
+async def edited_text(bot, chat_id, locale, mention, change, old, new, link_kb):
+    """Правка текста или подписи (обычное уведомление)."""
+    key = (
+        "archive.edited_text_header"
+        if change == "text"
+        else "archive.edited_caption_header"
     )
-    return (await _text(bot, chat_id, text, link_kb)).message_id
-
-
-async def edited_caption(bot, chat_id, locale, mention, old, new, link_kb):
-    header = t("archive.edited_caption_header", locale, mention=mention)
-    text = header + await before_after(
+    text = t(key, locale, mention=mention) + await before_after(
         locale, old["text"], new["text"], old.get("entities"), new.get("entities")
     )
     return (await _text(bot, chat_id, text, link_kb)).message_id

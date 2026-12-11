@@ -210,15 +210,19 @@ async def test_info_button_answers_with_toast(ready, bot):
     class Call:
         from_user = types.SimpleNamespace(id=42)
 
-        def __init__(self):
+        def __init__(self, data):
+            self.data = data
             self.answers = []
 
         async def answer(self, text=None, **kw):
             self.answers.append(text)
 
-    call = Call()
+    call = Call("archive:info")
     await on_info(call)
     assert "удалено" in call.answers[0] and "собеседник" not in call.answers[0].lower()
+    rescued = Call("archive:info:rescued")
+    await on_info(rescued)
+    assert "Сохранено" in rescued.answers[0]
 
 
 async def test_deleted_text_unchanged(ready, bot):
@@ -607,15 +611,17 @@ async def test_rescued_bytes_are_not_sent_through_rich(rich, bot):
 # ----------------------- история правок в одном сообщении ----------------------
 
 
-async def test_all_edits_of_one_message_share_one_notice(rich, bot, client):
+async def test_each_edit_sends_new_notice_and_removes_previous(rich, bot, client):
     msg = await receive(bot, "v1")
     await edit(bot, msg, "v2")
     await edit(bot, msg, "v3")
     await edit(bot, msg, "v4")
 
-    assert len(bot.rich_sent) == 1  # одно уведомление…
-    assert len(bot.edited) == 2  # …которое обновили на 2-й и 3-й правках
-    last = bot.edited[-1]["rich_message"]
+    # каждая правка — новое уведомление внизу чата (старое могло уйти вверх)…
+    assert len(bot.rich_sent) == 3 and bot.edited == []
+    # …а прежние уведомления удалены, чат не засоряется
+    assert [d["message_id"] for d in bot.messages_deleted] == [1001, 1002]
+    last = bot.rich_sent[-1]["rich_message"]
     text = texts(last)
     assert "Было: | v3" in text.replace("\n", " ")
     assert "Стало: | v4" in text.replace("\n", " ")
@@ -625,7 +631,6 @@ async def test_all_edits_of_one_message_share_one_notice(rich, bot, client):
     details = next(b for b in last.blocks if b.type == "details")
     assert "v1" in block_text(details) and "v2" in block_text(details)
     assert block_text(details).index("v1") < block_text(details).index("v2")
-    assert bot.edited[-1]["message_id"] == 1001
 
 
 async def test_first_edit_has_no_collapsed_history(rich, bot):
@@ -640,16 +645,18 @@ async def test_first_edit_has_no_collapsed_history(rich, bot):
     assert "Сообщение изменено" in texts(message)
 
 
-async def test_edit_goes_to_new_message_if_notice_is_gone(rich, bot, monkeypatch):
+async def test_failed_delete_of_previous_notice_keeps_the_new_one(
+    rich, bot, monkeypatch
+):
     msg = await receive(bot, "a")
     await edit(bot, msg, "b")
 
     async def gone(**kw):
-        raise RuntimeError("Bad Request: message to edit not found")
+        raise RuntimeError("Bad Request: message to delete not found")
 
-    monkeypatch.setattr(bot, "edit_message_text", gone)
+    monkeypatch.setattr(bot, "delete_message", gone)
     await edit(bot, msg, "c")
-    assert len(bot.rich_sent) == 2  # новое уведомление, а не тишина
+    assert len(bot.rich_sent) == 2  # новое уведомление есть, ошибка удаления не мешает
     text = texts(bot.rich_sent[1]["rich_message"])
 
     assert "Было:" in text and "b" in text
@@ -662,7 +669,7 @@ async def test_different_messages_do_not_share_a_notice(rich, bot):
     second = await receive(bot, "x")
     await edit(bot, first, "b")
     await edit(bot, second, "y")
-    assert len(bot.rich_sent) == 2 and bot.edited == []
+    assert len(bot.rich_sent) == 2 and bot.edited == [] and bot.messages_deleted == []
 
 
 async def test_caption_edit_shows_the_photo_between_header_and_diff(rich, bot):

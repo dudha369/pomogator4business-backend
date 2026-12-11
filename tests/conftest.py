@@ -80,6 +80,7 @@ class FakeBot:
         self.sent = []  # send_message
         self.edited = []  # edit_message_text
         self.deleted = []  # delete_business_messages
+        self.messages_deleted = []  # delete_message (удаление своих уведомлений)
         self.reads = []  # read_business_message
         self.documents = []  # send_document
         self.media_sent = []  # send_photo/video/... (повторная отправка удалённого медиа)
@@ -115,6 +116,9 @@ class FakeBot:
 
     async def delete_business_messages(self, **kwargs):
         self.deleted.append(kwargs)
+
+    async def delete_message(self, **kwargs):
+        self.messages_deleted.append(kwargs)
 
     async def read_business_message(self, **kwargs):
         self.reads.append(kwargs)

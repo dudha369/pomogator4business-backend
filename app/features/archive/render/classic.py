@@ -116,7 +116,7 @@ def describe_dice(locale, emoji, value) -> str:
             return f"{emoji} {t('archive.dice_miss', locale)}"
         return f"{emoji} {t('archive.dice_of', locale, value=value, max=6)}"
     face = _DIE_FACES[value - 1] if 1 <= value <= 6 else "🎲"
-    return f"{face} {t('archive.dice_rolled', locale)}: {value}"
+    return f"{face} {t('archive.detail_dice', locale)}: {value}"
 
 
 def _gift_lines(locale, snap):
@@ -134,7 +134,7 @@ def _gift_lines(locale, snap):
     elif gift.get("star_count"):
         lines.append(f"⭐ {gift['star_count']}")
     if p.get("text"):
-        lines.append(escape(p["text"]))
+        lines.append(render_text(p["text"], p.get("entities")))
     return lines
 
 
@@ -164,7 +164,14 @@ def kind_detail(locale, snap) -> str:
 
 
 def build_notice(
-    locale, mention, snap, *, limit, header_key="archive.deleted_header", detail=False
+    locale,
+    mention,
+    snap,
+    *,
+    limit,
+    header_key="archive.deleted_header",
+    detail=False,
+    caption_label_key=None,
 ):
     """Готовый HTML уведомления: заголовок, «переслано от», описание, текст.
 
@@ -181,12 +188,13 @@ def build_notice(
     transcript = snap.get("transcript") or ""
     result = head
     if text:
-        quote = "\n\n<blockquote expandable>{}</blockquote>"
+        label = t(caption_label_key, locale) + "\n" if caption_label_key else ""
+        quote = "\n\n" + label + "<blockquote expandable>{}</blockquote>"
         body = render_text(text, snap.get("entities"))
-        overhead = 2  # перевод строк перед цитатой
+        overhead = 2 + visible_len(label)  # перевод строк и подпись перед цитатой
         if visible_len(head) + overhead + visible_len(body) > limit:
-            room = max(0, limit - visible_len(head) - overhead - 1)
-            body = escape(text[:room]).rstrip() + "…"
+            room = max(1, limit - visible_len(head) - overhead - 1)
+            body = render_text(*clip_text(text, snap.get("entities"), room))
         result = head + quote.format(body)
     if transcript:
         label = t("archive.transcript", locale)
