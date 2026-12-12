@@ -24,7 +24,7 @@ from app.features.settings.bot import router as settings_router
 from app.features.ui_stickers.bot import router as ui_stickers_router
 from app.features.userbot.bot import router as userbot_router
 from app.platform.telegram.dm import router as bot_commands_router
-from app.platform.telegram.emoji_fallback import install_emoji_fallback
+from app.platform.telegram.emoji_middleware import install_emoji_middleware
 from app.platform.telegram.middleware import UpdateLoggingMiddleware
 from app.platform.telegram.pipeline import router as business_messages_router
 from app.platform.telegram.self_actions import install_edit_marker
@@ -36,7 +36,7 @@ bot = Bot(
     token=settings.BOT_TOKEN,
     default=DefaultBotProperties(link_preview_is_disabled=True),
 )
-install_emoji_fallback(bot)
+install_emoji_middleware(bot)
 install_edit_marker(bot)
 install_outgoing_recorder(bot)
 dp = Dispatcher(storage=MemoryStorage())

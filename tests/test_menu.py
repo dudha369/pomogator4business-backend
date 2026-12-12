@@ -59,11 +59,17 @@ class FakeMessage:
         self.deleted = False
         self.problems: list[str] = []
         self.history: list[dict] = []  # всё показанное по порядку
+        self.removed: list[int] = []
+        self.bot = types.SimpleNamespace(delete_message=self._delete_message)
 
     async def answer(self, text, **kw):
         self.problems += html_guard.problems("answer", {"text": text, **kw})
         self.sent.append({"text": text, **kw})
         self.history.append(self.sent[-1])
+        return types.SimpleNamespace(message_id=len(self.sent))
+
+    async def _delete_message(self, *, chat_id, message_id):
+        self.removed.append(message_id)
 
     async def edit_text(self, text, **kw):
         self.problems += html_guard.problems("edit_text", {"text": text, **kw})

@@ -4,7 +4,6 @@ from app.features.menu import keyboards as k
 from app.features.menu import prefs_service as p
 from app.features.menu import service
 from app.features.menu.screens import Ctx, Screen
-from app.platform.emoji import tg
 from app.platform.i18n import LANGUAGE_NAMES, t
 from app.platform.telegram.buttons import button
 from config import settings
@@ -19,31 +18,18 @@ def _onoff(value: bool) -> str:
 async def main(ctx: Ctx) -> Screen:
     loc = ctx.locale
     connection = await get_connection_by_owner(ctx.owner_id)
-    lines = [
-        t("menu.set.title", loc),
-        t("menu.set.line.lang", loc, value=LANGUAGE_NAMES[loc]),
-        t("menu.set.line.tz", loc, value=await p.timezone_label(ctx.owner_id)),
-    ]
+    lines = [t("menu.set.title", loc)]
     rows = [
         [
-            k.btn(loc, "menu.btn.set_lang", "m:sl", "language"),
-            k.btn(loc, "menu.btn.set_tz", "m:tz", "clock"),
+            button(LANGUAGE_NAMES[loc], "language", callback_data="m:sl"),
+            button(await p.timezone_label(ctx.owner_id), "clock", callback_data="m:tz"),
         ]
     ]
     if connection:
-        prefs = await p.archive_state(ctx.owner_id)
-        lines.append(t("menu.set.line.prefix", loc, value=_code(connection["prefix"])))
-        lines.append(
-            t(
-                "menu.set.line.archive",
-                loc,
-                rich=tg(_onoff(prefs.rich)),
-                edits=tg(_onoff(prefs.edit_history)),
-            )
-        )
+        prefix = connection["prefix"]
         rows.append(
             [
-                k.btn(loc, "menu.btn.set_prefix", "m:pf", "prefix"),
+                k.btn(loc, "menu.btn.set_prefix", "m:pf", "prefix", value=prefix),
                 k.btn(loc, "menu.btn.set_archive", "m:ar", "archive"),
             ]
         )

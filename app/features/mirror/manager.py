@@ -10,7 +10,7 @@ from app.features.alerts.bot import report
 from app.features.mirror.mirror_bot.router import router as mirror_router
 from app.features.mirror.queries import get_all_active_mirrors
 from app.platform.crypto import decrypt_token
-from app.platform.telegram.emoji_fallback import install_emoji_fallback
+from app.platform.telegram.emoji_middleware import install_emoji_middleware
 from app.platform.utils import log_suppressed
 from config import settings
 
@@ -87,7 +87,7 @@ class MirrorManager:
         bot = Bot(
             token=token, default=DefaultBotProperties(link_preview_is_disabled=True)
         )
-        install_emoji_fallback(bot)
+        install_emoji_middleware(bot)
         try:
             await bot.set_webhook(
                 url=_mirror_webhook_url(owner_id),

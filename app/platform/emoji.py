@@ -73,6 +73,30 @@ REGISTRY: dict[str, Emoji] = {
     "chats": Emoji("5260535596941582167", "💬"),  # #50
     "other": Emoji("5429411030960711866", "⋯"),  # #112
     "album": Emoji("5257974976094412956", "🖼"),  # #30
+    # --- подписи кнопок (админка, рассылки, служебные)
+    "users": Emoji("5258513401784573443", "👥"),  # #33
+    "warning": Emoji("5258474669769497337", "⚠️"),  # #69
+    "note": Emoji("5258331647358540449", "📝"),  # #35
+    "stop": Emoji("5260249440450520061", "⛔"),  # #72
+    "launch": Emoji("5258115571848846212", "🚀"),  # #59
+    "save": Emoji("5258336354642697821", "💾"),  # #74
+    "resume": Emoji("5260652420052032852", "▶️"),  # #81
+    "timer": Emoji("5258258882022612173", "⏰"),  # #76
+    "sound": Emoji("5260325873688518261", "🔔"),  # #115
+    "journal": Emoji("5257965174979042426", "📜"),  # #15
+    "mercy": Emoji("5258179403652801593", "🕊"),  # #43
+    "promo": Emoji("5359629206948976159", "🎟"),  # #135
+    "wallet": Emoji("5258204546391351475", "💳"),  # #106
+    "chart": Emoji("5258391025281408576", "📈"),  # #91
+    "health": Emoji("5255813559572508065", "🩺"),  # #119
+    "idea": Emoji("5258216851472654189", "🧪"),  # #46
+    "mask": Emoji("5258430848218176413", "🎭"),  # #37
+    "eye": Emoji("5253959125838090076", "👁"),  # #127
+    "minus": Emoji("5258453452631056344", "➖"),  # #92
+    "grid": Emoji("5226513232549664618", "🔘"),  # #2
+    "search": Emoji("5429571366384842791", "🔍"),  # #126
+    "mute": Emoji("5258267368877989660", "🔇"),  # #90
+    "bell_off": Emoji("5260264520080695245", "🔕"),  # #53
     # --- другие паки (игры, подарок)
     "ttt_x": Emoji("5404337815045583229", "❌"),
     "ttt_o": Emoji("5402467554356668905", "⭕️"),
@@ -99,6 +123,33 @@ def tg(name: str) -> str:
 def expand(text: str) -> str:
     """Метки `[[имя]]` → теги."""
     return _TOKEN.sub(lambda match: tg(match[1]), text)
+
+
+# Обычный эмодзи в начале подписи кнопки → имя в реестре. Telegram получает подпись без
+# символа и с иконкой (`EmojiMiddleware`); здесь и в локалях символ нужен только как метка.
+ICON_BY_CHAR = {
+    "👤": "user", "👥": "users", "🛠": "tools", "🧩": "functions", "🔐": "lock",
+    "🔒": "lock", "📜": "journal", "🕊": "mercy", "🖥": "app", "📱": "app", "✅": "ok",
+    "✖": "cancel", "❌": "cancel", "⚠": "warning", "⛔": "stop", "🧊": "stop",
+    "⏸": "stop", "📝": "note", "🔌": "power_off", "🧹": "trash", "🗑": "trash",
+    "♻": "refresh", "🔄": "refresh", "🔁": "refresh", "➕": "add", "➖": "minus",
+    "📊": "stats", "📈": "chart", "🩺": "health", "💳": "wallet", "⭐": "star",
+    "🎟": "promo", "↩": "back", "🔔": "sound", "🧪": "idea", "🎭": "mask", "📣": "ads",
+    "📢": "ads", "✏": "edit", "🖼": "photo", "🔘": "grid", "👁": "eye",
+    "🚀": "launch", "💾": "save", "▶": "resume", "🎲": "game", "🎮": "game",
+    "⏰": "timer", "⏱": "timer", "⌛": "timer", "🤖": "bot", "⚙": "settings",
+    "📦": "archive", "📄": "file", "📁": "docs", "💬": "support", "📋": "copy",
+    "🔗": "link", "🔍": "search", "🔎": "search", "🔇": "mute", "🔕": "bell_off",
+    "🔊": "sound",
+}  # fmt: skip
+
+
+def split_label(label: str) -> tuple[str, str | None]:
+    """«⛔ Бан» → («Бан», "stop"). Символ без пары в таблице остаётся в подписи."""
+    name = ICON_BY_CHAR.get(label[:1])
+    if name is None:
+        return label, None
+    return label[1:].lstrip("\ufe0f "), name
 
 
 def strip_tags(text: str) -> str:
