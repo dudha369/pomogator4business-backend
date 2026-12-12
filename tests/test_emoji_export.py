@@ -4,8 +4,10 @@ import csv
 import io
 from types import SimpleNamespace
 
+from aiogram.exceptions import TelegramBadRequest
 from PIL import Image
 
+from scripts import build_emoji_pack as pack_script
 from scripts import export_emoji_pack as export_script
 from scripts import probe_emoji as probe_script
 
@@ -83,3 +85,30 @@ def test_probe_reports_silently_dropped_emoji():
     message = SimpleNamespace(entities=None, text="x", rich_message=None)
     message.reply_markup = None
     assert probe_script.describe(message) == "эмодзи в тексте: False"
+
+
+async def test_own_pack_is_created_once_and_prints_registry_lines():
+    calls = []
+
+    class OwnPackBot:
+        def __init__(self):
+            self.stickers = []
+
+        async def get_me(self):
+            return SimpleNamespace(username="bot")
+
+        async def get_sticker_set(self, name):
+            if not self.stickers:
+                raise TelegramBadRequest(method=None, message="STICKERSET_INVALID")
+            return SimpleNamespace(stickers=self.stickers)
+
+        async def create_new_sticker_set(self, **kwargs):
+            calls.append(kwargs["name"])
+            self.stickers = [SimpleNamespace(custom_emoji_id="7")]
+
+    bot = OwnPackBot()
+    lines = await pack_script.build(bot, 1)
+    await pack_script.build(bot, 1)
+
+    assert calls == ["pomogator_ui_by_bot"]
+    assert lines == ['    "back": Emoji("7", "◀️"),']

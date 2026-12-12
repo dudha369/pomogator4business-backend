@@ -516,6 +516,8 @@ async def test_reply_keyboard_toggle_in_settings(database):
 
     await press(message, "m:rk", state)
     assert isinstance(message.sent[-1]["reply_markup"], ReplyKeyboardRemove)
+    # служебное сообщение и носитель прежней клавиатуры удалены
+    assert len(message.removed) == 2
     assert not await service.reply_keyboard_enabled(USER)
 
 

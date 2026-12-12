@@ -7,11 +7,12 @@ from pathlib import Path
 import pytest
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import SendMessage
+from aiogram.types import InlineKeyboardButton
 
 from app.platform import emoji
 from app.platform.i18n import LOCALES
 from app.platform.telegram.buttons import button
-from app.platform.telegram.emoji_fallback import EmojiFallback
+from app.platform.telegram.emoji_middleware import EmojiMiddleware
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_ID_FILES = {"app/platform/emoji.py", "app/platform/ui_stickers.py"}
@@ -69,7 +70,7 @@ async def test_fallback_retries_without_premium_emoji():
     keyboard = {"inline_keyboard": [[button("Да", "ok", callback_data="x")]]}
     method = SendMessage(chat_id=1, text=emoji.tg("ok"), reply_markup=keyboard)
 
-    assert await EmojiFallback()(make_request, None, method) == "ok"
+    assert await EmojiMiddleware()(make_request, None, method) == "ok"
     assert sent[1].text == "✅"
     assert sent[1].reply_markup.inline_keyboard[0][0].icon_custom_emoji_id is None
 
@@ -80,4 +81,54 @@ async def test_fallback_ignores_unrelated_errors():
 
     method = SendMessage(chat_id=1, text=emoji.tg("ok"))
     with pytest.raises(TelegramBadRequest):
-        await EmojiFallback()(make_request, None, method)
+        await EmojiMiddleware()(make_request, None, method)
+
+
+async def test_label_emoji_becomes_icon_on_the_wire():
+    sent = []
+
+    async def make_request(bot, method):
+        sent.append(method)
+
+    keyboard = {
+        "inline_keyboard": [
+            [
+                InlineKeyboardButton(text="⛔ Бан", callback_data="a"),
+                InlineKeyboardButton(text="🗑", callback_data="b"),
+                button("📄 Документы", "docs", callback_data="c"),
+            ]
+        ]
+    }
+    await EmojiMiddleware()(
+        make_request, None, SendMessage(chat_id=1, text="x", reply_markup=keyboard)
+    )
+
+    ban, trash, docs = sent[0].reply_markup.inline_keyboard[0]
+    assert (ban.text, ban.icon_custom_emoji_id) == ("Бан", emoji.icon("stop"))
+    assert (trash.text, trash.icon_custom_emoji_id) == ("\u200b", emoji.icon("trash"))
+    assert (docs.text, docs.icon_custom_emoji_id) == ("Документы", emoji.icon("docs"))
+
+
+def test_every_label_emoji_maps_to_registry():
+    assert set(emoji.ICON_BY_CHAR.values()) <= set(emoji.REGISTRY)
+
+
+@pytest.mark.parametrize("lang", list(LOCALES))
+def test_admin_button_labels_leave_no_emoji_in_text(lang):
+    prefixes = (
+        "adm.btn.",
+        "adm.o.btn.",
+        "adm.test.btn.",
+        "bc.btn.",
+        "bc.go.",
+        "sec.btn.",
+    )
+    left = {
+        key: emoji.split_label(value)[0]
+        for key, value in LOCALES[lang].items()
+        if key.startswith(prefixes)
+        and re.match(
+            "[\U0001f000-\U0001faff\u2190-\u27bf]", emoji.split_label(value)[0]
+        )
+    }
+    assert left == {}

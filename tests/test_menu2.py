@@ -394,9 +394,8 @@ async def test_timezone_preset_and_manual_input(database):
     message, state = await start()
     await press(message, "m:tz", state)
     await press(message, "m:tz:0", state)
-    assert (
-        await get_timezone_name(USER) == "Europe/Kyiv"
-        and "Europe/Kyiv" in message.last["text"]
+    assert await get_timezone_name(USER) == "Europe/Kyiv" and any(
+        "Europe/Kyiv" in x for x in texts(message.last["reply_markup"])
     )
     await press(message, "m:tz:man", state)
     assert await state.get_state() == menu_bot.SettingsState.waiting_tz.state
@@ -426,7 +425,8 @@ async def test_prefix_flow(database):
     good = FakeMessage(USER, "!")
     await menu_bot.on_new_prefix(good, state, FakeBot())
     assert (await get_connection_by_owner(USER))["prefix"] == "!"
-    assert "<code>!</code>" in good.last["text"] and await state.get_state() is None
+    assert "Префикс: !" in texts(good.last["reply_markup"])
+    assert await state.get_state() is None
     await press(message, "m:pf", state)
     await press(message, "m:set", state)  # «Отмена» выходит из ввода
     assert await state.get_state() is None
