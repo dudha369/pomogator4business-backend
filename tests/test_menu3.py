@@ -25,6 +25,7 @@ from app.features.mirror.manager import mirror_manager
 from app.features.mirror.models import MirrorBot
 from app.features.mirror.queries import get_mirror, save_mirror
 from app.features.mirror.setup import disconnect_mirror
+from app.platform import emoji
 from app.platform.i18n import LOCALES
 from app.platform.ttl_cache import clear_all
 from config import settings
@@ -41,7 +42,6 @@ from .test_menu import (
     onboard,
     press,
     start,
-    texts,
 )
 
 LANGS = ("ru", "en", "uk")
@@ -484,14 +484,22 @@ async def test_new_screens_fit_caption_limit(database, monkeypatch, lang):
 # --- reply-клавиатура -------------------------------------------------------------------
 
 
+def _rk_icon(message):
+    rows = message.last["reply_markup"].inline_keyboard
+    return next(
+        b.icon_custom_emoji_id
+        for row in rows
+        for b in row
+        if b.text == "Клавиатура внизу чата"
+    )
+
+
 async def test_reply_keyboard_toggle_in_settings(database):
     await onboard()
     message, state = FakeMessage(), make_state()
     await press(message, "m:set", state)
     assert "m:rk" in callbacks(message.last["reply_markup"])
-    assert any(
-        x == "⛔ Клавиатура внизу чата" for x in texts(message.last["reply_markup"])
-    )
+    assert _rk_icon(message) == emoji.icon("cancel")
 
     await press(message, "m:rk", state)
     assert isinstance(message.sent[-1]["reply_markup"], ReplyKeyboardMarkup)
@@ -504,9 +512,7 @@ async def test_reply_keyboard_toggle_in_settings(database):
     ]
     assert keyboard.is_persistent
     assert await service.reply_keyboard_enabled(USER)
-    assert any(
-        x == "✅ Клавиатура внизу чата" for x in texts(message.last["reply_markup"])
-    )
+    assert _rk_icon(message) == emoji.icon("ok")
 
     await press(message, "m:rk", state)
     assert isinstance(message.sent[-1]["reply_markup"], ReplyKeyboardRemove)

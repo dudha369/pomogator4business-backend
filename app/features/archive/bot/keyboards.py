@@ -5,14 +5,15 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from app.features.archive.render.classic import forward_link, user_link
 from app.features.archive.service import gift_summary
 from app.features.archive.snapshot import GIFT_KINDS
+from app.platform.emoji import icon
 from app.platform.i18n import t
 
-ICON_DELETED = "5258389041006518073"  # коробка: «сообщение в архиве»
-ICON_TRASH = "5258130763148172425"  # мусорка — только для «Удалить у себя»
-ICON_GIFT = "5963213811597970978"
-ICON_USER = "5260399854500191689"
-ICON_FORWARD = "5260450573768990626"
-ICON_OPEN = "5260730055880876557"
+ICON_DELETED = icon("archive")  # коробка: «сообщение в архиве»
+ICON_TRASH = icon("trash")  # мусорка — только для «Удалить у себя»
+ICON_GIFT = icon("gift")
+ICON_USER = icon("user")
+ICON_FORWARD = icon("forward")
+ICON_OPEN = icon("link")
 
 
 def link_keyboard(locale, username, message_id):

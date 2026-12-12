@@ -1,18 +1,19 @@
 """Экраны «Настройки»: язык, часовой пояс, префикс, уведомления архива, реклама, документы."""
 
-from aiogram.types import InlineKeyboardButton
-
 from app.features.menu import keyboards as k
 from app.features.menu import prefs_service as p
 from app.features.menu import service
 from app.features.menu.screens import Ctx, Screen
+from app.platform.emoji import tg
 from app.platform.i18n import LANGUAGE_NAMES, t
+from app.platform.telegram.buttons import button
 from config import settings
 from db.models.connection import get_connection_by_owner
 
 
 def _onoff(value: bool) -> str:
-    return "✅" if value else "⛔"
+    """Имя эмодзи состояния переключателя."""
+    return "ok" if value else "cancel"
 
 
 async def main(ctx: Ctx) -> Screen:
@@ -24,7 +25,10 @@ async def main(ctx: Ctx) -> Screen:
         t("menu.set.line.tz", loc, value=await p.timezone_label(ctx.owner_id)),
     ]
     rows = [
-        [k.btn(loc, "menu.btn.set_lang", "m:sl"), k.btn(loc, "menu.btn.set_tz", "m:tz")]
+        [
+            k.btn(loc, "menu.btn.set_lang", "m:sl", "language"),
+            k.btn(loc, "menu.btn.set_tz", "m:tz", "clock"),
+        ]
     ]
     if connection:
         prefs = await p.archive_state(ctx.owner_id)
@@ -33,37 +37,26 @@ async def main(ctx: Ctx) -> Screen:
             t(
                 "menu.set.line.archive",
                 loc,
-                rich=_onoff(prefs.rich),
-                edits=_onoff(prefs.edit_history),
+                rich=tg(_onoff(prefs.rich)),
+                edits=tg(_onoff(prefs.edit_history)),
             )
         )
         rows.append(
             [
-                k.btn(loc, "menu.btn.set_prefix", "m:pf"),
-                k.btn(loc, "menu.btn.set_archive", "m:ar"),
+                k.btn(loc, "menu.btn.set_prefix", "m:pf", "prefix"),
+                k.btn(loc, "menu.btn.set_archive", "m:ar", "archive"),
             ]
         )
     else:
         lines.append(t("menu.set.no_conn", loc))
     rk = await service.reply_keyboard_enabled(ctx.owner_id)
-    rows.append(
-        [
-            InlineKeyboardButton(
-                text=f"{_onoff(rk)} {t('menu.btn.set_rk', loc)}", callback_data="m:rk"
-            )
-        ]
-    )
+    rows.append([button(t("menu.btn.set_rk", loc), _onoff(rk), callback_data="m:rk")])
     promo = not await service.promo_opt_out(ctx.owner_id)
     rows.append(
-        [
-            InlineKeyboardButton(
-                text=f"{_onoff(promo)} {t('menu.btn.set_ads', loc)}",
-                callback_data="m:ads",
-            )
-        ]
+        [button(t("menu.btn.set_ads", loc), _onoff(promo), callback_data="m:ads")]
     )
-    rows.append([k.btn(loc, "menu.btn.docs", "m:docs")])
-    rows.append([k.webapp_button(loc, "menu.btn.more_settings", "/settings")])
+    rows.append([k.btn(loc, "menu.btn.docs", "m:docs", "docs")])
+    rows.append([k.webapp_button(loc, "menu.btn.more_settings", "app", "/settings")])
     return "\n".join(lines), k.kb(*rows, k.back(loc))
 
 
@@ -81,10 +74,10 @@ def _support_line(loc: str) -> str:
 
 def _legal_rows(loc: str) -> list[list]:
     return [
-        [k.link_button(loc, "menu.btn.support", settings.SUPPORT_URL)],
+        [k.link_button(loc, "menu.btn.support", settings.SUPPORT_URL, "support")],
         [
-            k.link_button(loc, "menu.btn.terms", settings.TERMS_URL),
-            k.link_button(loc, "menu.btn.privacy", settings.PRIVACY_URL),
+            k.link_button(loc, "menu.btn.terms", settings.TERMS_URL, "terms"),
+            k.link_button(loc, "menu.btn.privacy", settings.PRIVACY_URL, "lock"),
         ],
     ]
 
@@ -110,7 +103,7 @@ def _code(value: str) -> str:
 
 def language(ctx: Ctx) -> Screen:
     rows = [
-        [InlineKeyboardButton(text=name, callback_data=f"m:sl:{code}")]
+        [button(name, "language", callback_data=f"m:sl:{code}")]
         for code, name in LANGUAGE_NAMES.items()
     ]
     return t("menu.lang.title", ctx.locale), k.kb(*rows, k.back(ctx.locale, "m:set"))
@@ -119,24 +112,24 @@ def language(ctx: Ctx) -> Screen:
 async def timezone(ctx: Ctx) -> Screen:
     loc = ctx.locale
     buttons = [
-        InlineKeyboardButton(text=p.preset_label(name), callback_data=f"m:tz:{i}")
+        button(p.preset_label(name), "clock", callback_data=f"m:tz:{i}")
         for i, name in enumerate(p.TZ_PRESETS)
     ]
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
-    rows.append([k.btn(loc, "menu.btn.tz_manual", "m:tz:man")])
+    rows.append([k.btn(loc, "menu.btn.tz_manual", "m:tz:man", "edit")])
     text = t("menu.tz.title", loc, value=await p.timezone_label(ctx.owner_id))
     return text, k.kb(*rows, k.back(loc, "m:set"))
 
 
 def timezone_input(ctx: Ctx) -> Screen:
     return t("menu.tz.input", ctx.locale), k.kb(
-        [k.btn(ctx.locale, "menu.btn.cancel", "m:tz")]
+        [k.btn(ctx.locale, "menu.btn.cancel", "m:tz", "cancel")]
     )
 
 
 def prefix_input(ctx: Ctx) -> Screen:
     return t("menu.prefix.input", ctx.locale), k.kb(
-        [k.btn(ctx.locale, "menu.btn.cancel", "m:set")]
+        [k.btn(ctx.locale, "menu.btn.cancel", "m:set", "cancel")]
     )
 
 
@@ -147,8 +140,9 @@ async def archive(ctx: Ctx) -> Screen:
         return await main(ctx)
     rows = [
         [
-            InlineKeyboardButton(
-                text=f"{_onoff(getattr(prefs, key))} {t(f'menu.ar.{key}', loc)}",
+            button(
+                t(f"menu.ar.{key}", loc),
+                _onoff(getattr(prefs, key)),
                 callback_data=f"m:ar:{key}",
             )
         ]
@@ -156,17 +150,18 @@ async def archive(ctx: Ctx) -> Screen:
     ]
     rows.append(
         [
-            InlineKeyboardButton(
-                text=t(
+            button(
+                t(
                     "menu.ar.album_style",
                     loc,
                     value=t(f"menu.ar.style.{prefs.album_style}", loc),
                 ),
+                "album",
                 callback_data="m:ar:album_style",
             )
         ]
     )
-    rows.append([k.webapp_button(loc, "menu.btn.more_settings", "/archive")])
+    rows.append([k.webapp_button(loc, "menu.btn.more_settings", "app", "/archive")])
     return t("menu.ar.title", loc), k.kb(*rows, k.back(loc, "m:set"))
 
 

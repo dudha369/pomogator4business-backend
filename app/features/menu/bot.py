@@ -12,7 +12,6 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     CallbackQuery,
-    KeyboardButton,
     Message,
     ReplyKeyboardMarkup,
     ReplyKeyboardRemove,
@@ -24,6 +23,7 @@ from app.features.menu.screens import Ctx
 from app.features.mirror.bot import MirrorState
 from app.features.mirror.setup import disconnect_mirror
 from app.platform.i18n import LANGUAGE_NAMES, LOCALES, t
+from app.platform.telegram.buttons import reply_button
 from app.platform.utils import log_suppressed
 from db.models.user_locale import get_locale, set_locale
 
@@ -253,6 +253,7 @@ _RK_SCREENS = {
     "menu.rk.plan": "plan",
     "menu.rk.set": "set",
 }
+_RK_ICONS = {"main": "home", "fn": "functions", "plan": "plan", "set": "settings"}
 # тексты кнопок на всех языках: нажатие приходит обычным сообщением
 _RK_TEXTS = {
     strings[key]: screen
@@ -264,7 +265,10 @@ _RK_TEXTS = {
 
 def reply_keyboard(locale: str) -> ReplyKeyboardMarkup:
     """Постоянная клавиатура внизу чата (необязательная настройка)."""
-    row = [KeyboardButton(text=t(key, locale)) for key in _RK_SCREENS]
+    row = [
+        reply_button(t(key, locale), _RK_ICONS[screen])
+        for key, screen in _RK_SCREENS.items()
+    ]
     return ReplyKeyboardMarkup(
         keyboard=[row[:2], row[2:]], resize_keyboard=True, is_persistent=True
     )

@@ -4,6 +4,7 @@ import pkgutil
 import app.platform.locales as platform_locales_pkg
 import commands.locales as commands_locales_pkg
 from app.features import FEATURES, feature_module
+from app.platform.emoji import expand
 
 DEFAULT_LOCALE = "ru"
 LANGUAGE_NAMES = {"ru": "Русский", "en": "English", "uk": "Українська"}
@@ -18,7 +19,9 @@ def _merge_all():
         for info in pkgutil.iter_modules(package.__path__):
             mod = importlib.import_module(f"{package.__name__}.{info.name}")
             for locale, attr in _LANG_ATTR.items():
-                merged[locale].update(getattr(mod, attr, {}))
+                merged[locale].update(
+                    {k: expand(v) for k, v in getattr(mod, attr, {}).items()}
+                )
     return merged
 
 

@@ -24,6 +24,7 @@ from app.features.menu import media
 from app.features.userbot import login, qr, service
 from app.platform.i18n import t
 from app.platform.tasks import spawn
+from app.platform.telegram.buttons import button
 from config import settings
 from db.models.user_locale import get_locale
 
@@ -33,8 +34,10 @@ router = Router(name="userbot")
 POLL = 2  # секунд между проверками состояния входа
 
 
-def _btn(locale: str, key: str, data: str) -> InlineKeyboardButton:
-    return InlineKeyboardButton(text=t(key, locale), callback_data=data)
+def _btn(
+    locale: str, key: str, data: str, icon: str, style: str | None = None
+) -> InlineKeyboardButton:
+    return button(t(key, locale), icon, style, callback_data=data)
 
 
 def _kb(*rows: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
@@ -45,8 +48,9 @@ def _app_row(locale: str) -> list[InlineKeyboardButton]:
     if not settings.WEBAPP_URL:
         return []
     return [
-        InlineKeyboardButton(
-            text=t("userbot.btn.open_app", locale),
+        button(
+            t("userbot.btn.open_app", locale),
+            "app",
             web_app=WebAppInfo(url=f"{settings.WEBAPP_URL.rstrip('/')}/userbot"),
         )
     ]
@@ -58,18 +62,18 @@ def _name(username: str | None) -> str:
 
 async def status_view(owner_id: int, locale: str) -> tuple[str, InlineKeyboardMarkup]:
     state = await service.get_status(owner_id)
-    back = [_btn(locale, "menu.btn.back", "m:main")]
+    back = [_btn(locale, "menu.btn.back", "m:main", "back")]
     if state["reason"]:
         return t(f"userbot.unavailable.{state['reason']}", locale), _kb(back)
     status = state["status"]
     key = "none" if status == "login" else status
     text = t(f"userbot.status.{key}", locale, name=_name(state["username"]))
     if status in ("none", "revoked", "login"):
-        rows = [[_btn(locale, "userbot.btn.connect", "ub:connect")]]
+        rows = [[_btn(locale, "userbot.btn.connect", "ub:connect", "add", "primary")]]
     elif status == "removing":
         rows = []
     else:
-        rows = [[_btn(locale, "userbot.btn.off", "ub:off")]]
+        rows = [[_btn(locale, "userbot.btn.off", "ub:off", "power_off", "danger")]]
     rows.append(_app_row(locale))
     rows.append(back)
     return text, _kb(*[r for r in rows if r])
@@ -97,8 +101,8 @@ async def cb_connect(call: CallbackQuery):
         await call.answer(t(f"userbot.unavailable.{reason}", locale), show_alert=True)
         return
     markup = _kb(
-        [_btn(locale, "userbot.btn.agree", "ub:agree")],
-        [_btn(locale, "userbot.btn.cancel", "ub:menu")],
+        [_btn(locale, "userbot.btn.agree", "ub:agree", "ok", "success")],
+        [_btn(locale, "userbot.btn.cancel", "ub:menu", "cancel")],
     )
     await _edit(call.message, t("userbot.consent", locale), markup)
     await call.answer()
@@ -127,8 +131,8 @@ async def cb_cancel(call: CallbackQuery, bot: Bot):
 async def cb_off(call: CallbackQuery):
     locale = await get_locale(call.from_user.id)
     markup = _kb(
-        [_btn(locale, "userbot.btn.off_yes", "ub:off:yes")],
-        [_btn(locale, "userbot.btn.cancel", "ub:menu")],
+        [_btn(locale, "userbot.btn.off_yes", "ub:off:yes", "power_off", "danger")],
+        [_btn(locale, "userbot.btn.cancel", "ub:menu", "cancel")],
     )
     await _edit(call.message, t("userbot.confirm_off", locale), markup)
     await call.answer()
@@ -160,8 +164,8 @@ async def _edit(message: Message, text: str, markup) -> None:
 async def _qr_markup(locale: str, url: str, with_link: bool) -> InlineKeyboardMarkup:
     rows = []
     if with_link:
-        rows.append([InlineKeyboardButton(text=t("userbot.qr.link", locale), url=url)])
-    rows.append([_btn(locale, "userbot.btn.cancel", "ub:cancel")])
+        rows.append([button(t("userbot.qr.link", locale), "link", url=url)])
+    rows.append([_btn(locale, "userbot.btn.cancel", "ub:cancel", "cancel")])
     return _kb(*rows)
 
 

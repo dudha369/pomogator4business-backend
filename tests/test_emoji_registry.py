@@ -1,0 +1,83 @@
+"""Реестр эмодзи (задача 40): метки, кнопки, запасной вариант и отсутствие «сырых» id."""
+
+import ast
+import re
+from pathlib import Path
+
+import pytest
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import SendMessage
+
+from app.platform import emoji
+from app.platform.i18n import LOCALES
+from app.platform.telegram.buttons import button
+from app.platform.telegram.emoji_fallback import EmojiFallback
+
+ROOT = Path(__file__).resolve().parent.parent
+ALLOWED_ID_FILES = {"app/platform/emoji.py", "app/platform/ui_stickers.py"}
+# Где кнопки уже переведены на реестр; список растёт по этапам задачи 40
+MIGRATED = ("app/features/menu", "app/features/userbot/bot.py")
+
+
+def _sources(*parts: str):
+    for part in parts:
+        path = ROOT / part
+        yield from [path] if path.is_file() else path.rglob("*.py")
+
+
+def test_no_raw_emoji_ids_outside_registry():
+    raw = [
+        str(p.relative_to(ROOT))
+        for p in _sources("app", "commands")
+        if p.relative_to(ROOT).as_posix() not in ALLOWED_ID_FILES
+        and re.search(r"(?<!\d)[5]\d{18}(?!\d)", p.read_text(encoding="utf-8"))
+    ]
+    assert raw == []
+
+
+def test_migrated_files_build_buttons_only_through_helper():
+    direct = [
+        f"{p.relative_to(ROOT)}:{node.lineno}"
+        for p in _sources(*MIGRATED)
+        for node in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", None) in {"InlineKeyboardButton", "KeyboardButton"}
+    ]
+    assert direct == []
+
+
+def test_locale_tokens_are_expanded_and_known():
+    for strings in LOCALES.values():
+        assert not [k for k, v in strings.items() if "[[" in v]
+    with pytest.raises(KeyError):
+        emoji.expand("[[no_such_emoji]]")
+
+
+def test_tags_strip_back_to_fallback_char():
+    assert emoji.strip_tags(emoji.tg("trash") + " x") == "🗑 x"
+
+
+async def test_fallback_retries_without_premium_emoji():
+    sent = []
+
+    async def make_request(bot, method):
+        sent.append(method)
+        if len(sent) == 1:
+            raise TelegramBadRequest(method=method, message="DOCUMENT_INVALID")
+        return "ok"
+
+    keyboard = {"inline_keyboard": [[button("Да", "ok", callback_data="x")]]}
+    method = SendMessage(chat_id=1, text=emoji.tg("ok"), reply_markup=keyboard)
+
+    assert await EmojiFallback()(make_request, None, method) == "ok"
+    assert sent[1].text == "✅"
+    assert sent[1].reply_markup.inline_keyboard[0][0].icon_custom_emoji_id is None
+
+
+async def test_fallback_ignores_unrelated_errors():
+    async def make_request(bot, method):
+        raise TelegramBadRequest(method=method, message="message is not modified")
+
+    method = SendMessage(chat_id=1, text=emoji.tg("ok"))
+    with pytest.raises(TelegramBadRequest):
+        await EmojiFallback()(make_request, None, method)

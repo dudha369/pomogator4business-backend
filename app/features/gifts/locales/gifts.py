@@ -1,5 +1,5 @@
-_E = '<tg-emoji emoji-id="5258215635996908355">✏️</tg-emoji>'
-_U = '<tg-emoji emoji-id="5260399854500191689">👤</tg-emoji>'
+_E = "[[edit]]"
+_U = "[[user]]"
 
 
 def _header(title: str, chat: str) -> str:

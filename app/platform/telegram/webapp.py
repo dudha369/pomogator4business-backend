@@ -4,6 +4,7 @@
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
+from app.platform.emoji import icon
 from config import settings
 
 
@@ -15,7 +16,7 @@ def webapp_keyboard(button_text: str) -> InlineKeyboardMarkup | None:
             [
                 InlineKeyboardButton(
                     text=button_text,
-                    icon_custom_emoji_id="5260233433107407649",
+                    icon_custom_emoji_id=icon("app"),
                     web_app=WebAppInfo(url=settings.WEBAPP_URL),
                 )
             ]
