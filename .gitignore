@@ -100,3 +100,5 @@ desktop.ini
 # Project
 # ================================
 assets/generated_emoji/
+# Локальная выгрузка чужих эмодзи-паков (scripts/export_emoji_pack.py)
+assets/emoji/
