@@ -312,7 +312,7 @@ async def test_locked_module_in_menu_has_lock_and_no_toggle(database):
     ctx = Ctx(USER, "ru", "b", "A")
     text, markup = await screens.render("fg:games", ctx)
     assert any(
-        b.icon_custom_emoji_id == emoji.icon("lock")
+        b.icon_custom_emoji_id == emoji.E.lock.id
         for row in markup.inline_keyboard
         for b in row
     )

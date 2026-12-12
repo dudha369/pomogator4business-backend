@@ -22,7 +22,7 @@ from app.features.menu import prefs_service as prefs
 from app.features.menu.screens import Ctx
 from app.features.mirror.bot import MirrorState
 from app.features.mirror.setup import disconnect_mirror
-from app.platform import emoji
+from app.platform.emoji import E
 from app.platform.i18n import LANGUAGE_NAMES, LOCALES, t
 from app.platform.telegram.buttons import reply_button
 from app.platform.utils import log_suppressed
@@ -275,40 +275,26 @@ def reply_keyboard(locale: str) -> ReplyKeyboardMarkup:
     )
 
 
-# чат → сообщение, на котором держится включённая клавиатура (удаляется при выключении)
-_keyboard_carriers: dict[int, int] = {}
-
-
 async def _toggle_reply_keyboard(message: Message, user_id: int) -> str:
     """Включает или убирает клавиатуру; возвращает текст всплывающей подсказки.
 
-    Telegram меняет клавиатуру только вместе с сообщением. «Убрать» удаляется сразу,
-    а несущее сообщение включённой клавиатуры живёт до выключения: без него
-    клиент прячет кнопки."""
+    Telegram меняет клавиатуру только вместе с сообщением, поэтому служебное
+    сообщение отправляется без звука и сразу удаляется."""
     locale = await get_locale(user_id)
-    chat_id = message.chat.id
-    if await service.toggle_reply_keyboard(user_id):
-        carrier = await message.answer(
-            emoji.tg("keyboard"),
-            reply_markup=reply_keyboard(locale),
-            parse_mode="html",
-            disable_notification=True,
-        )
-        _keyboard_carriers[chat_id] = carrier.message_id
-        return t("menu.rk.on", locale)
-    removal = await message.answer(
-        emoji.tg("keyboard"),
-        reply_markup=ReplyKeyboardRemove(),
+    enabled = await service.toggle_reply_keyboard(user_id)
+    carrier = await message.answer(
+        E.keyboard.html,
+        reply_markup=reply_keyboard(locale) if enabled else ReplyKeyboardRemove(),
         parse_mode="html",
         disable_notification=True,
     )
-    stale = [removal.message_id, _keyboard_carriers.pop(chat_id, None)]
-    for message_id in filter(None, stale):
-        try:
-            await message.bot.delete_message(chat_id=chat_id, message_id=message_id)
-        except Exception:
-            log_suppressed("app/features/menu/bot.py:delete_keyboard", benign=True)
-    return t("menu.rk.off", locale)
+    try:
+        await message.bot.delete_message(
+            chat_id=message.chat.id, message_id=carrier.message_id
+        )
+    except Exception:
+        log_suppressed("app/features/menu/bot.py:delete_keyboard", benign=True)
+    return t("menu.rk.on" if enabled else "menu.rk.off", locale)
 
 
 @router.message(StateFilter(None), F.text.in_(_RK_TEXTS), F.chat.type == "private")

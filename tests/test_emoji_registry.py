@@ -54,8 +54,16 @@ def test_locale_tokens_are_expanded_and_known():
         emoji.expand("[[no_such_emoji]]")
 
 
+def test_emoji_names_are_unique():
+    # повторное имя в классе молча заменило бы первое
+    tree = ast.parse((ROOT / "app/platform/emoji.py").read_text(encoding="utf-8"))
+    body = next(n.body for n in tree.body if getattr(n, "name", "") == "E")
+    names = [n.targets[0].id for n in body if isinstance(n, ast.Assign)]
+    assert len(names) == len(set(names)) == len(emoji.REGISTRY)
+
+
 def test_tags_strip_back_to_fallback_char():
-    assert emoji.strip_tags(emoji.tg("trash") + " x") == "🗑 x"
+    assert emoji.strip_tags(emoji.E.trash.html + " x") == "🗑 x"
 
 
 async def test_fallback_retries_without_premium_emoji():
@@ -68,7 +76,7 @@ async def test_fallback_retries_without_premium_emoji():
         return "ok"
 
     keyboard = {"inline_keyboard": [[button("Да", "ok", callback_data="x")]]}
-    method = SendMessage(chat_id=1, text=emoji.tg("ok"), reply_markup=keyboard)
+    method = SendMessage(chat_id=1, text=emoji.E.ok.html, reply_markup=keyboard)
 
     assert await EmojiMiddleware()(make_request, None, method) == "ok"
     assert sent[1].text == "✅"
@@ -79,7 +87,7 @@ async def test_fallback_ignores_unrelated_errors():
     async def make_request(bot, method):
         raise TelegramBadRequest(method=method, message="message is not modified")
 
-    method = SendMessage(chat_id=1, text=emoji.tg("ok"))
+    method = SendMessage(chat_id=1, text=emoji.E.ok.html)
     with pytest.raises(TelegramBadRequest):
         await EmojiMiddleware()(make_request, None, method)
 
@@ -104,9 +112,9 @@ async def test_label_emoji_becomes_icon_on_the_wire():
     )
 
     ban, trash, docs = sent[0].reply_markup.inline_keyboard[0]
-    assert (ban.text, ban.icon_custom_emoji_id) == ("Бан", emoji.icon("stop"))
-    assert (trash.text, trash.icon_custom_emoji_id) == ("\u200b", emoji.icon("trash"))
-    assert (docs.text, docs.icon_custom_emoji_id) == ("Документы", emoji.icon("docs"))
+    assert (ban.text, ban.icon_custom_emoji_id) == ("Бан", emoji.E.stop.id)
+    assert (trash.text, trash.icon_custom_emoji_id) == ("\u200b", emoji.E.trash.id)
+    assert (docs.text, docs.icon_custom_emoji_id) == ("Документы", emoji.E.docs.id)
 
 
 def test_every_label_emoji_maps_to_registry():

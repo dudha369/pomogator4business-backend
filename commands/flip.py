@@ -1,7 +1,7 @@
 import asyncio
 import random
 
-from app.platform.emoji import tg
+from app.platform.emoji import E
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.registry import command
 from app.platform.utils import log_suppressed
@@ -10,7 +10,7 @@ from app.platform.utils import log_suppressed
 @command(name="flip", module="flip")
 async def cmd_flip(ctx: CommandContext):
     await ctx.edit_command_message(
-        tg("coin_toss"),
+        E.coin_toss.html,
         parse_mode="HTML",
     )
 
@@ -22,7 +22,7 @@ async def cmd_flip(ctx: CommandContext):
         await ctx.edit_command_message(
             text=f"""
 ────────────────────
-{tg("coin")} <b>Результат</b>: Выпал{"а" if result == "РЕШКА" else ""} <b><u>{result}</u></b>! 
+{E.coin.html} <b>Результат</b>: Выпал{"а" if result == "РЕШКА" else ""} <b><u>{result}</u></b>! 
 ────────────────────""",
             parse_mode="html",
         )

@@ -499,7 +499,7 @@ async def test_reply_keyboard_toggle_in_settings(database):
     message, state = FakeMessage(), make_state()
     await press(message, "m:set", state)
     assert "m:rk" in callbacks(message.last["reply_markup"])
-    assert _rk_icon(message) == emoji.icon("cancel")
+    assert _rk_icon(message) == emoji.E.cancel.id
 
     await press(message, "m:rk", state)
     assert isinstance(message.sent[-1]["reply_markup"], ReplyKeyboardMarkup)
@@ -512,7 +512,7 @@ async def test_reply_keyboard_toggle_in_settings(database):
     ]
     assert keyboard.is_persistent
     assert await service.reply_keyboard_enabled(USER)
-    assert _rk_icon(message) == emoji.icon("ok")
+    assert _rk_icon(message) == emoji.E.ok.id
 
     await press(message, "m:rk", state)
     assert isinstance(message.sent[-1]["reply_markup"], ReplyKeyboardRemove)

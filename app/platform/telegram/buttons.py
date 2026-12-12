@@ -2,7 +2,7 @@
 
 from aiogram.types import InlineKeyboardButton, KeyboardButton
 
-from app.platform.emoji import icon as emoji_id
+from app.platform.emoji import REGISTRY
 
 
 def button(
@@ -12,9 +12,9 @@ def button(
     if style:
         action["style"] = style
     return InlineKeyboardButton(
-        text=text, icon_custom_emoji_id=emoji_id(icon), **action
+        text=text, icon_custom_emoji_id=REGISTRY[icon].id, **action
     )
 
 
 def reply_button(text: str, icon: str) -> KeyboardButton:
-    return KeyboardButton(text=text, icon_custom_emoji_id=emoji_id(icon))
+    return KeyboardButton(text=text, icon_custom_emoji_id=REGISTRY[icon].id)

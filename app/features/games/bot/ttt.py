@@ -10,7 +10,7 @@ from aiogram.types import (
 
 from app.features.games.lock import serialized_game
 from app.features.games.service import get_game, save_game
-from app.platform.emoji import icon, tg
+from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.mentions import format_mention, mention, remember
 from app.platform.telegram.registry import command
@@ -29,9 +29,9 @@ _LINES = [
     (0, 4, 8),
     (2, 4, 6),
 ]
-_SYMBOLS = {"X": tg("ttt_x"), "O": tg("ttt_o"), ".": "⠀"}
+_SYMBOLS = {"X": E.ttt_x.html, "O": E.ttt_o.html, ".": "⠀"}
 _BTN_TEXT = "\u200b"
-_SYMBOLS_ICONS_IDS = {"X": icon("ttt_x"), "O": icon("ttt_o"), ".": None}
+_SYMBOLS_ICONS_IDS = {"X": E.ttt_x.id, "O": E.ttt_o.id, ".": None}
 
 
 def _check_winner(board):
@@ -52,13 +52,13 @@ def _challenge_keyboard(locale: str):
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    icon_custom_emoji_id=icon("cancel"),
+                    icon_custom_emoji_id=E.cancel.id,
                     text=decline,
                     callback_data="ttt:decline",
                     style="danger",
                 ),
                 InlineKeyboardButton(
-                    icon_custom_emoji_id=icon("add"),
+                    icon_custom_emoji_id=E.add.id,
                     text=accept,
                     callback_data="ttt:accept",
                     style="success",
@@ -101,7 +101,7 @@ def _build_keyboard(board, finished, winning_line=None):
         rows.append(
             [
                 InlineKeyboardButton(
-                    icon_custom_emoji_id=icon("refresh"),
+                    icon_custom_emoji_id=E.refresh.id,
                     text=_BTN_TEXT,
                     callback_data="ttt:restart",
                     style="primary",
