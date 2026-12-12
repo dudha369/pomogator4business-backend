@@ -111,4 +111,4 @@ async def test_own_pack_is_created_once_and_prints_registry_lines():
     await pack_script.build(bot, 1)
 
     assert calls == ["pomogator_ui_by_bot"]
-    assert lines == ['    "back": Emoji("7", "◀️"),']
+    assert lines == ['    back = Emoji("7", "◀️")']

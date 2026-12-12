@@ -11,7 +11,7 @@ from aiogram.client.session.middlewares.base import BaseRequestMiddleware
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import InlineKeyboardMarkup, ReplyKeyboardMarkup
 
-from app.platform.emoji import icon, split_label, strip_tags
+from app.platform.emoji import REGISTRY, split_label, strip_tags
 
 logger = logging.getLogger("bot.emoji")
 
@@ -43,7 +43,7 @@ def _with_icon(button):
         update={
             # пустую подпись Telegram не примет: кнопка из одной иконки
             "text": text or "\u200b",
-            "icon_custom_emoji_id": button.icon_custom_emoji_id or icon(name),
+            "icon_custom_emoji_id": button.icon_custom_emoji_id or REGISTRY[name].id,
         }
     )
 

@@ -3,7 +3,7 @@
 Запуск из папки бэкенда (BOT_TOKEN и ADMIN_USER_IDS берутся из .env):
     uv run python scripts/build_emoji_pack.py
 Создаёт набор (владелец — первый id из ADMIN_USER_IDS) или дозаполняет его и печатает
-строки для `REGISTRY` в `app/platform/emoji.py`."""
+строки для класса `E` в `app/platform/emoji.py`."""
 
 import asyncio
 import io
@@ -72,7 +72,7 @@ async def build(bot, owner_id: int) -> list[str]:
     stickers = (await bot.get_sticker_set(set_name)).stickers
     print(f"Набор: https://t.me/addemoji/{set_name}")
     return [
-        f'    "{name}": Emoji("{sticker.custom_emoji_id}", "{ICONS[name][1]}"),'
+        f'    {name} = Emoji("{sticker.custom_emoji_id}", "{ICONS[name][1]}")'
         for name, sticker in zip(names, stickers, strict=False)
     ]
 
