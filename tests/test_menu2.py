@@ -15,6 +15,7 @@ from app.features.menu import bot as menu_bot
 from app.features.menu import catalog, screens
 from app.features.menu import prefs_service as prefs
 from app.features.menu.screens import Ctx
+from app.platform import emoji
 from app.platform.i18n import LOCALES
 from app.platform.telegram.registry import registry
 from app.platform.ttl_cache import clear_all
@@ -310,7 +311,11 @@ async def test_locked_module_in_menu_has_lock_and_no_toggle(database):
     await queries.set_feature("free", "ttt", enabled=False)
     ctx = Ctx(USER, "ru", "b", "A")
     text, markup = await screens.render("fg:games", ctx)
-    assert any(b.text.startswith("🔒") for row in markup.inline_keyboard for b in row)
+    assert any(
+        b.icon_custom_emoji_id == emoji.icon("lock")
+        for row in markup.inline_keyboard
+        for b in row
+    )
     text, markup = await screens.render("fm:ttt", ctx)
     assert "🔒" in text and "«pro»" in text and "m:ft:ttt" not in callbacks(markup)
     assert await catalog.toggle(USER, "ttt") is None

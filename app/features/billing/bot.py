@@ -25,6 +25,7 @@ from app.features.billing.start import promo_text
 from app.features.limits import queries as limit_queries
 from app.platform.i18n import t
 from app.platform.tasks import spawn
+from app.platform.telegram.buttons import button
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.billing")
@@ -136,9 +137,7 @@ def _offer_rows(
                     )
                 ]
             )
-    rows.append(
-        [InlineKeyboardButton(text=t("menu.btn.back", locale), callback_data="m:plan")]
-    )
+    rows.append([button(t("menu.btn.back", locale), "back", callback_data="m:plan")])
     return rows
 
 
@@ -179,7 +178,7 @@ async def on_buy(call: CallbackQuery) -> None:
 
 
 def _back(locale: str, to: str = "bill:menu") -> list[InlineKeyboardButton]:
-    return [InlineKeyboardButton(text=t("menu.btn.back", locale), callback_data=to)]
+    return [button(t("menu.btn.back", locale), "back", callback_data=to)]
 
 
 @router.message(Command("promo"), F.chat.type == "private")

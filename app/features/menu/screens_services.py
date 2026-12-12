@@ -36,7 +36,8 @@ async def mirror(ctx: Ctx) -> Screen:
         text += t("menu.mirror.limit", loc, used=used, limit=limit)
     if st.state is State.off:
         return text, k.kb(
-            [k.btn(loc, "menu.btn.mirror_add", "m:mirror:add")], k.back(loc)
+            [k.btn(loc, "menu.btn.mirror_add", "m:mirror:add", "add", "primary")],
+            k.back(loc),
         )
     name = html.escape(
         (row or {}).get("bot_username") or t("menu.mirror.name_unknown", loc)
@@ -46,10 +47,10 @@ async def mirror(ctx: Ctx) -> Screen:
         text += t("menu.mirror.since", loc, date=_date(row["created_at"]))
     return text, k.kb(
         [
-            k.btn(loc, "menu.btn.mirror_check", "m:mirror:check"),
-            k.btn(loc, "menu.btn.mirror_replace", "m:mirror:add"),
+            k.btn(loc, "menu.btn.mirror_check", "m:mirror:check", "refresh"),
+            k.btn(loc, "menu.btn.mirror_replace", "m:mirror:add", "mirror"),
         ],
-        [k.btn(loc, "menu.btn.mirror_off", "m:mirror:off")],
+        [k.btn(loc, "menu.btn.mirror_off", "m:mirror:off", "power_off", "danger")],
         k.back(loc),
     )
 
@@ -64,8 +65,8 @@ async def mirror_off(ctx: Ctx) -> Screen:
         return await mirror(ctx)
     name = html.escape(row.get("bot_username") or t("menu.mirror.name_unknown", loc))
     return t("menu.mirror.confirm_off", loc, username=name), k.kb(
-        [k.btn(loc, "menu.btn.mirror_off_yes", "m:mirror:yes")],
-        [k.btn(loc, "menu.btn.cancel", "m:mirror")],
+        [k.btn(loc, "menu.btn.mirror_off_yes", "m:mirror:yes", "power_off", "danger")],
+        [k.btn(loc, "menu.btn.cancel", "m:mirror", "cancel")],
     )
 
 
@@ -124,4 +125,6 @@ async def plan(ctx: Ctx) -> Screen:
         ]
         text += "\n\n" + t("menu.plan.limits", loc) + "\n" + "\n".join(lines)
         text += "\n\n" + t("menu.plan.hint", loc)
-    return text, k.kb([k.btn(loc, "billing.btn.buy", "bill:menu")], k.back(loc))
+    return text, k.kb(
+        [k.btn(loc, "billing.btn.buy", "bill:menu", "buy", "success")], k.back(loc)
+    )

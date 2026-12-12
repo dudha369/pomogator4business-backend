@@ -1,23 +1,32 @@
 """Экраны «Функционал»: группы → модули группы → карточка модуля. Подписи ≤ 1024."""
 
-from aiogram.types import InlineKeyboardButton
-
 from app.features.limits.modules import State
 from app.features.menu import catalog
 from app.features.menu import keyboards as k
 from app.features.menu.catalog import esc
 from app.features.menu.screens import Ctx, Screen
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 
 LIMIT = 1024
 COLUMNS = 2
+
+# группа команд → имя эмодзи в реестре
+_GROUP_ICON = {
+    "games": "game",
+    "fun": "fun",
+    "tools": "tools",
+    "chat": "chats",
+    "protect": "lock",
+    "other": "other",
+}
 
 
 async def groups(ctx: Ctx) -> Screen:
     loc = ctx.locale
     overview = await catalog.overview(ctx.owner_id)
     rows = [
-        [k.btn(loc, f"menu.fn.group.{g}", f"m:fg:{g}") for g in chunk]
+        [k.btn(loc, f"menu.fn.group.{g}", f"m:fg:{g}", _GROUP_ICON[g]) for g in chunk]
         for chunk in _chunks([g for g in catalog.GROUP_ORDER if g in overview])
     ]
     return t("menu.fn.title", loc), k.kb(*rows, k.back(loc))
@@ -29,8 +38,9 @@ async def group(ctx: Ctx, name: str) -> Screen:
     if not rows:
         return await groups(ctx)
     buttons = [
-        InlineKeyboardButton(
-            text=f"{catalog.mark(r)} {catalog.title(r.module, loc)}",
+        button(
+            catalog.title(r.module, loc),
+            catalog.mark(r),
             callback_data=f"m:fm:{r.module}",
         )
         for r in rows
@@ -114,8 +124,9 @@ async def module(ctx: Ctx, name: str) -> Screen:
     can_toggle = card.has_connection and card.access.state in (State.ok, State.quota)
     if can_toggle:
         key = "menu.btn.fn_off" if card.enabled else "menu.btn.fn_on"
-        rows.append([k.btn(loc, key, f"m:ft:{name}")])
-    rows.append([k.webapp_button(loc, "menu.btn.prefix_app", "/settings")])
+        look = ("power_off", "danger") if card.enabled else ("ok", "success")
+        rows.append([k.btn(loc, key, f"m:ft:{name}", *look)])
+    rows.append([k.webapp_button(loc, "menu.btn.prefix_app", "prefix", "/settings")])
     return _text(card, loc), k.kb(*rows, k.back(loc, f"m:fg:{catalog.group_of(name)}"))
 
 

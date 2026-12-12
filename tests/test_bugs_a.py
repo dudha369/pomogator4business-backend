@@ -332,7 +332,7 @@ class MirrorBot:
     def __init__(self, token, **kwargs):
         self.token = token
         self.webhooks, self.deleted_webhook, self.closed = [], False, False
-        self.session = types_ns(close=self._close)
+        self.session = types_ns(close=self._close, middleware=lambda _: None)
         MirrorBot.instances.append(self)
 
     async def _close(self):

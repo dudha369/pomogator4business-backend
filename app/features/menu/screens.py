@@ -5,7 +5,7 @@ import html
 import logging
 from dataclasses import dataclass
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardMarkup
 
 from app.features.admin import test_state
 from app.features.menu import keyboards as k
@@ -13,6 +13,7 @@ from app.features.menu import service
 from app.features.menu.service import State
 from app.features.menu.start_args import TOPICS
 from app.platform.i18n import LANGUAGE_NAMES, t
+from app.platform.telegram.buttons import button
 from config import settings
 from db.models.user_locale import has_chosen_locale
 
@@ -88,17 +89,17 @@ async def main(ctx: Ctx) -> Screen:
     return text, k.kb(
         [k.status_button(loc, "biz", st.business.state, "m:biz")],
         [
-            k.webapp_button(loc, "menu.btn.archive", "/archive"),
-            k.webapp_button(loc, "menu.btn.app"),
+            k.webapp_button(loc, "menu.btn.archive", "archive", "/archive"),
+            k.webapp_button(loc, "menu.btn.app", "app"),
         ],
         row_services,
         [
-            k.btn(loc, "menu.btn.functions", "m:fn"),
-            k.btn(loc, "menu.btn.plan", "m:plan"),
+            k.btn(loc, "menu.btn.functions", "m:fn", "functions"),
+            k.btn(loc, "menu.btn.plan", "m:plan", "plan"),
         ],
         [
-            k.btn(loc, "menu.btn.settings", "m:set"),
-            k.btn(loc, "menu.btn.guide", "m:tut"),
+            k.btn(loc, "menu.btn.settings", "m:set", "settings"),
+            k.btn(loc, "menu.btn.guide", "m:tut", "guide"),
         ],
     )
 
@@ -110,7 +111,7 @@ def _row(*buttons):
 async def business(ctx: Ctx) -> Screen:
     loc = ctx.locale
     st = await service.business_status(ctx.owner_id)
-    check = [k.btn(loc, "menu.btn.check", "m:biz:check")]
+    check = [k.btn(loc, "menu.btn.check", "m:biz:check", "refresh")]
     if st.state is State.ok:
         text = t("menu.biz.ok", loc)
         if st.optional:
@@ -127,9 +128,21 @@ async def business(ctx: Ctx) -> Screen:
     return text, k.kb([k.copy_button(loc, ctx.username)], check, k.back(loc))
 
 
+# тема инструкции → имя эмодзи в реестре
+_TOPIC_ICON = {
+    "business": "bot",
+    "userbot": "userbot",
+    "mirror": "mirror",
+    "archive": "archive",
+}
+
+
 async def tutorials(ctx: Ctx) -> Screen:
     loc = ctx.locale
-    rows = [[k.btn(loc, f"menu.tut.btn.{topic}", f"m:tut:{topic}")] for topic in TOPICS]
+    rows = [
+        [k.btn(loc, f"menu.tut.btn.{topic}", f"m:tut:{topic}", _TOPIC_ICON[topic])]
+        for topic in TOPICS
+    ]
     return t("menu.tut.list", loc), k.kb(*rows, k.back(loc))
 
 
@@ -139,7 +152,7 @@ def tutorial(ctx: Ctx, topic: str) -> Screen:
 
 async def language(ctx: Ctx) -> Screen:
     rows = [
-        [InlineKeyboardButton(text=name, callback_data=f"m:lang:{code}")]
+        [button(name, "language", callback_data=f"m:lang:{code}")]
         for code, name in LANGUAGE_NAMES.items()
     ]
     if await has_chosen_locale(ctx.owner_id):
@@ -151,25 +164,25 @@ def consent(ctx: Ctx) -> Screen:
     loc = ctx.locale
     return t("menu.consent", loc), k.kb(
         _row(
-            k.link_button(loc, "menu.btn.terms", settings.TERMS_URL),
-            k.link_button(loc, "menu.btn.privacy", settings.PRIVACY_URL),
+            k.link_button(loc, "menu.btn.terms", settings.TERMS_URL, "terms"),
+            k.link_button(loc, "menu.btn.privacy", settings.PRIVACY_URL, "lock"),
         ),
-        [k.btn(loc, "menu.btn.agree", "m:agree")],
-        [k.btn(loc, "menu.btn.decline", "m:no")],
+        [k.btn(loc, "menu.btn.agree", "m:agree", "ok", "success")],
+        [k.btn(loc, "menu.btn.decline", "m:no", "cancel", "danger")],
     )
 
 
 def mirror_add(ctx: Ctx) -> Screen:
     """Шаг ввода токена (текст тот же, что у /mirror); состояние FSM ставит транспорт."""
     return t("mirror.onboarding", ctx.locale), k.kb(
-        [k.btn(ctx.locale, "menu.btn.cancel", "m:mirror:cancel")]
+        [k.btn(ctx.locale, "menu.btn.cancel", "m:mirror:cancel", "cancel")]
     )
 
 
 def declined(ctx: Ctx) -> Screen:
     loc = ctx.locale
     return t("menu.consent.declined", loc), k.kb(
-        [k.btn(loc, "menu.btn.back_to_consent", "m:consent")]
+        [k.btn(loc, "menu.btn.back_to_consent", "m:consent", "back")]
     )
 
 
