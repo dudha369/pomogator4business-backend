@@ -9,7 +9,7 @@ from aiogram.types import (
 )
 
 from app.features.menu.service import State
-from app.platform.i18n import t
+from app.platform.i18n import LANGUAGE_NAMES, t
 from app.platform.telegram.buttons import button
 from config import settings
 
@@ -65,3 +65,22 @@ def copy_button(locale: str, username: str) -> InlineKeyboardButton:
         "primary",
         copy_text=CopyTextButton(text=f"@{username}"),
     )
+
+
+# пока флагов нет в реестре, они остаются обычными символами в начале подписи
+_FLAGS = {"ru": "🇷🇺", "en": "🇬🇧", "uk": "🇺🇦"}
+
+
+def language_rows(current: str | None, prefix: str) -> list[list]:
+    """Кнопки выбора языка; выбранный подсвечен."""
+    return [
+        [
+            button(
+                f"{_FLAGS[code]} {name}",
+                None,
+                "success" if code == current else None,
+                callback_data=f"{prefix}:{code}",
+            )
+        ]
+        for code, name in LANGUAGE_NAMES.items()
+    ]

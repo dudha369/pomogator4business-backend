@@ -6,6 +6,9 @@ import json
 import pytest
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from app.features.admin import rich
+from app.features.menu import keyboards, screens_settings
+from app.features.menu.screens import Ctx
 from app.platform.i18n import LOCALES
 from app.platform.telegram.emoji_middleware import fit_rows
 from scripts.build_emoji_pack import ICONS
@@ -50,3 +53,30 @@ def test_back_icon_is_animated_tgs():
     data = json.loads(gzip.decompress(ICONS["back"][0]))
     assert (data["w"], data["h"], data["fr"], data["op"]) == (512, 512, 60, 180)
     assert data["layers"][0]["ks"]["p"]["a"] == 1
+
+
+def _datas(markup) -> list[str]:
+    return [b.callback_data for row in markup.inline_keyboard for b in row]
+
+
+def test_current_language_is_highlighted():
+    rows = keyboards.language_rows("uk", "m:sl")
+    assert [row[0].style for row in rows] == [None, None, "success"]
+    assert rows[0][0].text == "🇷🇺 Русский"
+
+
+def test_docs_back_returns_to_the_screen_it_was_opened_from():
+    ctx = Ctx(owner_id=1, locale="ru", first_name="A", username="bot")
+    assert _datas(screens_settings.docs(ctx, "m:set")[1])[-1] == "m:set"
+    assert _datas(screens_settings.docs(ctx)[1])[-1] == "m:main"
+
+
+def test_admin_summary_is_rich_with_html_fallback():
+    blocks = rich.summary(
+        "ru",
+        "root",
+        {"users": 2, "new_24h": 1, "dau": 1, "wau": 1, "mau": 1, "banned": 0},
+        {"adm.rich.access": "открыт"},
+    ).blocks
+    assert [b.type for b in blocks].count("table") == 3
+    assert rich.Panel("<b>x</b>", None) == "<b>x</b>"

@@ -45,7 +45,7 @@ async def main(ctx: Ctx) -> Screen:
     rows.append(
         [button(t("menu.btn.set_ads", loc), _onoff(promo), callback_data="m:ads")]
     )
-    rows.append([k.btn(loc, "menu.btn.docs", "m:docs", "docs")])
+    rows.append([k.btn(loc, "menu.btn.docs", "m:docs:set", "docs")])
     rows.append([k.webapp_button(loc, "menu.btn.more_settings", "app", "/settings")])
     return "\n".join(lines), k.kb(*rows, k.back(loc))
 
@@ -72,12 +72,13 @@ def _legal_rows(loc: str) -> list[list]:
     ]
 
 
-def docs(ctx: Ctx) -> Screen:
+def docs(ctx: Ctx, back_to: str = "m:main") -> Screen:
     """`/terms`: ссылки на условия и политику, контакты поддержки."""
     loc = ctx.locale
     published = settings.TERMS_URL or settings.PRIVACY_URL
     text = t("menu.docs", loc) if published else t("menu.docs.none", loc)
-    return f"{text}\n\n{_support_line(loc)}", k.kb(*_legal_rows(loc), k.back(loc))
+    back = k.back(loc, back_to)
+    return f"{text}\n\n{_support_line(loc)}", k.kb(*_legal_rows(loc), back)
 
 
 def paysupport(ctx: Ctx) -> Screen:
@@ -92,11 +93,8 @@ def _code(value: str) -> str:
 
 
 def language(ctx: Ctx) -> Screen:
-    rows = [
-        [button(name, "language", callback_data=f"m:sl:{code}")]
-        for code, name in LANGUAGE_NAMES.items()
-    ]
-    return t("menu.lang.title", ctx.locale), k.kb(*rows, k.back(ctx.locale, "m:set"))
+    rows = k.language_rows(ctx.locale, "m:sl")
+    return t("menu.set.lang", ctx.locale), k.kb(*rows, k.back(ctx.locale, "m:set"))
 
 
 async def timezone(ctx: Ctx) -> Screen:
@@ -163,6 +161,7 @@ async def render(screen: str, ctx: Ctx) -> Screen:
         "set_tz_input": timezone_input,
         "set_prefix": prefix_input,
         "docs": docs,
+        "set_docs": lambda c: docs(c, "m:set"),
         "paysupport": paysupport,
     }
     if screen in simple:

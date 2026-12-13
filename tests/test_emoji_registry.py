@@ -26,7 +26,7 @@ DIRECT_BUTTONS = (
     "app/platform/telegram/buttons.py",
 )
 # Эмодзи, которых нет в паках: остаются обычными, пока не будет замены
-NO_PREMIUM = set("😔🔴🟢🟠🔵⚪⚫👋🎉🏆🛡🔢💣🏓🎧🖥🙈🎲🎮🏙⬆⬇🎪💥⬜🚩🪨✂📄🤝🔠🇷🇺🇬🇧🇦⚡")
+NO_PREMIUM = set("😔🔴🟢🟠🔵⚪⚫🎉🏆🔢💣🏓🎧🖥🙈🎲🎮🏙⬆⬇🎪💥⬜🚩🪨✂📄🤝🔠🇷🇺🇬🇧🇦⚡")
 
 
 def _sources(*parts: str):
