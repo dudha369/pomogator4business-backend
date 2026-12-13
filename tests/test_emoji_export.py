@@ -104,7 +104,7 @@ async def test_own_pack_is_created_once_and_prints_registry_lines():
 
         async def create_new_sticker_set(self, **kwargs):
             calls.append(kwargs["name"])
-            self.stickers = [SimpleNamespace(custom_emoji_id="7")]
+            self.stickers = [SimpleNamespace(custom_emoji_id="7", is_animated=True)]
 
     bot = OwnPackBot()
     lines = await pack_script.build(bot, 1)
@@ -112,3 +112,27 @@ async def test_own_pack_is_created_once_and_prints_registry_lines():
 
     assert calls == ["pomogator_ui_by_bot"]
     assert lines == ['    back = Emoji("7", "◀️")']
+
+
+async def test_own_pack_replaces_static_sticker():
+    replaced = []
+
+    class StaticPackBot:
+        def __init__(self):
+            old = SimpleNamespace(custom_emoji_id="7", file_id="old", is_animated=False)
+            self.stickers = [old]
+
+        async def get_me(self):
+            return SimpleNamespace(username="bot")
+
+        async def get_sticker_set(self, name):
+            return SimpleNamespace(stickers=self.stickers)
+
+        async def replace_sticker_in_set(self, **kwargs):
+            replaced.append((kwargs["old_sticker"], kwargs["sticker"].format))
+            self.stickers = [SimpleNamespace(custom_emoji_id="8", is_animated=True)]
+
+    lines = await pack_script.build(StaticPackBot(), 1)
+
+    assert replaced == [("old", "animated")]
+    assert lines == ['    back = Emoji("8", "◀️")']

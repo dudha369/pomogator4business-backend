@@ -22,7 +22,11 @@ async def main(ctx: Ctx) -> Screen:
     rows = [
         [
             button(LANGUAGE_NAMES[loc], "language", callback_data="m:sl"),
-            button(await p.timezone_label(ctx.owner_id), "clock", callback_data="m:tz"),
+            button(
+                await p.timezone_button_label(ctx.owner_id),
+                "clock",
+                callback_data="m:tz",
+            ),
         ]
     ]
     if connection:

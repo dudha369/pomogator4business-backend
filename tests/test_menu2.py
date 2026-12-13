@@ -395,7 +395,7 @@ async def test_timezone_preset_and_manual_input(database):
     await press(message, "m:tz", state)
     await press(message, "m:tz:0", state)
     assert await get_timezone_name(USER) == "Europe/Kyiv" and any(
-        "Europe/Kyiv" in x for x in texts(message.last["reply_markup"])
+        x.startswith("Kyiv UTC+") for x in texts(message.last["reply_markup"])
     )
     await press(message, "m:tz:man", state)
     assert await state.get_state() == menu_bot.SettingsState.waiting_tz.state
