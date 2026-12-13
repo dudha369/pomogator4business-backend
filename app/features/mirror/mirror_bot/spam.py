@@ -4,6 +4,7 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramForbiddenError
 from aiogram.types import Message
 
+from app.platform.emoji import E
 from app.platform.spam_control import clamp, is_spam_active, start_spam, stop_spam
 from app.platform.utils import log_suppressed
 
@@ -45,7 +46,7 @@ async def _send_sequence(
                 await _notify_owner(
                     bot,
                     owner_id,
-                    "⚠️ Зеркало заблокировано в этом чате (или бота удалили из чата) "
+                    f"{E.warning.html} Зеркало заблокировано в этом чате (или бота удалили из чата) "
                     "— рассылка остановлена.",
                 )
                 return

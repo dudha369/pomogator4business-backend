@@ -8,6 +8,7 @@ from app.features.admin.screens import utc
 from app.features.ops import notify as ops_notify
 from app.features.security import screens
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 from config import settings
 from db.models.user_locale import get_locale
 
@@ -42,7 +43,7 @@ complaint_update = complaint
 
 async def frozen_user(user_id: int, until: int, reason: str | None) -> None:
     """Одно сообщение пользователю: что случилось, до когда и как обратиться."""
-    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    from aiogram.types import InlineKeyboardMarkup
 
     try:
         locale = await get_locale(user_id)
@@ -56,8 +57,9 @@ async def frozen_user(user_id: int, until: int, reason: str | None) -> None:
             markup = InlineKeyboardMarkup(
                 inline_keyboard=[
                     [
-                        InlineKeyboardButton(
-                            text=t("admin.blocked.contact", locale),
+                        button(
+                            t("admin.blocked.contact", locale),
+                            "support",
                             url=settings.SUPPORT_URL,
                         )
                     ]

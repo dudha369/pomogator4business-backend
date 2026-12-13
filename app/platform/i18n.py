@@ -1,14 +1,26 @@
 import importlib
 import pkgutil
+import re
 
 import app.platform.locales as platform_locales_pkg
 import commands.locales as commands_locales_pkg
 from app.features import FEATURES, feature_module
-from app.platform.emoji import expand
+from app.platform.emoji import expand, premium
 
 DEFAULT_LOCALE = "ru"
 LANGUAGE_NAMES = {"ru": "Русский", "en": "English", "uk": "Українська"}
 _LANG_ATTR = {"ru": "RU", "en": "EN", "uk": "UK"}
+
+
+# подписи кнопок (иконку ставит middleware), тосты и тексты для мини-приложения
+_PLAIN_KEYS = re.compile(
+    r"(^|[._])(btn|button)([._]|$)|^cmdmeta\.|toast|^bc\.go\.|^menu\.(rk|fn\.group|ar)\."
+)
+
+
+def _prepare(key: str, value: str) -> str:
+    value = expand(value)
+    return value if _PLAIN_KEYS.search(key) else premium(value)
 
 
 def _merge_all():
@@ -20,7 +32,7 @@ def _merge_all():
             mod = importlib.import_module(f"{package.__name__}.{info.name}")
             for locale, attr in _LANG_ATTR.items():
                 merged[locale].update(
-                    {k: expand(v) for k, v in getattr(mod, attr, {}).items()}
+                    {k: _prepare(k, v) for k, v in getattr(mod, attr, {}).items()}
                 )
     return merged
 

@@ -102,8 +102,12 @@ class E:
     mute = Emoji("5258267368877989660", "🔇")  # #90
     bell_off = Emoji("5260264520080695245", "🔕")  # #53
 
+    info = Emoji("5258503720928288433", "ℹ️")  # #86
+    tag = Emoji("5296348778012361146", "🏷")  # #121
+    pushpin = Emoji("5258461531464539536", "📌")  # #58
+
     # === pomogator_ui_by_pomogator_app: свой пак (scripts/build_emoji_pack.py) ===
-    back = Emoji("5255926774910460729", "◀️")
+    back = Emoji("5256246333362186377", "◀️")
 
     # === паки игр ===
     ttt_x = Emoji("5404337815045583229", "❌")
@@ -146,6 +150,29 @@ ICON_BY_CHAR = {
     "🔗": "link", "🔍": "search", "🔎": "search", "🔇": "mute", "🔕": "bell_off",
     "🔊": "sound",
 }  # fmt: skip
+
+
+# В тексте сообщений набор шире и «↩️» значит «переслано», а не «назад»
+TEXT_ICONS = ICON_BY_CHAR | {
+    "↩": "forward", "⚡": "tools", "⏳": "timer", "⌛": "timer", "🚨": "warning",
+    "✓": "ok", "📖": "guide", "🎁": "gift", "🎙": "mic", "📌": "pushpin",
+    "🏷": "tag", "🕒": "clock",
+}  # fmt: skip
+# готовые теги и <code>/<pre> (внутри них премиум-эмодзи нельзя) не трогаются
+_SKIP = re.compile(
+    r"(<tg-emoji[^>]*>.*?</tg-emoji>|<code>.*?</code>|<pre>.*?</pre>)", re.S
+)
+_CHAR = re.compile(f"({'|'.join(TEXT_ICONS)})\ufe0f?")
+
+
+def premium(text: str) -> str:
+    """Обычные эмодзи шаблона → премиум из реестра. Только для своих текстов."""
+    parts = _SKIP.split(text)
+    parts[::2] = [
+        _CHAR.sub(lambda m: REGISTRY[TEXT_ICONS[m[1]]].html, part)
+        for part in parts[::2]
+    ]
+    return "".join(parts)
 
 
 def split_label(label: str) -> tuple[str, str | None]:

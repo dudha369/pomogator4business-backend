@@ -22,6 +22,7 @@ from app.features.gifts import (
 )
 from app.features.gifts.models import GiftEventShape
 from app.features.history.snapshot import GIFT_KINDS
+from app.platform.emoji import strip_tags
 from config import settings
 from db.models.module_settings import disable_module
 from tests.conftest import on_business_message
@@ -338,7 +339,7 @@ async def test_converted_gift_notifies_and_logs(ready, bot):
     assert (
         "обменян на звёзды" in notice["text"]
         and "Чат:" in notice["text"]
-        and "⭐ 12" in notice["text"]
+        and "⭐ 12" in strip_tags(notice["text"])
     )
     (event,) = await get_recent_archive(CONNECTION_ID, 10)
     assert event["edit_kind"] == changes.CONVERTED
@@ -379,4 +380,6 @@ async def test_gift_edit_is_observed_with_old_kind(ready, bot, monkeypatch):
 def test_edit_text_localised_for_all_languages():
     old = _snap(convert_star_count=5)
     for locale in ("ru", "en", "uk"):
-        assert "⭐ 5" in notices.edit_text(locale, "X", changes.CONVERTED, old)
+        assert "⭐ 5" in strip_tags(
+            notices.edit_text(locale, "X", changes.CONVERTED, old)
+        )

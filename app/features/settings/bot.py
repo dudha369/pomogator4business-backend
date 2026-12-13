@@ -4,13 +4,13 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import (
     CallbackQuery,
-    InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
 )
 
 from app.features.archive.queries import get_recent_archive
 from app.platform.i18n import LANGUAGE_NAMES, t
+from app.platform.telegram.buttons import button
 from db.models.connection import get_connection_by_owner
 from db.models.user_locale import get_locale, set_locale
 
@@ -19,7 +19,13 @@ router = Router(name="settings")
 
 def _language_keyboard():
     buttons = [
-        [InlineKeyboardButton(text=name, callback_data=f"language:{code}")]
+        [
+            button(
+                name,
+                "language",
+                callback_data=f"language:{code}",
+            )
+        ]
         for code, name in LANGUAGE_NAMES.items()
     ]
     return InlineKeyboardMarkup(inline_keyboard=buttons)

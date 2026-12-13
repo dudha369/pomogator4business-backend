@@ -7,6 +7,8 @@ parse_mode=html любой неэкранированный `<` или `&` от�
 
 import re
 
+from app.platform.emoji import strip_tags
+
 _TAGS = "b|i|u|s|em|strong|a|code|pre|tg-emoji|tg-spoiler|blockquote|tg-time"
 # настоящая HTML-разметка бота
 _TAG = re.compile(rf"</?(?:{_TAGS})(?:\s[^<>]*)?>", re.IGNORECASE)
@@ -33,6 +35,8 @@ def problems(method: str, kwargs: dict) -> list[str]:
         value = kwargs.get(field)
         if not isinstance(value, str) or has_entities:
             continue
+        if mode is None:  # теги эмодзи без parse_mode разбирает EmojiMiddleware
+            value = strip_tags(value)
         if mode is None and (_TAG.search(value) or _ENTITY.search(value)):
             found.append(f"{method}.{field} без parse_mode, но с HTML: {value[:80]!r}")
         elif (

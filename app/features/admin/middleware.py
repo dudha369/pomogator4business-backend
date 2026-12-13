@@ -18,7 +18,7 @@ import time
 from datetime import UTC, datetime
 
 from aiogram import BaseMiddleware
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
+from aiogram.types import InlineKeyboardMarkup, Message, Update
 
 from app.features.admin import flags
 from app.features.admin.gate import (
@@ -31,6 +31,7 @@ from app.features.admin.gate import (
 from app.features.admin.roles import is_staff
 from app.features.menu import consent_bot
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 from config import settings
 from db.models.user_locale import get_locale
 
@@ -85,10 +86,12 @@ def _support_markup(block: Block, locale: str) -> InlineKeyboardMarkup | None:
     """Кнопка «Связаться» под сообщением о заморозке, если задана `SUPPORT_URL`."""
     if block.code != "frozen" or not settings.SUPPORT_URL:
         return None
-    button = InlineKeyboardButton(
-        text=t("admin.blocked.contact", locale), url=settings.SUPPORT_URL
+    contact = button(
+        t("admin.blocked.contact", locale),
+        "support",
+        url=settings.SUPPORT_URL,
     )
-    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+    return InlineKeyboardMarkup(inline_keyboard=[[contact]])
 
 
 async def _notify(update: Update, bot, block: Block) -> None:

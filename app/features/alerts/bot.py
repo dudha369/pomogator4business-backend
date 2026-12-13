@@ -4,12 +4,13 @@ import html
 import logging
 
 from aiogram import F, Router
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup
 
 from app.features.alerts import service
 from app.features.alerts.catalog import base_code, spec_for
 from app.features.alerts.models import Alert
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.alerts")
@@ -77,8 +78,10 @@ def _plan_row(code: str, locale: str) -> list:
         return []
     return [
         [
-            InlineKeyboardButton(
-                text=t("alert.btn.plan", locale), callback_data="m:plan:new"
+            button(
+                t("alert.btn.plan", locale),
+                "plan",
+                callback_data="m:plan:new",
             )
         ]
     ]
@@ -93,12 +96,14 @@ def keyboard(
             *_action_rows(code, alert_id, locale),
             *_plan_row(code, locale),
             [
-                InlineKeyboardButton(
-                    text=t("alert.btn.ok", locale),
+                button(
+                    t("alert.btn.ok", locale),
+                    "ok",
                     callback_data=f"{_PREFIX}:ok:{alert_id}",
                 ),
-                InlineKeyboardButton(
-                    text=t("alert.btn.mute", locale),
+                button(
+                    t("alert.btn.mute", locale),
+                    "bell_off",
                     callback_data=f"{_PREFIX}:mute:{alert_id}",
                 ),
             ],

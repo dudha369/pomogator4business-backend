@@ -7,6 +7,7 @@ from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 from app.features.archive.bot.keyboards import link_keyboard, sender_keyboard
 from app.features.archive.render.classic import build_notice, kind_detail
 from app.features.gifts import card, changes, service
+from app.platform.emoji import E
 from app.platform.i18n import t
 
 logger = logging.getLogger("bot.gifts")
@@ -103,7 +104,7 @@ def edit_text(locale, mention, change, old) -> str:
     text = t(key, locale, mention=mention)
     payload = old.get("payload") or {}
     if change == changes.CONVERTED and payload.get("convert_star_count"):
-        text += f"\n\n<blockquote>⭐ {payload['convert_star_count']}</blockquote>"
+        text += f"\n\n<blockquote>{E.star.html} {payload['convert_star_count']}</blockquote>"
     else:
         text += f"\n\n<blockquote>{kind_detail(locale, old)}</blockquote>"
     return text

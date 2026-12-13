@@ -12,6 +12,7 @@ from app.features.menu import keyboards as k
 from app.features.menu import service
 from app.features.menu.service import State
 from app.features.menu.start_args import TOPICS
+from app.platform.emoji import E
 from app.platform.i18n import LANGUAGE_NAMES, t
 from app.platform.telegram.buttons import button
 from config import settings
@@ -65,7 +66,7 @@ async def _announcement(ctx: Ctx) -> str:
         return ""
     text = note["text"]
     text = text if len(text) <= 220 else text[:219] + "…"
-    return f"📣 {html.escape(text)}"
+    return f"{E.ads.html} {html.escape(text)}"
 
 
 async def main(ctx: Ctx) -> Screen:
@@ -88,10 +89,6 @@ async def main(ctx: Ctx) -> Screen:
         row_services.append(k.status_button(loc, "userbot", st.userbot.state, "m:ub"))
     return text, k.kb(
         [k.status_button(loc, "biz", st.business.state, "m:biz")],
-        [
-            k.webapp_button(loc, "menu.btn.archive", "archive", "/archive"),
-            k.webapp_button(loc, "menu.btn.app", "app"),
-        ],
         row_services,
         [
             k.btn(loc, "menu.btn.functions", "m:fn", "functions"),
@@ -101,6 +98,9 @@ async def main(ctx: Ctx) -> Screen:
             k.btn(loc, "menu.btn.settings", "m:set", "settings"),
             k.btn(loc, "menu.btn.guide", "m:tut", "guide"),
         ],
+        # длинные подписи в пару не влезают: по одной и в самом конце
+        [k.webapp_button(loc, "menu.btn.archive", "archive", "/archive")],
+        [k.webapp_button(loc, "menu.btn.app", "app")],
     )
 
 

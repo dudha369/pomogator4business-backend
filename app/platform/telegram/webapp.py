@@ -2,9 +2,9 @@
 подключении (app/features/connection/bot.py), и в /start (app/features/settings/bot.py).
 """
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from aiogram.types import InlineKeyboardMarkup, WebAppInfo
 
-from app.platform.emoji import E
+from app.platform.telegram.buttons import button
 from config import settings
 
 
@@ -14,9 +14,9 @@ def webapp_keyboard(button_text: str) -> InlineKeyboardMarkup | None:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(
-                    text=button_text,
-                    icon_custom_emoji_id=E.app.id,
+                button(
+                    button_text,
+                    "app",
                     web_app=WebAppInfo(url=settings.WEBAPP_URL),
                 )
             ]

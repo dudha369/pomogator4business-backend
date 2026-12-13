@@ -6,12 +6,13 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardMarkup
 
 from app.features.admin.roles import admin_ids
 from app.features.ops import service
 from app.features.ops.models import ErrorEvent
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.ops")
@@ -109,19 +110,25 @@ def keyboard(
 ) -> InlineKeyboardMarkup:
     rows = [
         [
-            InlineKeyboardButton(
-                text=t("ops.btn.ok", locale), callback_data=f"ops:ok:{event_id}"
+            button(
+                t("ops.btn.ok", locale),
+                "ok",
+                callback_data=f"ops:ok:{event_id}",
             ),
-            InlineKeyboardButton(
-                text=t("ops.btn.mute", locale), callback_data=f"ops:mute:{event_id}"
+            button(
+                t("ops.btn.mute", locale),
+                "bell_off",
+                callback_data=f"ops:mute:{event_id}",
             ),
         ]
     ]
     if not details:
         rows.append(
             [
-                InlineKeyboardButton(
-                    text=t("ops.btn.info", locale), callback_data=f"ops:info:{event_id}"
+                button(
+                    t("ops.btn.info", locale),
+                    "info",
+                    callback_data=f"ops:info:{event_id}",
                 )
             ]
         )

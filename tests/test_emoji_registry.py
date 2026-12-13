@@ -6,18 +6,27 @@ from pathlib import Path
 
 import pytest
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.methods import SendMessage
+from aiogram.methods import AnswerCallbackQuery, SendMessage
 from aiogram.types import InlineKeyboardButton
 
 from app.platform import emoji
-from app.platform.i18n import LOCALES
+from app.platform.i18n import _PLAIN_KEYS, LOCALES
 from app.platform.telegram.buttons import button
 from app.platform.telegram.emoji_middleware import EmojiMiddleware
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_ID_FILES = {"app/platform/emoji.py", "app/platform/ui_stickers.py"}
-# Где кнопки уже переведены на реестр; список растёт по этапам задачи 40
-MIGRATED = ("app/features/menu", "app/features/userbot/bot.py")
+# Прямое создание кнопок: клетки игр, кнопки из рассылки владельца и помощники панелей,
+# где иконку даёт эмодзи в подписи
+DIRECT_BUTTONS = (
+    "app/features/games/",
+    "app/features/broadcast/render.py",
+    "app/features/admin/screens.py",
+    "app/features/security/screens.py",
+    "app/platform/telegram/buttons.py",
+)
+# Эмодзи, которых нет в паках: остаются обычными, пока не будет замены
+NO_PREMIUM = set("😔🔴🟢🟠🔵⚪⚫👋🎉🏆🛡🔢💣🏓🎧🖥🙈🎲🎮🏙⬆⬇🎪💥⬜🚩🪨✂📄🤝🔠🇷🇺🇬🇧🇦⚡")
 
 
 def _sources(*parts: str):
@@ -36,15 +45,53 @@ def test_no_raw_emoji_ids_outside_registry():
     assert raw == []
 
 
-def test_migrated_files_build_buttons_only_through_helper():
+def test_buttons_are_built_only_through_helper():
     direct = [
         f"{p.relative_to(ROOT)}:{node.lineno}"
-        for p in _sources(*MIGRATED)
+        for p in _sources("app", "commands")
+        if not p.relative_to(ROOT).as_posix().startswith(DIRECT_BUTTONS)
         for node in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
         if isinstance(node, ast.Call)
         and getattr(node.func, "id", None) in {"InlineKeyboardButton", "KeyboardButton"}
     ]
     assert direct == []
+
+
+@pytest.mark.parametrize("lang", list(LOCALES))
+def test_message_templates_have_no_plain_emoji(lang):
+    pictograph = re.compile("[\U0001f000-\U0001faff\u2300-\u23ff\u2600-\u27bf]")
+    left = {
+        key: found
+        for key, value in LOCALES[lang].items()
+        if not _PLAIN_KEYS.search(key)
+        if (found := set(pictograph.findall(emoji._SKIP.sub("", value))) - NO_PREMIUM)
+    }
+    assert left == {}
+
+
+def test_premium_skips_tags_and_code():
+    text = emoji.premium(f"⚠️ {emoji.E.ok.html} <code>✅</code>")
+    assert text == f"{emoji.E.warning.html} {emoji.E.ok.html} <code>✅</code>"
+
+
+async def test_tags_only_where_telegram_renders_them():
+    sent = []
+
+    async def make_request(bot, method):
+        sent.append(method)
+
+    tag = emoji.E.ok.html
+    for method in (
+        SendMessage(chat_id=1, text=f"{tag} Готово"),
+        SendMessage(chat_id=1, text=f"{tag} a < b"),
+        AnswerCallbackQuery(callback_query_id="1", text=f"{tag} Готово"),
+    ):
+        await EmojiMiddleware()(make_request, None, method)
+
+    html, unsafe, toast = sent
+    assert (html.parse_mode, html.text) == ("html", f"{tag} Готово")
+    assert unsafe.text == "✅ a < b"
+    assert toast.text == "✅ Готово"
 
 
 def test_locale_tokens_are_expanded_and_known():

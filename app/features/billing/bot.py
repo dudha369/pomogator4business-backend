@@ -132,8 +132,10 @@ def _offer_rows(
             )
             rows.append(
                 [
-                    InlineKeyboardButton(
-                        text=text, callback_data=f"bill:buy:{plan}:{period}"
+                    button(
+                        text,
+                        "star",
+                        callback_data=f"bill:buy:{plan}:{period}",
                     )
                 ]
             )
@@ -169,7 +171,11 @@ async def on_buy(call: CallbackQuery) -> None:
         return
     stars = prices.PRICES[(plan, period)]
     link = await create_link(call.bot, call.from_user.id, plan, period, locale)
-    pay = InlineKeyboardButton(text=t("billing.btn.pay", locale, stars=stars), url=link)
+    pay = button(
+        t("billing.btn.pay", locale, stars=stars),
+        "star",
+        url=link,
+    )
     await call.message.answer(
         t("billing.invoice.sent", locale),
         reply_markup=InlineKeyboardMarkup(inline_keyboard=[[pay]]),
@@ -219,8 +225,10 @@ async def on_ref(call: CallbackQuery) -> None:
 async def on_cancel_ask(call: CallbackQuery) -> None:
     """Отключение автопродления: подтверждение вторым нажатием."""
     locale = await get_locale(call.from_user.id)
-    yes = InlineKeyboardButton(
-        text=t("billing.cancel.yes", locale), callback_data="bill:subx"
+    yes = button(
+        t("billing.cancel.yes", locale),
+        "power_off",
+        callback_data="bill:subx",
     )
     markup = InlineKeyboardMarkup(inline_keyboard=[[yes], _back(locale)])
     try:
@@ -255,8 +263,10 @@ async def cmd_refund(message: Message, command: CommandObject) -> None:
         f"Возврат: платёж #{payment.id}, пользователь {payment.owner_id}, "
         f"{payment.plan}/{payment.period}, {payment.amount} ★, статус {payment.status}."
     )
-    yes = InlineKeyboardButton(
-        text="Вернуть Stars", callback_data=f"bill:rf:{payment.id}"
+    yes = button(
+        "Вернуть Stars",
+        "star",
+        callback_data=f"bill:rf:{payment.id}",
     )
     await message.answer(
         text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[yes]])

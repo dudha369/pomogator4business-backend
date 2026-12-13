@@ -14,6 +14,7 @@ from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.types import FSInputFile, InputMediaAnimation, InputMediaPhoto
 
 from app.features.menu import assets
+from app.platform.emoji import strip_tags
 from app.platform.utils import log_suppressed
 
 logger = logging.getLogger("bot.menu")
@@ -108,7 +109,7 @@ async def present(
 ) -> None:
     """Показывает экран `screen`: с медиа, если файл есть и подпись влезает."""
     asset = None
-    if len(text) <= assets.CAPTION_LIMIT:
+    if len(strip_tags(text)) <= assets.CAPTION_LIMIT:
         asset = assets.find(assets.asset_key(screen))
     if asset is not None:
         try:

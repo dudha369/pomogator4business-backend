@@ -8,6 +8,7 @@ from app.features.admin.roles import can
 from app.features.admin.screens import button, markup
 from app.features.broadcast import texts
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button as icon_button
 from config import settings
 
 STATUS_ICON = {
@@ -39,7 +40,11 @@ def app_row(loc: str, tab: str = "broadcasts") -> list[InlineKeyboardButton]:
         return []
     url = f"{settings.WEBAPP_URL.rstrip('/')}/admin?tab={tab}"
     return [
-        InlineKeyboardButton(text=t("bc.btn.webapp", loc), web_app=WebAppInfo(url=url))
+        icon_button(
+            t("bc.btn.webapp", loc),
+            "app",
+            web_app=WebAppInfo(url=url),
+        )
     ]
 
 
