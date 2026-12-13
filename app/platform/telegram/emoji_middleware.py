@@ -10,6 +10,7 @@ import re
 
 from aiogram.client.session.middlewares.base import BaseRequestMiddleware
 from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import AnswerCallbackQuery
 from aiogram.types import InlineKeyboardMarkup, ReplyKeyboardMarkup
 
 from app.platform.emoji import REGISTRY, split_label, strip_tags
@@ -17,6 +18,7 @@ from app.platform.emoji import REGISTRY, split_label, strip_tags
 logger = logging.getLogger("bot.emoji")
 
 # Только ошибки про эмодзи: повтор на «message is not modified» испортил бы сообщение
+_TAGS = re.compile(r"<tg-emoji[^>]*>.*?</tg-emoji>", re.S)
 _EMOJI_ERROR = re.compile(r"emoji|icon|DOCUMENT_INVALID", re.IGNORECASE)
 
 
@@ -37,9 +39,14 @@ def _map_buttons(markup, change):
 
 
 def _with_icon(button):
-    text, name = split_label(button.text)
+    label = strip_tags(button.text)  # в подписи кнопки тег показался бы как есть
+    text, name = split_label(label)
     if name is None:
-        return button
+        return (
+            button.model_copy(update={"text": label})
+            if label != button.text
+            else button
+        )
     return button.model_copy(
         update={
             # пустую подпись Telegram не примет: кнопка из одной иконки
@@ -80,13 +87,47 @@ def fit_rows(markup):
     return markup.model_copy(update={"inline_keyboard": rows})
 
 
+def _is_html(target) -> bool:
+    return str(getattr(target, "parse_mode", None)).lower() == "html"
+
+
+def _markup_fields(method) -> dict:
+    """Теги реестра только там, где они отрисуются: в остальных местах — символ.
+
+    Если разметка не задана, а кроме наших тегов в тексте нет ничего, что можно
+    принять за HTML, сообщение отправляется как HTML."""
+    changes = {}
+    is_toast = isinstance(method, AnswerCallbackQuery)
+    for field in ("text", "caption", "title", "description"):
+        value = getattr(method, field, None)
+        if not isinstance(value, str) or (plain := strip_tags(value)) == value:
+            continue
+        rich_capable = field in ("text", "caption") and not is_toast
+        if rich_capable and _is_html(method):
+            continue
+        entities = getattr(method, "entities", None) or getattr(
+            method, "caption_entities", None
+        )
+        if rich_capable and not entities and not set("<&") & set(_TAGS.sub("", value)):
+            changes["parse_mode"] = "html"
+        else:
+            changes[field] = plain
+    media = getattr(method, "media", None)
+    caption = getattr(media, "caption", None)
+    plain = strip_tags(caption) if isinstance(caption, str) else caption
+    if plain != caption and not _is_html(media):
+        changes["media"] = media.model_copy(update={"caption": plain})
+    return changes
+
+
 def icon_method(method):
     """Копия запроса с эмодзи подписей в виде иконок и рядами по ширине подписей."""
     original = getattr(method, "reply_markup", None)
     markup = fit_rows(_map_buttons(original, _with_icon) or original)
-    if markup is original:
-        return method
-    return method.model_copy(update={"reply_markup": markup})
+    changes = _markup_fields(method)
+    if markup is not original:
+        changes["reply_markup"] = markup
+    return method.model_copy(update=changes) if changes else method
 
 
 def plain_method(method):

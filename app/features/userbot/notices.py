@@ -8,7 +8,7 @@ import re
 from types import SimpleNamespace
 
 from aiogram import html
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from aiogram.types import InlineKeyboardMarkup, WebAppInfo
 
 from app.features.archive import service
 from app.features.archive.bot.deleted import notify_album, notify_deleted
@@ -17,6 +17,7 @@ from app.features.archive.prefs import load_prefs
 from app.features.userbot.burst import Batch
 from app.platform.i18n import t
 from app.platform.sources import userbot_connection_id
+from app.platform.telegram.buttons import button
 from app.platform.telegram.mentions import format_mention
 from app.platform.utils import log_suppressed
 from config import settings
@@ -136,8 +137,9 @@ async def send_summary(owner_id: int, chat_id: int, batch: Batch) -> None:
         markup = InlineKeyboardMarkup(
             inline_keyboard=[
                 [
-                    InlineKeyboardButton(
-                        text=t("userbot.burst.open", locale),
+                    button(
+                        t("userbot.burst.open", locale),
+                        "app",
                         web_app=WebAppInfo(url=url),
                     )
                 ]

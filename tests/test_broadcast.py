@@ -13,6 +13,7 @@ from app.features.broadcast import service as bc
 from app.features.broadcast.models import Broadcast, BroadcastClick, BroadcastDelivery
 from app.features.limits.models import OwnerPlan
 from app.features.menu.models import BotUser
+from app.platform.emoji import strip_tags
 from app.platform.ttl_cache import clear_all
 from config import settings
 from db.models.user_locale import UserLocale
@@ -551,7 +552,7 @@ async def test_announcement_shown_in_main_menu(world):
     )
     ctx = types.SimpleNamespace(locale="ru")
     line = await screens._announcement(ctx)
-    assert line.startswith("📣") and "&lt;b&gt;" in line  # экранировано
+    assert strip_tags(line).startswith("📣") and "&lt;b&gt;" in line  # экранировано
 
 
 # --- REST ---------------------------------------------------------------------------------

@@ -26,6 +26,7 @@ from app.features.mirror.models import MirrorBot
 from app.features.mirror.queries import get_mirror, save_mirror
 from app.features.mirror.setup import disconnect_mirror
 from app.platform import emoji
+from app.platform.emoji import strip_tags
 from app.platform.i18n import LOCALES
 from app.platform.ttl_cache import clear_all
 from config import settings
@@ -564,7 +565,7 @@ async def test_locked_module_alert_has_own_code_and_plan_button(
     alert = await Alert.get(owner_id=USER)
     assert alert.code == "module_locked:ping"
     (sent,) = alerts_bot.sent
-    assert sent["text"].startswith("🔒 Недоступно на вашем тарифе")
+    assert strip_tags(sent["text"]).startswith("🔒 Недоступно на вашем тарифе")
     assert "Ваш тариф: «free»" in sent["text"]
     assert "m:plan:new" in callbacks(sent["reply_markup"])
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from app.platform.emoji import strip_tags
 from app.platform.i18n import LOCALES
 from tests.html_guard import _TAG, problems
 
@@ -23,7 +24,8 @@ SCAN_DIRS = ("app", "commands", "core", "handlers", "api", "mirror")
 
 def test_guard_flags_html_without_parse_mode():
     assert problems("send_message", {"text": "<b>x</b>"})
-    assert problems("send_photo", {"caption": '<tg-emoji emoji-id="1">📦</tg-emoji>'})
+    tagged = '<b><tg-emoji emoji-id="1">📦</tg-emoji></b>'
+    assert problems("send_photo", {"caption": tagged})
     assert problems("send_message", {"text": "a &lt; b"})
 
 
@@ -101,7 +103,10 @@ _HTML_BUILDERS = {
 
 
 def _locale_has_html(key: str) -> bool:
-    return any(_TAG.search(strings.get(key, "")) for strings in LOCALES.values())
+    # только теги эмодзи без parse_mode разбирает EmojiMiddleware
+    return any(
+        _TAG.search(strip_tags(strings.get(key, ""))) for strings in LOCALES.values()
+    )
 
 
 class _Scanner(ast.NodeVisitor):

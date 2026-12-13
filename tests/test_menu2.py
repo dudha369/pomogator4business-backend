@@ -16,6 +16,7 @@ from app.features.menu import catalog, screens
 from app.features.menu import prefs_service as prefs
 from app.features.menu.screens import Ctx
 from app.platform import emoji
+from app.platform.emoji import strip_tags
 from app.platform.i18n import LOCALES
 from app.platform.telegram.registry import registry
 from app.platform.ttl_cache import clear_all
@@ -244,12 +245,12 @@ async def test_functions_flow_groups_modules_card_and_toggle(database):
     await press(message, "m:fg:games", state)
     assert "m:fm:ttt" in callbacks(message.last["reply_markup"])
     await press(message, "m:fm:ttt", state)
-    assert "✅ Включён" in message.last["text"] and "m:ft:ttt" in callbacks(
+    assert "✅ Включён" in strip_tags(message.last["text"]) and "m:ft:ttt" in callbacks(
         message.last["reply_markup"]
     )
     call = await press(message, "m:ft:ttt", state)
     assert "ttt" in await list_disabled_modules(CONNECTION_ID)
-    assert "⛔ Выключен вами" in message.last["text"] and call.toasts == [
+    assert "⛔ Выключен вами" in strip_tags(message.last["text"]) and call.toasts == [
         "Модуль выключен"
     ]
     await press(message, "m:ft:ttt", state)

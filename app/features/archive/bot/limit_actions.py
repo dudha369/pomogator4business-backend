@@ -15,6 +15,7 @@ from app.features.archive import capacity
 from app.features.archive.queries import archive_usage, delete_entries, newest_log_id
 from app.features.limits.plans import MB
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 from config import settings
 from db.models.user_locale import get_locale
 
@@ -31,10 +32,11 @@ def action_rows(code: str, alert_id: int, locale: str) -> list[list]:
     if metric not in ARCHIVE_METRICS:
         return []
 
-    def button(key: str, action: str) -> list[InlineKeyboardButton]:
+    def row(key: str, action: str) -> list[InlineKeyboardButton]:
         return [
-            InlineKeyboardButton(
-                text=t(f"archive.limit.{key}", locale),
+            button(
+                t(f"archive.limit.{key}", locale),
+                {"files": "file", "all": "trash"}[key],
                 callback_data=f"{_PREFIX}:{action}:{alert_id}",
             )
         ]
@@ -42,14 +44,16 @@ def action_rows(code: str, alert_id: int, locale: str) -> list[list]:
     url = f"{settings.WEBAPP_URL.rstrip('/')}/archive?select=1"
     rows = [
         [
-            InlineKeyboardButton(
-                text=t("archive.limit.select", locale), web_app=WebAppInfo(url=url)
+            button(
+                t("archive.limit.select", locale),
+                "checklist",
+                web_app=WebAppInfo(url=url),
             )
         ],
-        button("files", "files"),
+        row("files", "files"),
     ]
     if metric == "archive_entries":
-        rows.append(button("all", "all"))
+        rows.append(row("all", "all"))
     return rows
 
 
@@ -57,12 +61,14 @@ def _confirm_markup(locale: str, alert_id: int, count: int, newest: int):
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(
-                    text=t("archive.limit.yes", locale, count=count),
+                button(
+                    t("archive.limit.yes", locale, count=count),
+                    "trash",
                     callback_data=f"{_PREFIX}:yes:{alert_id}:{newest}",
                 ),
-                InlineKeyboardButton(
-                    text=t("archive.limit.no", locale),
+                button(
+                    t("archive.limit.no", locale),
+                    "cancel",
                     callback_data=f"{_PREFIX}:no:{alert_id}",
                 ),
             ]

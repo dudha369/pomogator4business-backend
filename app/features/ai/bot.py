@@ -18,6 +18,7 @@ from app.features.autoresponder.queries import (
 )
 from app.features.history.service import log_message
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 from db.models.connection import get_connection_by_owner
 from db.models.user_locale import get_locale
 
@@ -25,18 +26,22 @@ from db.models.user_locale import get_locale
 
 
 def draft_keyboard(draft_id: int, locale: str):
-    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+    from aiogram.types import InlineKeyboardMarkup
 
     from app.platform.i18n import t
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(
-                    text=t("ai.btn_send", locale), callback_data=f"aid:send:{draft_id}"
+                button(
+                    t("ai.btn_send", locale),
+                    "launch",
+                    callback_data=f"aid:send:{draft_id}",
                 ),
-                InlineKeyboardButton(
-                    text=t("ai.btn_dismiss", locale), callback_data=f"aid:no:{draft_id}"
+                button(
+                    t("ai.btn_dismiss", locale),
+                    "cancel",
+                    callback_data=f"aid:no:{draft_id}",
                 ),
             ]
         ]

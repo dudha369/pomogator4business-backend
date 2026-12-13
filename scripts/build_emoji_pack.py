@@ -31,10 +31,10 @@ def _ease(points: list[tuple[int, list[float]]]) -> dict:
 def animated(name: str, vertices: list[list[float]], shift: int, width: int) -> bytes:
     """TGS (Lottie в gzip): ломаная на поле 180x180, качание на ±`shift` из 512.
 
-    Движение (вправо, влево, на место) и ритм сняты с #68 основного пака."""
+    Движение (вправо, влево, на место) как у #68 основного пака, но вдвое спокойнее."""
     still = [[0, 0]] * len(vertices)
     path = {"i": still, "o": still, "v": vertices, "c": False}
-    offsets = [(0, 0), (10, shift), (20, -shift), (29, 0)]
+    offsets = [(0, 0), (20, shift), (42, -shift), (60, 0)]
     stroke = {
         "ty": "st", "c": {"a": 0, "k": [0, 0, 0, 1]}, "o": {"a": 0, "k": 100},
         "w": {"a": 0, "k": width}, "lc": 2, "lj": 2,
@@ -66,7 +66,7 @@ def animated(name: str, vertices: list[list[float]], shift: int, width: int) -> 
 # имя в реестре → (анимация, запасной символ). Порядок менять нельзя: по нему ищутся id.
 ICONS = {
     # сдвинут вправо: у узкой стрелки по центру между ней и подписью оставалась пустота
-    "back": (animated("back", [[44, -46], [-2, 0], [44, 46]], 57, 13), "◀️"),
+    "back": (animated("back", [[44, -44], [-6, 0], [44, 44]], 30, 13), "◀️"),
 }
 
 

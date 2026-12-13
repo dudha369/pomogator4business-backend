@@ -5,6 +5,7 @@ from app.features.menu import catalog
 from app.features.menu import keyboards as k
 from app.features.menu.catalog import esc
 from app.features.menu.screens import Ctx, Screen
+from app.platform.emoji import strip_tags
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
 
@@ -98,15 +99,16 @@ def _body(card: catalog.Card, loc: str, shown: int) -> str:
 
 def _text(card: catalog.Card, loc: str) -> str:
     """Карточка в пределах подписи: сначала убираем описание, потом лишние команды."""
+    # Telegram считает подпись без тегов
     text = _body(card, loc, len(card.commands))
-    if len(text) > LIMIT and card.description:
+    if len(strip_tags(text)) > LIMIT and card.description:
         card = _replace(card, description="")
         text = _body(card, loc, len(card.commands))
     shown = len(card.commands)
-    while len(text) > LIMIT and shown > 1:
+    while len(strip_tags(text)) > LIMIT and shown > 1:
         shown -= 1
         text = _body(card, loc, shown)
-    return text[:LIMIT]
+    return text if len(strip_tags(text)) <= LIMIT else strip_tags(text)[:LIMIT]
 
 
 def _replace(card: catalog.Card, **changes) -> catalog.Card:

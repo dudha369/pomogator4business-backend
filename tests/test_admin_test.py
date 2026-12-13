@@ -32,6 +32,7 @@ from app.features.menu.screens import Ctx
 from app.features.menu.screens import main as menu_main
 from app.platform.api import setup_routers
 from app.platform.api.errors import install_error_handlers
+from app.platform.emoji import strip_tags
 from app.platform.i18n import LOCALES
 from app.platform.telegram.registry import registry
 from app.platform.ttl_cache import clear_all
@@ -421,8 +422,8 @@ async def test_menu_banner_and_caption_limit(world):
     await testing.set_plan(ADMIN, "free", 1)
     await testing.set_sim(ADMIN, "mirror", "off")
     text, _ = await menu_main(ctx)
-    assert text.startswith("🧪 Тест: тариф free, имитация состояний")
-    assert len(text) <= 1024
+    assert strip_tags(text).startswith("🧪 Тест: тариф free, имитация состояний")
+    assert len(strip_tags(text)) <= 1024
 
 
 async def test_bot_home_and_picker_screens(world):

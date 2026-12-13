@@ -8,7 +8,7 @@ import logging
 import re
 
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardMarkup
 
 from app.features.admin import service, testing
 from app.features.alerts.bot import render_text
@@ -16,6 +16,7 @@ from app.features.alerts.catalog import CATALOG
 from app.features.alerts.models import Alert
 from app.features.limits import bot as limits_bot
 from app.platform.i18n import LOCALES, t
+from app.platform.telegram.buttons import button
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.admin")
@@ -79,15 +80,19 @@ def sample_markup(code: str, locale: str) -> InlineKeyboardMarkup:
     if code in _PLAN_CODES:
         rows.append(
             [
-                InlineKeyboardButton(
-                    text=t("alert.btn.plan", locale), callback_data="m:plan:new"
+                button(
+                    t("alert.btn.plan", locale),
+                    "plan",
+                    callback_data="m:plan:new",
                 )
             ]
         )
     rows.append(
         [
-            InlineKeyboardButton(
-                text=t("adm.test.btn.close", locale), callback_data="adm:t:x"
+            button(
+                t("adm.test.btn.close", locale),
+                "cancel",
+                callback_data="adm:t:x",
             )
         ]
     )
