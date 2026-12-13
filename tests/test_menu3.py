@@ -504,6 +504,8 @@ async def test_reply_keyboard_toggle_in_settings(database):
     await press(message, "m:rk", state)
     assert isinstance(message.sent[-1]["reply_markup"], ReplyKeyboardMarkup)
     keyboard = message.sent[-1]["reply_markup"]
+    # включающее сообщение остаётся: с удалённым клиент прячет и клавиатуру
+    assert message.sent[-1]["text"] == "." and not message.removed
     assert [b.text for row in keyboard.keyboard for b in row] == [
         "Меню",
         "Функционал",
@@ -516,8 +518,8 @@ async def test_reply_keyboard_toggle_in_settings(database):
 
     await press(message, "m:rk", state)
     assert isinstance(message.sent[-1]["reply_markup"], ReplyKeyboardRemove)
-    # служебные сообщения остаются: с удалённым клиент прячет и клавиатуру
-    assert not message.removed
+    # убирающее сообщение и прежний носитель клавиатуры удаляются
+    assert len(message.removed) == 2
     assert not await service.reply_keyboard_enabled(USER)
 
 

@@ -65,23 +65,24 @@ async def main(role: str, locale: str):
         access=t(f"adm.access.{access['mode']}", locale),
         features=", ".join(off) or t("adm.none", locale),
     )
-    rows = [[button(t("adm.btn.users", locale), "adm:users")]]
+
+    def item(key: str, data: str) -> InlineKeyboardButton:
+        return button(t(key, locale), data)
+
+    rows = [
+        [item("adm.btn.users", "adm:users"), item("adm.btn.admins", "adm:am")],
+    ]
     senior = [
         (can(role, "maintenance"), "adm.btn.maintenance", "adm:mt"),
         (can(role, "features"), "adm.btn.features", "adm:ft"),
         (can(role, "access"), "adm.btn.access", "adm:ac"),
     ]
-    rows.append([button(t(k, locale), d) for ok, k, d in senior if ok])
-    rows.append(
-        [
-            button(t("adm.btn.admins", locale), "adm:am"),
-            button(t("adm.btn.audit", locale), "adm:log"),
-        ]
-    )
-    rows.append([button(t("adm.btn.ops", locale), "adm:o")])
-    rows.append([button(t("bc.btn.section", locale), "adm:b")])  # рассылки (задача 31)
+    rows.append([item(k, d) for ok, k, d in senior if ok])
+    rows.append([item("adm.btn.ops", "adm:o"), item("adm.btn.audit", "adm:log")])
+    last = [item("bc.btn.section", "adm:b")]  # рассылки (задача 31)
     if can(role, "test"):
-        rows.append([button(t("adm.btn.test", locale), "adm:t")])
+        last.append(item("adm.btn.test", "adm:t"))
+    rows.append(last)
     if can(role, "amnesty") and o["banned"]:
         rows.append([button(t("adm.btn.amnesty", locale), "adm:amn")])
     if settings.WEBAPP_URL:
