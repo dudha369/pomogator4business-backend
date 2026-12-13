@@ -1,7 +1,8 @@
 """Эмодзи исходящих запросов в одной точке.
 
 1. Обычный эмодзи в начале подписи любой кнопки уходит из текста и становится иконкой.
-2. Если Telegram не принял премиум-эмодзи (например, зеркальный бот владельца без
+2. Ряды кнопок с длинными подписями разбиваются по одной (`fit_rows`).
+3. Если Telegram не принял премиум-эмодзи (например, зеркальный бот владельца без
    Premium), повторяется исходный запрос: символы в подписях, без иконок и тегов."""
 
 import logging
@@ -55,10 +56,33 @@ def _without_icon(button):
     return button.model_copy(update={"icon_custom_emoji_id": None})
 
 
+# Сколько символов подписи помещается на телефоне в ряду из двух и из трёх+ кнопок
+_PAIR_LIMIT, _ROW_LIMIT = 12, 10
+
+
+def fit_rows(markup):
+    """Ряд с длинной подписью разбивается по одной кнопке, чтобы текст не обрезался."""
+    if not isinstance(markup, InlineKeyboardMarkup):
+        return markup
+    rows = []
+    for row in markup.inline_keyboard:
+        limit = _PAIR_LIMIT if len(row) == 2 else _ROW_LIMIT
+        if len(row) > 1 and any(len(b.text) > limit for b in row):
+            rows += [[b] for b in row]
+        else:
+            rows.append(row)
+    if rows == markup.inline_keyboard:
+        return markup
+    return markup.model_copy(update={"inline_keyboard": rows})
+
+
 def icon_method(method):
-    """Копия запроса с эмодзи подписей в виде иконок (или сам запрос)."""
-    markup = _map_buttons(getattr(method, "reply_markup", None), _with_icon)
-    return method.model_copy(update={"reply_markup": markup}) if markup else method
+    """Копия запроса с эмодзи подписей в виде иконок и рядами по ширине подписей."""
+    original = getattr(method, "reply_markup", None)
+    markup = fit_rows(_map_buttons(original, _with_icon) or original)
+    if markup is original:
+        return method
+    return method.model_copy(update={"reply_markup": markup})
 
 
 def plain_method(method):

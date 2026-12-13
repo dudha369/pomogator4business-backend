@@ -47,9 +47,17 @@ def format_offset(minutes: int) -> str:
     return f"UTC{sign}{hours:02d}:{rest:02d}"
 
 
+def _short_zone(name: str | None, minutes: int) -> str:
+    """Подпись кнопки: «Kyiv UTC+2» вместо «Europe/Kyiv (UTC+02:00)»."""
+    hours, rest = divmod(abs(minutes), 60)
+    offset = f"UTC{'+' if minutes >= 0 else '-'}{hours}" + (
+        f":{rest:02d}" if rest else ""
+    )
+    return f"{name.split('/')[-1].replace('_', ' ')} {offset}" if name else offset
+
+
 def preset_label(name: str) -> str:
-    offset = effective_offset(name, 0)
-    return f"{name.split('/')[-1].replace('_', ' ')} {format_offset(offset)}"
+    return _short_zone(name, effective_offset(name, 0))
 
 
 @lru_cache(maxsize=1)
@@ -130,3 +138,8 @@ async def toggle_archive(owner_id: int, key: str) -> bool:
         patch = {key: not getattr(prefs, key)}
     await update_prefs(connection["connection_id"], patch)
     return True
+
+
+async def timezone_button_label(owner_id: int) -> str:
+    name = await get_timezone_name(owner_id)
+    return _short_zone(name, await get_timezone_offset(owner_id))

@@ -103,7 +103,7 @@ class E:
     bell_off = Emoji("5260264520080695245", "🔕")  # #53
 
     # === pomogator_ui_by_pomogator_app: свой пак (scripts/build_emoji_pack.py) ===
-    back = Emoji("5253557009525031751", "◀️")
+    back = Emoji("5258381846936331149", "◀️")
 
     # === паки игр ===
     ttt_x = Emoji("5404337815045583229", "❌")

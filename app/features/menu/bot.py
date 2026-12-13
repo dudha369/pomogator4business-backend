@@ -208,7 +208,7 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         await disconnect_mirror(user.id)
         toast = t("menu.mirror.toast.off", await get_locale(user.id))
     elif action == "rk":
-        toast = await _toggle_reply_keyboard(call.message, user.id)
+        await _toggle_reply_keyboard(call.message, user.id)
     elif action == "ft" and arg:
         toast = await _toggle_module(user.id, arg)
     elif action == "tz" and arg and arg.isdigit():
@@ -275,26 +275,21 @@ def reply_keyboard(locale: str) -> ReplyKeyboardMarkup:
     )
 
 
-async def _toggle_reply_keyboard(message: Message, user_id: int) -> str:
-    """Включает или убирает клавиатуру; возвращает текст всплывающей подсказки.
+async def _toggle_reply_keyboard(message: Message, user_id: int) -> None:
+    """Включает или убирает клавиатуру.
 
-    Telegram меняет клавиатуру только вместе с сообщением, поэтому служебное
-    сообщение отправляется без звука и сразу удаляется."""
+    Telegram меняет клавиатуру только вместе с сообщением, и клиент прячет её, если
+    это сообщение удалить, поэтому оно остаётся в чате (текстом: одинокий эмодзи
+    клиент рисует крупно)."""
     locale = await get_locale(user_id)
     enabled = await service.toggle_reply_keyboard(user_id)
-    carrier = await message.answer(
-        E.keyboard.html,
+    text = t("menu.rk.on" if enabled else "menu.rk.off", locale)
+    await message.answer(
+        f"{E.keyboard.html} {text}",
         reply_markup=reply_keyboard(locale) if enabled else ReplyKeyboardRemove(),
         parse_mode="html",
         disable_notification=True,
     )
-    try:
-        await message.bot.delete_message(
-            chat_id=message.chat.id, message_id=carrier.message_id
-        )
-    except Exception:
-        log_suppressed("app/features/menu/bot.py:delete_keyboard", benign=True)
-    return t("menu.rk.on" if enabled else "menu.rk.off", locale)
 
 
 @router.message(StateFilter(None), F.text.in_(_RK_TEXTS), F.chat.type == "private")
