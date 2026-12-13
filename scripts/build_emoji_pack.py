@@ -1,7 +1,8 @@
 """Собственный эмодзи-пак бота: значки, которых нет в основном паке. Рисуются кодом.
 
 Запуск из папки бэкенда (BOT_TOKEN и ADMIN_USER_IDS берутся из .env):
-    uv run python scripts/build_emoji_pack.py
+    uv run python scripts/build_emoji_pack.py            # добавить недостающее
+    uv run python scripts/build_emoji_pack.py --replace  # залить перерисованное
 Создаёт набор (владелец — первый id из ADMIN_USER_IDS) или дозаполняет его и печатает
 строки для класса `E` в `app/platform/emoji.py`."""
 
@@ -27,18 +28,16 @@ def _ease(points: list[tuple[int, list[float]]]) -> dict:
     return {"a": 1, "k": [*frames, {"t": points[-1][0], "s": points[-1][1]}]}
 
 
-def animated(name: str, vertices: list[list[float]], shift: int) -> bytes:
-    """TGS (Lottie в gzip): ломаная на поле 180x180, один толчок на `shift` пикселей.
+def animated(name: str, vertices: list[list[float]], shift: int, width: int) -> bytes:
+    """TGS (Lottie в gzip): ломаная на поле 180x180, качание на ±`shift` из 512.
 
-    Размеры, толщина 10, скруглённые концы и ритм сняты с оригиналов основного пака."""
+    Движение (вправо, влево, на место) и ритм сняты с #68 основного пака."""
     still = [[0, 0]] * len(vertices)
     path = {"i": still, "o": still, "v": vertices, "c": False}
-    big, rest = [312.889, 312.889, 100], [284.444, 284.444, 100]
-    centre = [256, 256, 0]
-    moved = [256 + shift, 256, 0]
+    offsets = [(0, 0), (10, shift), (20, -shift), (29, 0)]
     stroke = {
         "ty": "st", "c": {"a": 0, "k": [0, 0, 0, 1]}, "o": {"a": 0, "k": 100},
-        "w": {"a": 0, "k": 10}, "lc": 2, "lj": 2,
+        "w": {"a": 0, "k": width}, "lc": 2, "lj": 2,
     }  # fmt: skip
     transform = {
         "ty": "tr", "p": {"a": 0, "k": [90, 90]}, "a": {"a": 0, "k": [0, 0]},
@@ -50,8 +49,8 @@ def animated(name: str, vertices: list[list[float]], shift: int) -> bytes:
             "o": {"a": 0, "k": 100},
             "r": {"a": 0, "k": 0},
             "a": {"a": 0, "k": [90, 90, 0]},
-            "p": _ease([(0, centre), (10, moved), (20, centre)]),
-            "s": _ease([(0, rest), (10, big), (20, rest)]),
+            "p": _ease([(t, [256 + x, 256, 0]) for t, x in offsets]),
+            "s": {"a": 0, "k": [284.444, 284.444, 100]},
         },
         "shapes": [
             {"ty": "gr", "it": [{"ty": "sh", "ks": {"a": 0, "k": path}}, stroke, transform]}
@@ -66,7 +65,8 @@ def animated(name: str, vertices: list[list[float]], shift: int) -> bytes:
 
 # имя в реестре → (анимация, запасной символ). Порядок менять нельзя: по нему ищутся id.
 ICONS = {
-    "back": (animated("back", [[18, -38], [-20, 0], [18, 38]], -22), "◀️"),
+    # сдвинут вправо: у узкой стрелки по центру между ней и подписью оставалась пустота
+    "back": (animated("back", [[44, -46], [-2, 0], [44, 46]], 57, 13), "◀️"),
 }
 
 
@@ -76,7 +76,7 @@ def _sticker(name: str) -> InputSticker:
     return InputSticker(sticker=file, format="animated", emoji_list=[char])
 
 
-async def build(bot, owner_id: int) -> list[str]:
+async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
     """Создаёт набор или добавляет недостающее; возвращает строки реестра."""
     set_name = f"pomogator_ui_by_{(await bot.get_me()).username}"
     names = list(ICONS)
@@ -98,7 +98,7 @@ async def build(bot, owner_id: int) -> list[str]:
         )
     stickers = (await bot.get_sticker_set(set_name)).stickers
     for name, old in zip(names, stickers, strict=False):
-        if not old.is_animated:  # старый статичный рисунок
+        if replace or not old.is_animated:  # перерисованный или статичный
             await bot.replace_sticker_in_set(
                 user_id=owner_id,
                 name=set_name,
@@ -119,7 +119,10 @@ async def main() -> None:
         sys.exit("Задайте ADMIN_USER_IDS в .env: это владелец набора")
     bot = Bot(token=settings.BOT_TOKEN)
     try:
-        print(*await build(bot, int(admins[0])), sep="\n")
+        print(
+            *await build(bot, int(admins[0]), "--replace" in sys.argv),
+            sep="\n",
+        )
     finally:
         await bot.session.close()
 

@@ -57,20 +57,24 @@ def _without_icon(button):
 
 
 # Сколько символов подписи помещается на телефоне в ряду из двух и из трёх+ кнопок
-_PAIR_LIMIT, _ROW_LIMIT = 12, 10
+_PAIR_LIMIT, _ROW_LIMIT = 15, 10
+
+
+def _split(row: list) -> list[list]:
+    """Длинный ряд из трёх+ кнопок делится на пары, что не помещается — по одной."""
+    limit = _PAIR_LIMIT if len(row) == 2 else _ROW_LIMIT
+    if len(row) == 1 or all(len(b.text) <= limit for b in row):
+        return [row]
+    if len(row) == 2:
+        return [[b] for b in row]
+    return [part for i in range(0, len(row), 2) for part in _split(row[i : i + 2])]
 
 
 def fit_rows(markup):
-    """Ряд с длинной подписью разбивается по одной кнопке, чтобы текст не обрезался."""
+    """Ряд с длинной подписью перестраивается, чтобы текст не обрезался."""
     if not isinstance(markup, InlineKeyboardMarkup):
         return markup
-    rows = []
-    for row in markup.inline_keyboard:
-        limit = _PAIR_LIMIT if len(row) == 2 else _ROW_LIMIT
-        if len(row) > 1 and any(len(b.text) > limit for b in row):
-            rows += [[b] for b in row]
-        else:
-            rows.append(row)
+    rows = [part for row in markup.inline_keyboard for part in _split(row)]
     if rows == markup.inline_keyboard:
         return markup
     return markup.model_copy(update={"inline_keyboard": rows})
