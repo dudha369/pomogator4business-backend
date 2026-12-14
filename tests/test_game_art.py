@@ -3,10 +3,12 @@
 import gzip
 import json
 
+from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import InlineKeyboardButton
 
 from app.platform.emoji import REGISTRY, E
 from app.platform.telegram.emoji_middleware import _without_icon
+from scripts import build_emoji_pack as pack
 from scripts.build_emoji_pack import ICONS, patch_registry
 
 
@@ -37,3 +39,21 @@ def test_blank_board_button_gets_the_character_when_premium_is_refused():
     )
     plain = _without_icon(button)
     assert (plain.text, plain.icon_custom_emoji_id) == ("💣", None)
+
+
+async def test_pack_upload_waits_for_telegram_limit(monkeypatch):
+    calls, pauses = [], []
+
+    async def add(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise TelegramRetryAfter(method=None, message="flood", retry_after=5)
+        return True
+
+    async def sleep(seconds):
+        pauses.append(seconds)
+
+    monkeypatch.setattr(pack.asyncio, "sleep", sleep)
+
+    assert await pack._patient(add, name="x")
+    assert (len(calls), pauses) == (2, [6])

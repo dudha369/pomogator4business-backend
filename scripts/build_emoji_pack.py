@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.types import BufferedInputFile, InputSticker
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -82,6 +82,18 @@ def _sticker(name: str) -> InputSticker:
     return InputSticker(sticker=file, format="animated", emoji_list=[char])
 
 
+async def _patient(call, **kwargs):
+    """Telegram ограничивает частоту правки паков: ждём, сколько он просит."""
+    while True:
+        try:
+            return await call(**kwargs)
+        except TelegramRetryAfter as error:
+            print(
+                f"Лимит Telegram, продолжу через {error.retry_after} с. Не закрывайте окно."
+            )
+            await asyncio.sleep(error.retry_after + 1)
+
+
 async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
     """Создаёт набор или добавляет недостающее; возвращает строки реестра."""
     set_name = f"pomogator_ui_by_{(await bot.get_me()).username}"
@@ -89,7 +101,8 @@ async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
     try:
         existing = len((await bot.get_sticker_set(set_name)).stickers)
     except TelegramBadRequest:
-        await bot.create_new_sticker_set(
+        await _patient(
+            bot.create_new_sticker_set,
             user_id=owner_id,
             name=set_name,
             title="Pomogator UI",
@@ -99,13 +112,17 @@ async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
         )
         existing = len(names[:50])
     for name in names[existing:]:
-        await bot.add_sticker_to_set(
-            user_id=owner_id, name=set_name, sticker=_sticker(name)
+        await _patient(
+            bot.add_sticker_to_set,
+            user_id=owner_id,
+            name=set_name,
+            sticker=_sticker(name),
         )
     stickers = (await bot.get_sticker_set(set_name)).stickers
     for name, old in zip(names, stickers, strict=False):
         if replace or not old.is_animated:  # перерисованный или статичный
-            await bot.replace_sticker_in_set(
+            await _patient(
+                bot.replace_sticker_in_set,
                 user_id=owner_id,
                 name=set_name,
                 old_sticker=old.file_id,
