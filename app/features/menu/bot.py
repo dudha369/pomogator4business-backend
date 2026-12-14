@@ -192,7 +192,7 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         "pf": "set_prefix",
         "ar": "set_archive",
         "ads": "set",
-        "docs": "docs",
+        "docs": "set_docs" if arg == "set" else "docs",
         "paysupport": "paysupport",
     }.get(action, "main")
 

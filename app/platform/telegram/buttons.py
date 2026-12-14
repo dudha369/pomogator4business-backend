@@ -6,14 +6,14 @@ from app.platform.emoji import REGISTRY
 
 
 def button(
-    text: str, icon: str, style: str | None = None, **action
+    text: str, icon: str | None, style: str | None = None, **action
 ) -> InlineKeyboardButton:
     """`action` — ровно одно действие: callback_data, url, web_app, copy_text…"""
     if style:
         action["style"] = style
-    return InlineKeyboardButton(
-        text=text, icon_custom_emoji_id=REGISTRY[icon].id, **action
-    )
+    if icon:
+        action["icon_custom_emoji_id"] = REGISTRY[icon].id
+    return InlineKeyboardButton(text=text, **action)
 
 
 def reply_button(text: str, icon: str) -> KeyboardButton:
