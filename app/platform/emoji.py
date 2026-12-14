@@ -108,6 +108,7 @@ class E:
     flag_en = Emoji("5458416160586342331", "🇬🇧")  # #241
 
     # === tgmacicons ===
+    claps = Emoji("5258501105293205250", "👏")  # #63
     night = Emoji("5258011861273551368", "🌘")  # #51
     day = Emoji("5258089153505009279", "☀️")  # #93
     badge = Emoji("5357069174512303778", "✅")  # #131
@@ -117,6 +118,29 @@ class E:
 
     # === pomogator_ui_by_pomogator_app: свой пак (scripts/build_emoji_pack.py) ===
     back = Emoji("5256246333362186377", "◀️")
+    # значки игр того же пака: id впишет build_emoji_pack.py
+    x_anim = Emoji("0000000000000000001", "❌")
+    o_anim = Emoji("0000000000000000002", "⭕")
+    bomb_anim = Emoji("0000000000000000003", "💣")
+    ms_flag_anim = Emoji("0000000000000000004", "🚩")
+    blast_anim = Emoji("0000000000000000005", "💥")
+    x_still = Emoji("0000000000000000006", "❌")
+    o_still = Emoji("0000000000000000007", "⭕")
+    bomb = Emoji("0000000000000000008", "💣")
+    ms_flag = Emoji("0000000000000000009", "🚩")
+    blast = Emoji("0000000000000000010", "💥")
+    man_white = Emoji("0000000000000000011", "⚪")
+    man_black = Emoji("0000000000000000012", "⚫")
+    king_white = Emoji("0000000000000000013", "🤍")
+    king_black = Emoji("0000000000000000014", "🖤")
+    num1 = Emoji("0000000000000000015", "1\ufe0f\u20e3")
+    num2 = Emoji("0000000000000000016", "2\ufe0f\u20e3")
+    num3 = Emoji("0000000000000000017", "3\ufe0f\u20e3")
+    num4 = Emoji("0000000000000000018", "4\ufe0f\u20e3")
+    num5 = Emoji("0000000000000000019", "5\ufe0f\u20e3")
+    num6 = Emoji("0000000000000000020", "6\ufe0f\u20e3")
+    num7 = Emoji("0000000000000000021", "7\ufe0f\u20e3")
+    num8 = Emoji("0000000000000000022", "8\ufe0f\u20e3")
 
     # === паки игр ===
     ttt_x = Emoji("5404337815045583229", "❌")
@@ -145,6 +169,7 @@ def expand(text: str) -> str:
 # Обычный эмодзи в начале подписи кнопки → имя в реестре. Telegram получает подпись без
 # символа и с иконкой (`EmojiMiddleware`); здесь и в локалях символ нужен только как метка.
 ICON_BY_CHAR = {
+    "🚩": "ms_flag",
     "👤": "user", "👥": "users", "🛠": "tools", "🧩": "functions", "🔐": "lock",
     "🔒": "lock", "📜": "journal", "🕊": "mercy", "🖥": "app", "📱": "app", "✅": "ok",
     "✖": "cancel", "❌": "cancel", "⚠": "warning", "⛔": "stop", "🧊": "stop",
@@ -164,7 +189,7 @@ ICON_BY_CHAR = {
 # В тексте сообщений набор шире и «↩️» значит «переслано», а не «назад»
 TEXT_ICONS = ICON_BY_CHAR | {
     "↩": "forward", "⚡": "tools", "⏳": "timer", "⌛": "timer", "🚨": "warning",
-    "✓": "ok", "🌐": "language", "🛡": "badge", "🌘": "night", "☀": "day", "📖": "guide", "🎁": "gift", "🎙": "mic", "📌": "pushpin",
+    "✓": "ok", "🏆": "claps", "🤝": "users", "💣": "bomb_anim", "💥": "blast_anim", "🌐": "language", "🛡": "badge", "🌘": "night", "☀": "day", "📖": "guide", "🎁": "gift", "🎙": "mic", "📌": "pushpin",
     "🏷": "tag", "🕒": "clock",
 }  # fmt: skip
 # готовые теги и <code>/<pre> (внутри них премиум-эмодзи нельзя) не трогаются

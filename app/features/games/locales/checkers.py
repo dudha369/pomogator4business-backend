@@ -1,6 +1,6 @@
 RU = {
     "chk.player": "Игрок",
-    "chk.header": "⚪ {w_name}\n⚫ {b_name}",
+    "chk.header": "[[man_white]] {w_name}\n[[man_black]] {b_name}",
     "chk.white": "Белые",
     "chk.black": "Чёрные",
     "chk.turn": "Ход: {color}",
@@ -22,7 +22,7 @@ RU = {
 
 EN = {
     "chk.player": "Player",
-    "chk.header": "⚪ {w_name}\n⚫ {b_name}",
+    "chk.header": "[[man_white]] {w_name}\n[[man_black]] {b_name}",
     "chk.white": "White",
     "chk.black": "Black",
     "chk.turn": "Turn: {color}",
@@ -44,7 +44,7 @@ EN = {
 
 UK = {
     "chk.player": "Гравець",
-    "chk.header": "⚪ {w_name}\n⚫ {b_name}",
+    "chk.header": "[[man_white]] {w_name}\n[[man_black]] {b_name}",
     "chk.white": "Білі",
     "chk.black": "Чорні",
     "chk.turn": "Хід: {color}",

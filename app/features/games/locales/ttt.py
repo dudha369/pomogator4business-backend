@@ -1,11 +1,11 @@
 RU = {
     "ttt.player": "Игрок",
     "ttt.header": (
-        "[[game]] <b>Крестики-нолики</b>\n\n[[ttt_x]] {x_name}\n[[ttt_o]] {o_name}"
+        "[[game]] <b>Крестики-нолики</b>\n\n[[x_anim]] {x_name}\n[[o_anim]] {o_name}"
     ),
     "ttt.turn": "<b>Ход:</b> {symbol}",
-    "ttt.win": "[[smile]] <b>Победа {symbol} {name}!</b>",
-    "ttt.draw": "[[smile]] <b>Ничья!</b>",
+    "ttt.win": "[[claps]] <b>Победа {symbol} {name}!</b>",
+    "ttt.draw": "[[users]] <b>Ничья!</b>",
     "ttt.not_your_game": "Это не ваша игра.",
     "ttt.not_your_turn": "Сейчас не ваш ход.",
     "ttt.cell_taken": "Клетка уже занята.",
@@ -23,11 +23,11 @@ RU = {
 EN = {
     "ttt.player": "Player",
     "ttt.header": (
-        "[[game]] <b>Tic-tac-toe</b>\n\n[[ttt_x]] {x_name}\n[[ttt_o]] {o_name}"
+        "[[game]] <b>Tic-tac-toe</b>\n\n[[x_anim]] {x_name}\n[[o_anim]] {o_name}"
     ),
     "ttt.turn": "<b>Turn:</b> {symbol}",
-    "ttt.win": "[[smile]] {symbol} {name} <b>wins!</b>",
-    "ttt.draw": "[[smile]] <b>Draw!</b>",
+    "ttt.win": "[[claps]] {symbol} {name} <b>wins!</b>",
+    "ttt.draw": "[[users]] <b>Draw!</b>",
     "ttt.not_your_game": "This isn't your game.",
     "ttt.not_your_turn": "It's not your turn.",
     "ttt.cell_taken": "That cell is already occupied.",
@@ -45,11 +45,11 @@ EN = {
 UK = {
     "ttt.player": "Гравець",
     "ttt.header": (
-        "[[game]] <b>Хрестики-нулики</b>\n\n[[ttt_x]] {x_name}\n[[ttt_o]] {o_name}"
+        "[[game]] <b>Хрестики-нулики</b>\n\n[[x_anim]] {x_name}\n[[o_anim]] {o_name}"
     ),
     "ttt.turn": "<b>Хід:</b> {symbol}",
-    "ttt.win": "[[smile]] <b>Переміг {symbol} {name}!</b>",
-    "ttt.draw": "[[smile]] <b>Нічия!</b>",
+    "ttt.win": "[[claps]] <b>Переміг {symbol} {name}!</b>",
+    "ttt.draw": "[[users]] <b>Нічия!</b>",
     "ttt.not_your_game": "Це не ваша гра.",
     "ttt.not_your_turn": "Зараз не ваш хід.",
     "ttt.cell_taken": "Клітинка вже зайнята.",

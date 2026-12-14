@@ -9,6 +9,7 @@
 import asyncio
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -19,6 +20,9 @@ from aiogram.types import BufferedInputFile, InputSticker
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import settings
+from scripts.game_art import ICONS as GAME_ICONS
+
+REGISTRY_FILE = Path(__file__).parents[1] / "app/platform/emoji.py"
 
 
 def _ease(points: list[tuple[int, list[float]]]) -> dict:
@@ -68,6 +72,8 @@ ICONS = {
     # сдвинут вправо: у узкой стрелки по центру между ней и подписью оставалась пустота
     "back": (animated("back", [[44, -44], [-6, 0], [44, 44]], 30, 13), "◀️"),
 }
+# «back» первым: id ищутся по позиции в наборе
+ICONS |= GAME_ICONS
 
 
 def _sticker(name: str) -> InputSticker:
@@ -113,16 +119,28 @@ async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
     ]
 
 
+def patch_registry(lines: list[str], path: Path = REGISTRY_FILE) -> None:
+    """Вписывает новые id в `E`, чтобы не переносить их руками."""
+    text = path.read_text(encoding="utf-8")
+    for line in lines:
+        name, emoji_id = re.match(r'\s+(\w+) = Emoji\("(\d+)"', line).groups()
+        text, found = re.subn(
+            rf'^(    {name} = Emoji\()"\d+"', rf'\g<1>"{emoji_id}"', text, flags=re.M
+        )
+        if not found:
+            print(f"Нет {name} в E, добавьте строку вручную:\n{line}")
+    path.write_text(text, encoding="utf-8")
+
+
 async def main() -> None:
     admins = [a.strip() for a in settings.ADMIN_USER_IDS.split(",") if a.strip()]
     if not admins:
         sys.exit("Задайте ADMIN_USER_IDS в .env: это владелец набора")
     bot = Bot(token=settings.BOT_TOKEN)
     try:
-        print(
-            *await build(bot, int(admins[0]), "--replace" in sys.argv),
-            sep="\n",
-        )
+        lines = await build(bot, int(admins[0]), "--replace" in sys.argv)
+        print(*lines, sep="\n")
+        patch_registry(lines)
     finally:
         await bot.session.close()
 

@@ -3,6 +3,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from app.features.games.lock import serialized_game
 from app.features.games.service import get_game, save_game
+from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.mentions import format_mention, mention, remember
 from app.platform.telegram.registry import command
@@ -14,15 +15,14 @@ router = Router(name="chk")
 _SIZE = 8
 _DIAGONALS = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
 
-_SYMBOLS = {
-    ".": "⠀",
-    " ": "⠀",
-    "w": "⚪",
-    "W": "🤍",
-    "b": "⚫",
-    "B": "🖤",
+_BLANK = "\u200b"
+_ICONS = {
+    "w": E.man_white.id,
+    "W": E.king_white.id,
+    "b": E.man_black.id,
+    "B": E.king_black.id,
     # сбитая шашка серии: ещё стоит на доске (турецкий удар), снимется в конце хода
-    "x": "💥",
+    "x": E.blast.id,
 }
 
 
@@ -237,16 +237,16 @@ def _build_keyboard(board, selected, legal_landings=None):
                 )
                 continue
 
+            kwargs = {"text": _BLANK, "callback_data": f"chk:{idx}"}
             if idx in legal_landings:
-                text, style = "•", "success"
-            else:
-                text, style = _SYMBOLS[cell], None
+                kwargs |= {"text": "•", "style": "success"}
+            elif cell in _ICONS:
+                kwargs["icon_custom_emoji_id"] = _ICONS[cell]
                 if selected == idx:
-                    text += "🔲"
+                    kwargs["style"] = "primary"
+            else:
+                kwargs["text"] = "⠀"
 
-            kwargs = {"text": text, "callback_data": f"chk:{idx}"}
-            if style:
-                kwargs["style"] = style
             row_buttons.append(InlineKeyboardButton(**kwargs))
         rows.append(row_buttons)
     return InlineKeyboardMarkup(inline_keyboard=rows)
