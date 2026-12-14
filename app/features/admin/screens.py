@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
-from app.features.admin import flags, users
+from app.features.admin import flags, rich, users
 from app.features.admin.roles import can
 from app.features.ops.notify import fmt_time
 from app.platform.i18n import t
@@ -51,10 +51,16 @@ async def main(role: str, locale: str):
         maintenance = kind + (
             t("adm.mt.until", locale, until=utc(m.until)) if m.until else ""
         )
-    text = t(
+    states = {
+        "adm.rich.maintenance": maintenance,
+        "adm.rich.access": t(f"adm.access.{access['mode']}", locale),
+        "adm.rich.features": ", ".join(off) or t("adm.none", locale),
+    }
+    role_name = t(f"adm.role.{role}", locale)
+    html_text = t(
         "adm.main",
         locale,
-        role=t(f"adm.role.{role}", locale),
+        role=role_name,
         users=o["users"],
         new=o["new_24h"],
         dau=o["dau"],
@@ -62,9 +68,10 @@ async def main(role: str, locale: str):
         mau=o["mau"],
         banned=o["banned"],
         maintenance=maintenance,
-        access=t(f"adm.access.{access['mode']}", locale),
-        features=", ".join(off) or t("adm.none", locale),
+        access=states["adm.rich.access"],
+        features=states["adm.rich.features"],
     )
+    text = rich.Panel(html_text, rich.summary(locale, role_name, o, states))
 
     def item(key: str, data: str) -> InlineKeyboardButton:
         return button(t(key, locale), data)

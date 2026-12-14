@@ -1,7 +1,6 @@
 """Админ-панель в боте: `/admin`, callbacks `adm:`. Роль проверяется заново на КАЖДОМ нажатии и
 на каждом вводе текста; опасное — вторым нажатием (одноразовый токен, `pending`)."""
 
-import contextlib
 import logging
 import time
 
@@ -51,8 +50,30 @@ class Ctx:
 
 
 async def _edit(message: Message, text: str, markup) -> None:
-    with contextlib.suppress(TelegramBadRequest):  # «message is not modified»
+    if rich := getattr(text, "rich", None):
+        try:
+            await message.edit_text(rich_message=rich, reply_markup=markup)
+            return
+        except TelegramBadRequest as error:
+            if "not modified" in str(error):
+                return
+            logger.warning("Rich-сводка не принята: %s", error)
+    try:
         await message.edit_text(text, parse_mode="html", reply_markup=markup)
+    except TelegramBadRequest as error:
+        if "not modified" not in str(error):  # иначе кнопка выглядела бы мёртвой
+            logger.warning("Экран панели не обновился: %s", error)
+            await message.answer(text, parse_mode="html", reply_markup=markup)
+
+
+async def _send(message: Message, text: str, markup) -> None:
+    if rich := getattr(text, "rich", None):
+        try:
+            await message.answer_rich(rich_message=rich, reply_markup=markup)
+            return
+        except TelegramBadRequest as error:
+            logger.warning("Rich-сводка не принята: %s", error)
+    await message.answer(text, parse_mode="html", reply_markup=markup)
 
 
 # --- вход ------------------------------------------------------------------------------------
@@ -63,8 +84,7 @@ async def open_panel(message: Message, state: FSMContext) -> None:
     await state.clear()
     locale = await get_locale(message.from_user.id)
     role = await role_of(message.from_user.id, fresh=True)
-    text, markup = await screens.main(role, locale)
-    await message.answer(text, parse_mode="html", reply_markup=markup)
+    await _send(message, *await screens.main(role, locale))
 
 
 @router.callback_query(F.data.startswith("adm:"))

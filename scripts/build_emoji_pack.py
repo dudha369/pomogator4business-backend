@@ -9,16 +9,20 @@
 import asyncio
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.types import BufferedInputFile, InputSticker
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import settings
+from scripts.game_art import ICONS as GAME_ICONS
+
+REGISTRY_FILE = Path(__file__).parents[1] / "app/platform/emoji.py"
 
 
 def _ease(points: list[tuple[int, list[float]]]) -> dict:
@@ -68,12 +72,26 @@ ICONS = {
     # сдвинут вправо: у узкой стрелки по центру между ней и подписью оставалась пустота
     "back": (animated("back", [[44, -44], [-6, 0], [44, 44]], 30, 13), "◀️"),
 }
+# «back» первым: id ищутся по позиции в наборе
+ICONS |= GAME_ICONS
 
 
 def _sticker(name: str) -> InputSticker:
     data, char = ICONS[name]
     file = BufferedInputFile(data, f"{name}.tgs")
     return InputSticker(sticker=file, format="animated", emoji_list=[char])
+
+
+async def _patient(call, **kwargs):
+    """Telegram ограничивает частоту правки паков: ждём, сколько он просит."""
+    while True:
+        try:
+            return await call(**kwargs)
+        except TelegramRetryAfter as error:
+            print(
+                f"Лимит Telegram, продолжу через {error.retry_after} с. Не закрывайте окно."
+            )
+            await asyncio.sleep(error.retry_after + 1)
 
 
 async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
@@ -83,7 +101,8 @@ async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
     try:
         existing = len((await bot.get_sticker_set(set_name)).stickers)
     except TelegramBadRequest:
-        await bot.create_new_sticker_set(
+        await _patient(
+            bot.create_new_sticker_set,
             user_id=owner_id,
             name=set_name,
             title="Pomogator UI",
@@ -93,13 +112,17 @@ async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
         )
         existing = len(names[:50])
     for name in names[existing:]:
-        await bot.add_sticker_to_set(
-            user_id=owner_id, name=set_name, sticker=_sticker(name)
+        await _patient(
+            bot.add_sticker_to_set,
+            user_id=owner_id,
+            name=set_name,
+            sticker=_sticker(name),
         )
     stickers = (await bot.get_sticker_set(set_name)).stickers
     for name, old in zip(names, stickers, strict=False):
         if replace or not old.is_animated:  # перерисованный или статичный
-            await bot.replace_sticker_in_set(
+            await _patient(
+                bot.replace_sticker_in_set,
                 user_id=owner_id,
                 name=set_name,
                 old_sticker=old.file_id,
@@ -113,16 +136,28 @@ async def build(bot, owner_id: int, replace: bool = False) -> list[str]:
     ]
 
 
+def patch_registry(lines: list[str], path: Path = REGISTRY_FILE) -> None:
+    """Вписывает новые id в `E`, чтобы не переносить их руками."""
+    text = path.read_text(encoding="utf-8")
+    for line in lines:
+        name, emoji_id = re.match(r'\s+(\w+) = Emoji\("(\d+)"', line).groups()
+        text, found = re.subn(
+            rf'^(    {name} = Emoji\()"\d+"', rf'\g<1>"{emoji_id}"', text, flags=re.M
+        )
+        if not found:
+            print(f"Нет {name} в E, добавьте строку вручную:\n{line}")
+    path.write_text(text, encoding="utf-8")
+
+
 async def main() -> None:
     admins = [a.strip() for a in settings.ADMIN_USER_IDS.split(",") if a.strip()]
     if not admins:
         sys.exit("Задайте ADMIN_USER_IDS в .env: это владелец набора")
     bot = Bot(token=settings.BOT_TOKEN)
     try:
-        print(
-            *await build(bot, int(admins[0]), "--replace" in sys.argv),
-            sep="\n",
-        )
+        lines = await build(bot, int(admins[0]), "--replace" in sys.argv)
+        print(*lines, sep="\n")
+        patch_registry(lines)
     finally:
         await bot.session.close()
 

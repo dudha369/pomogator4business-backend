@@ -264,4 +264,4 @@ async def test_settings_show_promo_toggle_and_docs(database):
     await _user(USER, version=CONSENT_VERSION)
     _, markup = await screens.render("set", _ctx())
     data = [b.callback_data for row in markup.inline_keyboard for b in row]
-    assert "m:ads" in data and "m:docs" in data
+    assert "m:ads" in data and "m:docs:set" in data

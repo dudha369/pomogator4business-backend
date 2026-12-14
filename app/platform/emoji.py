@@ -102,12 +102,45 @@ class E:
     mute = Emoji("5258267368877989660", "🔇")  # #90
     bell_off = Emoji("5260264520080695245", "🔕")  # #53
 
+    # === FlagsEmoji ===
+    flag_ru = Emoji("5398017006165305287", "🇷🇺")  # #191
+    flag_uk = Emoji("5445118241758257251", "🇺🇦")  # #239
+    flag_en = Emoji("5458416160586342331", "🇬🇧")  # #241
+
+    # === tgmacicons ===
+    claps = Emoji("5258501105293205250", "👏")  # #63
+    night = Emoji("5258011861273551368", "🌘")  # #51
+    day = Emoji("5258089153505009279", "☀️")  # #93
+    badge = Emoji("5357069174512303778", "✅")  # #131
     info = Emoji("5258503720928288433", "ℹ️")  # #86
     tag = Emoji("5296348778012361146", "🏷")  # #121
     pushpin = Emoji("5258461531464539536", "📌")  # #58
 
     # === pomogator_ui_by_pomogator_app: свой пак (scripts/build_emoji_pack.py) ===
     back = Emoji("5256246333362186377", "◀️")
+    # значки игр того же пака: id впишет build_emoji_pack.py
+    x_anim = Emoji("5260209527319475332", "❌")
+    o_anim = Emoji("5260474350707979141", "⭕")
+    bomb_anim = Emoji("5260420234120048683", "💣")
+    ms_flag_anim = Emoji("5260703448558514109", "🚩")
+    blast_anim = Emoji("5260608658630293184", "💥")
+    x_still = Emoji("5260452278871043381", "❌")
+    o_still = Emoji("5260718480944049355", "⭕")
+    bomb = Emoji("5260399059931279162", "💣")
+    ms_flag = Emoji("5260708714188418466", "🚩")
+    blast = Emoji("5260432642280565294", "💥")
+    man_white = Emoji("5260761946013088965", "⚪")
+    man_black = Emoji("5260710810132458267", "⚫")
+    king_white = Emoji("5260331633239699441", "🤍")
+    king_black = Emoji("5260661314929338785", "🖤")
+    num1 = Emoji("5260695215106207032", "1\ufe0f\u20e3")
+    num2 = Emoji("5260717480216672398", "2\ufe0f\u20e3")
+    num3 = Emoji("5260540278455972699", "3\ufe0f\u20e3")
+    num4 = Emoji("5260402336991326024", "4\ufe0f\u20e3")
+    num5 = Emoji("5260264992527134286", "5\ufe0f\u20e3")
+    num6 = Emoji("5260205923841914197", "6\ufe0f\u20e3")
+    num7 = Emoji("5260331324002053741", "7\ufe0f\u20e3")
+    num8 = Emoji("5260316712523313141", "8\ufe0f\u20e3")
 
     # === паки игр ===
     ttt_x = Emoji("5404337815045583229", "❌")
@@ -136,6 +169,7 @@ def expand(text: str) -> str:
 # Обычный эмодзи в начале подписи кнопки → имя в реестре. Telegram получает подпись без
 # символа и с иконкой (`EmojiMiddleware`); здесь и в локалях символ нужен только как метка.
 ICON_BY_CHAR = {
+    "🚩": "ms_flag",
     "👤": "user", "👥": "users", "🛠": "tools", "🧩": "functions", "🔐": "lock",
     "🔒": "lock", "📜": "journal", "🕊": "mercy", "🖥": "app", "📱": "app", "✅": "ok",
     "✖": "cancel", "❌": "cancel", "⚠": "warning", "⛔": "stop", "🧊": "stop",
@@ -155,7 +189,7 @@ ICON_BY_CHAR = {
 # В тексте сообщений набор шире и «↩️» значит «переслано», а не «назад»
 TEXT_ICONS = ICON_BY_CHAR | {
     "↩": "forward", "⚡": "tools", "⏳": "timer", "⌛": "timer", "🚨": "warning",
-    "✓": "ok", "📖": "guide", "🎁": "gift", "🎙": "mic", "📌": "pushpin",
+    "✓": "ok", "🏆": "claps", "🤝": "users", "💣": "bomb_anim", "💥": "blast_anim", "🌐": "language", "🛡": "badge", "🌘": "night", "☀": "day", "📖": "guide", "🎁": "gift", "🎙": "mic", "📌": "pushpin",
     "🏷": "tag", "🕒": "clock",
 }  # fmt: skip
 # готовые теги и <code>/<pre> (внутри них премиум-эмодзи нельзя) не трогаются

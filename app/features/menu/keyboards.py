@@ -9,7 +9,7 @@ from aiogram.types import (
 )
 
 from app.features.menu.service import State
-from app.platform.i18n import t
+from app.platform.i18n import LANGUAGE_NAMES, t
 from app.platform.telegram.buttons import button
 from config import settings
 
@@ -65,3 +65,18 @@ def copy_button(locale: str, username: str) -> InlineKeyboardButton:
         "primary",
         copy_text=CopyTextButton(text=f"@{username}"),
     )
+
+
+def language_rows(current: str | None, prefix: str) -> list[list]:
+    """Кнопки выбора языка; выбранный подсвечен."""
+    return [
+        [
+            button(
+                name,
+                f"flag_{code}",
+                "success" if code == current else None,
+                callback_data=f"{prefix}:{code}",
+            )
+        ]
+        for code, name in LANGUAGE_NAMES.items()
+    ]

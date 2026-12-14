@@ -33,6 +33,7 @@ from app.features.history.service import (
     trim_message_log,
 )
 from app.features.templates.service import count_templates
+from app.platform.emoji import E
 from app.platform.telegram.context import CommandContext
 from db.models.connection import get_connection, set_prefix
 from db.models.module_settings import (
@@ -287,7 +288,7 @@ def test_checkers_captured_piece_blocks_until_series_ends():
 def test_checkers_captured_marker_is_rendered():
     from app.features.games.bot import checkers as c
 
-    assert "x" in c._SYMBOLS
+    assert "x" in c._ICONS
 
 
 # --- 19. сапёр ------------------------------------------------------------------
@@ -307,10 +308,10 @@ def test_minesweeper_flags_after_loss():
     from app.features.games.bot import minesweeper as ms
 
     keyboard = ms._game_keyboard("ru", 3, {0, 1}, {4}, {0, 8}, None, True, False)
-    texts = _button_texts(keyboard)
-    assert texts[0] == "🚩"  # верный флаг на мине не рисуется бомбой
-    assert texts[8] == "❌"  # ошибочный флаг
-    assert texts[1] == "💣"  # нетронутая мина
+    icons = [b.icon_custom_emoji_id for row in keyboard.inline_keyboard for b in row]
+    assert icons[0] == E.ms_flag.id  # верный флаг на мине не рисуется бомбой
+    assert icons[8] == E.x_still.id  # ошибочный флаг
+    assert icons[1] == E.bomb.id  # нетронутая мина
 
 
 # --- замок на текстовые ходы игр --------------------------------------------------

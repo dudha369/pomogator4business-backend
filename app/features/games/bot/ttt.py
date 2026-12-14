@@ -29,7 +29,8 @@ _LINES = [
     (0, 4, 8),
     (2, 4, 6),
 ]
-_SYMBOLS = {"X": E.ttt_x.html, "O": E.ttt_o.html, ".": "⠀"}
+# в тексте — свои значки с анимацией, на поле — неподвижные из игрового пака
+_SYMBOLS = {"X": E.x_anim.html, "O": E.o_anim.html, ".": "⠀"}
 _BTN_TEXT = "\u200b"
 _SYMBOLS_ICONS_IDS = {"X": E.ttt_x.id, "O": E.ttt_o.id, ".": None}
 

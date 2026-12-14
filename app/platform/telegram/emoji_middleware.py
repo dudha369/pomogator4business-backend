@@ -57,10 +57,15 @@ def _with_icon(button):
 
 
 def _without_icon(button):
-    # подпись из одной пустышки без иконки стала бы пустой кнопкой
-    if not button.icon_custom_emoji_id or not button.text.strip("\u200b"):
+    if not (icon := button.icon_custom_emoji_id):
         return button
-    return button.model_copy(update={"icon_custom_emoji_id": None})
+    update = {"icon_custom_emoji_id": None}
+    if not button.text.strip("\u200b"):  # без символа кнопка стала бы пустой
+        char = next((e.char for e in REGISTRY.values() if e.id == icon), None)
+        if char is None:
+            return button
+        update["text"] = char
+    return button.model_copy(update=update)
 
 
 # Сколько символов подписи помещается на телефоне в ряду из двух и из трёх+ кнопок

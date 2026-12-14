@@ -13,8 +13,7 @@ from app.features.menu import service
 from app.features.menu.service import State
 from app.features.menu.start_args import TOPICS
 from app.platform.emoji import E
-from app.platform.i18n import LANGUAGE_NAMES, t
-from app.platform.telegram.buttons import button
+from app.platform.i18n import t
 from config import settings
 from db.models.user_locale import has_chosen_locale
 
@@ -90,6 +89,9 @@ async def main(ctx: Ctx) -> Screen:
     return text, k.kb(
         [k.status_button(loc, "biz", st.business.state, "m:biz")],
         row_services,
+        # длинные подписи в пару не влезают: по одной
+        [k.webapp_button(loc, "menu.btn.archive", "archive", "/archive")],
+        [k.webapp_button(loc, "menu.btn.app", "app")],
         [
             k.btn(loc, "menu.btn.functions", "m:fn", "functions"),
             k.btn(loc, "menu.btn.plan", "m:plan", "plan"),
@@ -98,9 +100,6 @@ async def main(ctx: Ctx) -> Screen:
             k.btn(loc, "menu.btn.settings", "m:set", "settings"),
             k.btn(loc, "menu.btn.guide", "m:tut", "guide"),
         ],
-        # длинные подписи в пару не влезают: по одной и в самом конце
-        [k.webapp_button(loc, "menu.btn.archive", "archive", "/archive")],
-        [k.webapp_button(loc, "menu.btn.app", "app")],
     )
 
 
@@ -151,11 +150,9 @@ def tutorial(ctx: Ctx, topic: str) -> Screen:
 
 
 async def language(ctx: Ctx) -> Screen:
-    rows = [
-        [button(name, "language", callback_data=f"m:lang:{code}")]
-        for code, name in LANGUAGE_NAMES.items()
-    ]
-    if await has_chosen_locale(ctx.owner_id):
+    chosen = await has_chosen_locale(ctx.owner_id)
+    rows = k.language_rows(ctx.locale if chosen else None, "m:lang")
+    if chosen:
         rows.append(k.back(ctx.locale))
     return t("menu.lang.title", ctx.locale), k.kb(*rows)
 

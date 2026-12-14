@@ -6,6 +6,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from app.features.games.lock import serialized_game
 from app.features.games.service import get_game, save_game
+from app.platform.emoji import REGISTRY, E
 from app.platform.i18n import t
 from app.platform.telegram.registry import command
 from db.models.connection import get_connection
@@ -14,7 +15,8 @@ from db.models.user_locale import get_locale
 router = Router(name="ms")
 
 _AUTO_BOMBS = {6: 6, 8: 9, 9: 12}
-_NUMBER_EMOJI = {1: "1️⃣", 2: "2️⃣", 3: "3️⃣", 4: "4️⃣", 5: "5️⃣", 6: "6️⃣", 7: "7️⃣", 8: "8️⃣"}
+_BLANK = "\u200b"
+_NUMBER_ICONS = {n: REGISTRY[f"num{n}"].id for n in range(1, 9)}
 
 
 def resolve_bomb_count(size, bomb_mode):
@@ -157,32 +159,32 @@ def _game_keyboard(
         for c in range(size):
             idx = r * size + c
 
+            text, style, icon = _BLANK, None, None
+            callback_data = f"ms:cell:{idx}"
             if idx in revealed or finished:
+                callback_data = "ms:noop"
                 if idx in flagged:
                     # итог игры: верный флаг — зелёный, ошибочный — красный крест
-                    text, style = (
-                        ("🚩", "success") if idx in mines else ("❌", "danger")
+                    icon, style = (
+                        (E.ms_flag.id, "success")
+                        if idx in mines
+                        else (E.x_still.id, "danger")
                     )
                 elif idx in mines:
-                    text = "💥" if idx == exploded_idx else "💣"
+                    icon = E.blast.id if idx == exploded_idx else E.bomb.id
                     style = "danger"
-                else:
-                    count = adjacent_count(size, mines, idx)
-                    text = _NUMBER_EMOJI.get(count, "·")
-                    style = None
-                callback_data = "ms:noop"
+                elif not (icon := _NUMBER_ICONS.get(adjacent_count(size, mines, idx))):
+                    text = "·"
             elif idx in flagged:
-                text = "🚩"
-                style = "primary"
-                callback_data = f"ms:cell:{idx}"
+                icon, style = E.ms_flag.id, "primary"
             else:
                 text = "⬜"
-                style = None
-                callback_data = f"ms:cell:{idx}"
 
             kwargs = {"text": text, "callback_data": callback_data}
             if style:
                 kwargs["style"] = style
+            if icon:
+                kwargs["icon_custom_emoji_id"] = icon
             row_buttons.append(InlineKeyboardButton(**kwargs))
         rows.append(row_buttons)
 
