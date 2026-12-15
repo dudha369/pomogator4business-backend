@@ -143,7 +143,9 @@ async def overview(owner_id: int) -> dict[str, list[Row]]:
 
 def mark(row: Row) -> str:
     """Имя эмодзи состояния модуля в списке."""
-    if not row.access.allowed and row.access.state is not access.State.quota:
+    if row.access.state is access.State.off:
+        return "stop"  # выключил администратор
+    if row.access.state is access.State.locked:
         return "lock"
     return "ok" if row.enabled else "cancel"
 

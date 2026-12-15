@@ -207,22 +207,28 @@ def has_any_move(board, color):
     )
 
 
-def _challenge_keyboard():
+def _challenge_keyboard(locale):
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="✅", callback_data="chk:accept", style="success"
+                    text=t("chk.btn_decline", locale),
+                    callback_data="chk:decline",
+                    style="danger",
+                    icon_custom_emoji_id=E.cancel.id,
                 ),
                 InlineKeyboardButton(
-                    text="❌", callback_data="chk:decline", style="danger"
+                    text=t("chk.btn_accept", locale),
+                    callback_data="chk:accept",
+                    style="success",
+                    icon_custom_emoji_id=E.ok.id,
                 ),
             ]
         ]
     )
 
 
-def _build_keyboard(board, selected, legal_landings=None):
+def _build_keyboard(board, selected, legal_landings=None, again=None):
     legal_landings = legal_landings or {}
     rows = []
     for r in range(_SIZE):
@@ -249,6 +255,17 @@ def _build_keyboard(board, selected, legal_landings=None):
 
             row_buttons.append(InlineKeyboardButton(**kwargs))
         rows.append(row_buttons)
+    if again:  # партия окончена: подпись кнопки реванша
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=again,
+                    callback_data="chk:restart",
+                    style="primary",
+                    icon_custom_emoji_id=E.refresh.id,
+                )
+            ]
+        )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -272,16 +289,12 @@ async def _players(bot, game, locale):
 def _build_text(locale, game, winner, players, forced_continue=False):
     header = t("chk.header", locale, w_name=players["w"], b_name=players["b"])
 
-    if winner:
-        color_name = t("chk.white", locale) if winner == "w" else t("chk.black", locale)
-        status = t("chk.win", locale, color=color_name)
-    else:
-        current = (
-            t("chk.white", locale) if game["turn"] == "w" else t("chk.black", locale)
-        )
-        status = t("chk.turn", locale, color=current)
-        if forced_continue:
-            status += "\n" + t("chk.must_continue", locale)
+    color = winner or game["turn"]
+    piece = E.man_white.html if color == "w" else E.man_black.html
+    key = "chk.win" if winner else "chk.turn"
+    status = t(key, locale, piece=piece, name=players[color])
+    if forced_continue and not winner:
+        status += "\n" + t("chk.must_continue", locale)
 
     return header + "\n\n" + status
 
@@ -311,7 +324,7 @@ async def cmd_chk(ctx):
         name=format_mention(starter.full_name, starter.username, starter.id),
     )
     message_id = await ctx.present(
-        text, reply_markup=_challenge_keyboard(), parse_mode="html"
+        text, reply_markup=_challenge_keyboard(ctx.locale), parse_mode="html"
     )
     await save_game("chk", ctx.connection_id, ctx.chat_id, message_id=message_id)
 
@@ -334,6 +347,33 @@ async def on_chk_callback(call: CallbackQuery, bot: Bot):
 
     connection = await get_connection(business_connection_id)
     locale = await get_locale(connection["owner_id"]) if connection else "ru"
+
+    if game["status"] == "finished" and action == "restart":
+        remember(call.from_user)
+        await save_game(
+            "chk",
+            business_connection_id,
+            chat_id,
+            board=initial_board(),
+            turn="w",
+            player_w_id=call.from_user.id,
+            player_b_id=None,
+            selected=None,
+            forced_continue=False,
+            status="pending",
+        )
+        user = call.from_user
+        await call.message.edit_text(
+            t(
+                "chk.challenge",
+                locale,
+                name=format_mention(user.full_name, user.username, user.id),
+            ),
+            reply_markup=_challenge_keyboard(locale),
+            parse_mode="html",
+        )
+        await call.answer()
+        return
 
     if game["status"] == "pending":
         if action == "decline":
@@ -529,7 +569,9 @@ async def _apply_move(
 
     await call.message.edit_text(
         _build_text(locale, game, winner, await _players(bot, game, locale)),
-        reply_markup=_build_keyboard(new_board, None),
+        reply_markup=_build_keyboard(
+            new_board, None, again=t("chk.btn_again", locale) if winner else None
+        ),
         parse_mode="html",
     )
     await call.answer()

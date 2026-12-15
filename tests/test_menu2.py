@@ -250,7 +250,7 @@ async def test_functions_flow_groups_modules_card_and_toggle(database):
     )
     call = await press(message, "m:ft:ttt", state)
     assert "ttt" in await list_disabled_modules(CONNECTION_ID)
-    assert "⛔ Выключен вами" in strip_tags(message.last["text"]) and call.toasts == [
+    assert "❌ Выключен вами" in strip_tags(message.last["text"]) and call.toasts == [
         "Модуль выключен"
     ]
     await press(message, "m:ft:ttt", state)

@@ -20,28 +20,22 @@ _NUMBER_ICONS = {n: REGISTRY[f"num{n}"].id for n in range(1, 9)}
 
 
 def resolve_bomb_count(size, bomb_mode):
-    if bomb_mode == "5":
-        return 5
-    if bomb_mode == "8":
-        return 8
-    return _AUTO_BOMBS.get(size, 6)
+    return int(bomb_mode) if bomb_mode.isdigit() else _AUTO_BOMBS.get(size, 6)
 
 
-def generate_mines(size, bomb_count, rng=None):
+def generate_mines(size, bomb_count, rng=None, keep_clear=None):
+    """`keep_clear` — клетка первого хода: вокруг неё мин нет, и поле раскрывается."""
     rng = rng or random
-    total = size * size
-    return set(rng.sample(range(total), min(bomb_count, total)))
-
-
-def relocate_mine(size, mines, index, rng=None):
-    """Первый клик не должен попадать на мину: переносим её на случайную свободную клетку."""
-    rng = rng or random
-    free = [i for i in range(size * size) if i not in mines and i != index]
-    moved = set(mines)
-    moved.discard(index)
-    if free:
-        moved.add(rng.choice(free))
-    return moved
+    clear = set()
+    if keep_clear is not None:
+        row, col = divmod(keep_clear, size)
+        clear = {
+            r * size + c
+            for r in range(max(row - 1, 0), min(row + 2, size))
+            for c in range(max(col - 1, 0), min(col + 2, size))
+        }
+    free = [i for i in range(size * size) if i not in clear]
+    return set(rng.sample(free, min(bomb_count, len(free))))
 
 
 def adjacent_count(size, mines, index):
@@ -105,49 +99,68 @@ def _revealed_to_str(revealed, size):
     return "".join("1" if i in revealed else "0" for i in range(size * size))
 
 
-def _settings_keyboard(game):
-    rows = []
+def _cell(text, data, *, style=None, icon=None):
+    return InlineKeyboardButton(
+        text=text, callback_data=data, style=style, icon_custom_emoji_id=icon
+    )
 
-    size_row = []
-    for s in (6, 8, 9):
-        mark = "✅ " if game["size"] == s else ""
-        size_row.append(
-            InlineKeyboardButton(text=f"{mark}{s}x{s}", callback_data=f"ms:size:{s}")
-        )
-    rows.append(size_row)
 
-    bomb_row = []
-    for mode, label in (("5", "5"), ("8", "8"), ("auto", "Auto")):
-        mark = "✅ " if game["bomb_mode"] == mode else ""
-        bomb_row.append(
-            InlineKeyboardButton(
-                text=f"{mark}{label}", callback_data=f"ms:bombs:{mode}"
-            )
-        )
-    rows.append(bomb_row)
-
-    coop_mark = "✅" if game["coop"] else "☑️"
-    rows.append(
+def _settings_keyboard(game, locale):
+    size, mode = game["size"], game["bomb_mode"]
+    auto = not mode.isdigit()
+    coop = bool(game["coop"])
+    rows = [
+        [_cell(t("ms.btn_field", locale), "ms:noop")],
         [
-            InlineKeyboardButton(
-                text=f"{coop_mark} co-op", callback_data="ms:coop:toggle"
+            _cell(f"{s}×{s}", f"ms:size:{s}", style="primary" if s == size else None)
+            for s in (6, 8, 9)
+        ],
+        [_cell(t("ms.btn_mines", locale), "ms:noop")],
+        [
+            _cell("−", "ms:bombs:dec"),
+            _cell(str(resolve_bomb_count(size, mode)), "ms:noop", icon=E.bomb.id),
+            _cell("+", "ms:bombs:inc"),
+        ],
+        [
+            _cell(
+                t("ms.btn_auto", locale),
+                "ms:bombs:auto",
+                style="primary" if auto else None,
             )
-        ]
-    )
-    rows.append(
-        [InlineKeyboardButton(text="🎮", callback_data="ms:start", style="success")]
-    )
-    rows.append(
-        [InlineKeyboardButton(text="🗑", callback_data="ms:stop", style="danger")]
-    )
-
+        ],
+        [
+            _cell(
+                t("ms.btn_coop_on" if coop else "ms.btn_coop_off", locale),
+                "ms:coop:toggle",
+                style="primary" if coop else None,
+                icon=E.users.id,
+            )
+        ],
+        [_cell(t("ms.btn_start", locale), "ms:start", style="success", icon=E.game.id)],
+        [
+            _cell(
+                t("ms.btn_cancel", locale), "ms:stop", style="danger", icon=E.cancel.id
+            )
+        ],
+    ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def _mode_button(locale, flag_mode):
-    label = t("ms.mode_flag", locale) if flag_mode else t("ms.mode_open", locale)
-    style = "danger" if flag_mode else "primary"
-    return InlineKeyboardButton(text=label, callback_data="ms:mode", style=style)
+def _mode_row(locale, flag_mode):
+    """Два режима нажатия; выбранный подсвечен."""
+    return [
+        _cell(
+            t(f"ms.btn_{mode}", locale),
+            f"ms:mode:{mode}",
+            style="primary" if (mode == "flag") == bool(flag_mode) else None,
+            icon=icon,
+        )
+        for mode, icon in (("open", E.search.id), ("flag", E.ms_flag.id))
+    ]
+
+
+def _playing_text(locale, size, mines, flagged):
+    return t("ms.playing", locale, size=size, bombs=len(mines), flags=len(flagged))
 
 
 def _game_keyboard(
@@ -188,13 +201,13 @@ def _game_keyboard(
             row_buttons.append(InlineKeyboardButton(**kwargs))
         rows.append(row_buttons)
 
-    if not finished:
-        rows.append(
-            [
-                _mode_button(locale, flag_mode),
-                InlineKeyboardButton(text="🗑", callback_data="ms:stop", style="danger"),
-            ]
-        )
+    if finished:
+        again = t("ms.btn_again", locale)
+        rows.append([_cell(again, "ms:again", style="primary", icon=E.refresh.id)])
+    else:
+        rows.append(_mode_row(locale, flag_mode))
+        cancel = t("ms.btn_cancel", locale)
+        rows.append([_cell(cancel, "ms:stop", style="danger", icon=E.cancel.id)])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -219,9 +232,9 @@ async def cmd_ms(ctx):
 
     game = await get_game("ms", ctx.connection_id, ctx.chat_id)
     text = t("ms.settings_title", ctx.locale)
-    keyboard = _settings_keyboard(game)
+    keyboard = _settings_keyboard(game, ctx.locale)
 
-    message_id = await ctx.present(text, reply_markup=keyboard)
+    message_id = await ctx.present(text, reply_markup=keyboard, parse_mode="html")
     await save_game("ms", ctx.connection_id, ctx.chat_id, message_id=message_id)
 
 
@@ -247,17 +260,34 @@ async def on_ms_callback(call: CallbackQuery):
     locale = await get_locale(connection["owner_id"]) if connection else "ru"
 
     if (
-        action in ("size", "bombs", "coop", "start", "stop", "mode")
+        action in ("size", "bombs", "coop", "start", "stop", "mode", "again")
         and call.from_user.id != game["starter_id"]
     ):
         await call.answer(t("ms.not_starter", locale), show_alert=True)
+        return
+
+    if game["phase"] == "finished" and action == "again":
+        await save_game("ms", business_connection_id, chat_id, phase="settings")
+        game = await get_game("ms", business_connection_id, chat_id)
+        await call.message.edit_text(
+            t("ms.settings_title", locale),
+            reply_markup=_settings_keyboard(game, locale),
+            parse_mode="html",
+        )
+        await call.answer()
         return
 
     if game["phase"] == "settings":
         if action == "size":
             await save_game("ms", business_connection_id, chat_id, size=int(parts[2]))
         elif action == "bombs":
-            await save_game("ms", business_connection_id, chat_id, bomb_mode=parts[2])
+            mode = parts[2]
+            if mode != "auto":
+                count = resolve_bomb_count(game["size"], game["bomb_mode"])
+                limit = game["size"] ** 2 // 3
+                count += 1 if mode == "inc" else -1
+                mode = str(max(3, min(count, limit)))
+            await save_game("ms", business_connection_id, chat_id, bomb_mode=mode)
         elif action == "coop":
             await save_game(
                 "ms", business_connection_id, chat_id, coop=0 if game["coop"] else 1
@@ -282,10 +312,11 @@ async def on_ms_callback(call: CallbackQuery):
             )
             game = await get_game("ms", business_connection_id, chat_id)
             await call.message.edit_text(
-                t("ms.playing", locale, size=size, bombs=bomb_count),
+                _playing_text(locale, size, mines, set()),
                 reply_markup=_game_keyboard(
                     locale, size, mines, set(), set(), None, False, False
                 ),
+                parse_mode="html",
             )
             await call.answer()
             return
@@ -294,7 +325,9 @@ async def on_ms_callback(call: CallbackQuery):
             return
 
         game = await get_game("ms", business_connection_id, chat_id)
-        await call.message.edit_reply_markup(reply_markup=_settings_keyboard(game))
+        await call.message.edit_reply_markup(
+            reply_markup=_settings_keyboard(game, locale)
+        )
         await call.answer()
         return
 
@@ -314,7 +347,10 @@ async def on_ms_callback(call: CallbackQuery):
     flagged = _set_from_json(game["flagged"])
 
     if action == "mode":
-        new_mode = not game["flag_mode"]
+        new_mode = parts[2] == "flag"
+        if new_mode == bool(game["flag_mode"]):
+            await call.answer()
+            return
         await save_game("ms", business_connection_id, chat_id, flag_mode=new_mode)
         await call.message.edit_reply_markup(
             reply_markup=_game_keyboard(
@@ -346,10 +382,12 @@ async def on_ms_callback(call: CallbackQuery):
         await save_game(
             "ms", business_connection_id, chat_id, flagged=_set_to_json(flagged)
         )
-        await call.message.edit_reply_markup(
+        await call.message.edit_text(
+            _playing_text(locale, size, mines, flagged),
             reply_markup=_game_keyboard(
                 locale, size, mines, revealed, flagged, None, False, True
-            )
+            ),
+            parse_mode="html",
         )
         await call.answer()
         return
@@ -359,9 +397,9 @@ async def on_ms_callback(call: CallbackQuery):
         await call.answer(t("ms.cell_flagged", locale), show_alert=True)
         return
 
-    if idx in mines and not revealed:
-        # самый первый ход: мину переносим, чтобы игра не заканчивалась на старте
-        mines = relocate_mine(size, mines, idx)
+    if not revealed:
+        # первый ход открывает область: поле пересобирается вокруг этой клетки
+        mines = generate_mines(size, len(mines), keep_clear=idx)
         await save_game(
             "ms", business_connection_id, chat_id, mines=_set_to_json(mines)
         )
@@ -377,6 +415,7 @@ async def on_ms_callback(call: CallbackQuery):
         )
         await call.message.edit_text(
             t("ms.lost", locale),
+            parse_mode="html",
             reply_markup=_game_keyboard(
                 locale, size, mines, revealed, flagged, idx, True, False
             ),
@@ -396,6 +435,7 @@ async def on_ms_callback(call: CallbackQuery):
         )
         await call.message.edit_text(
             t("ms.won", locale),
+            parse_mode="html",
             reply_markup=_game_keyboard(
                 locale, size, mines, revealed, flagged, None, True, False
             ),
