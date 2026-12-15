@@ -99,13 +99,21 @@ def language(ctx: Ctx) -> Screen:
 
 async def timezone(ctx: Ctx) -> Screen:
     loc = ctx.locale
+    current = await p.timezone_name(ctx.owner_id)
     buttons = [
-        button(p.preset_label(name), "clock", callback_data=f"m:tz:{i}")
+        button(
+            p.preset_label(name),
+            f"flag_{p.TZ_FLAGS[name]}",
+            "success" if name == current else None,
+            callback_data=f"m:tz:{i}",
+        )
         for i, name in enumerate(p.TZ_PRESETS)
     ]
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
     rows.append([k.btn(loc, "menu.btn.tz_manual", "m:tz:man", "edit")])
-    text = t("menu.tz.title", loc, value=await p.timezone_label(ctx.owner_id))
+    text = t("menu.tz.title", loc)
+    if current not in p.TZ_PRESETS:  # своё значение кнопкой не подсветить
+        text += f"\n\n<b>{await p.timezone_label(ctx.owner_id)}</b>"
     return text, k.kb(*rows, k.back(loc, "m:set"))
 
 

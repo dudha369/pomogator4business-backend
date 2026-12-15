@@ -31,6 +31,13 @@ TZ_PRESETS = (
     "Europe/London",
     "America/New_York",
 )
+TZ_FLAGS = dict(
+    zip(
+        TZ_PRESETS,
+        ["uk", "ru", "by", "kz", "uz", "ge", "pl", "de", "en", "us"],
+        strict=True,
+    )
+)
 ARCHIVE_FLAGS = (
     "rich",
     "edit_history",
@@ -143,3 +150,7 @@ async def toggle_archive(owner_id: int, key: str) -> bool:
 async def timezone_button_label(owner_id: int) -> str:
     name = await get_timezone_name(owner_id)
     return _short_zone(name, await get_timezone_offset(owner_id))
+
+
+async def timezone_name(owner_id: int) -> str | None:
+    return await get_timezone_name(owner_id)

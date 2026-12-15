@@ -357,27 +357,22 @@ def blast(moving):
     return tgs("blast", [core, cloud, group(*shards, *cut, stroke(width=9))])
 
 
-def crown():
-    return group(
-        path(
-            [[69, 105], [66, 75], [80, 89], [90, 70], [100, 89], [114, 75], [111, 105]],
-            True,
-        ),
-        stroke(width=7),
-    )
+CROWN = [[58, 114], [53, 66], [74, 84], [90, 56], [106, 84], [127, 66], [122, 114]]
 
 
 def white(king):
-    ring = group(circle(90, 90, 106), stroke(width=24))
-    return tgs("white", [crown(), ring] if king else [ring])
+    """Белая — заполненное кольцо; у дамки корона вырезана из сплошного круга."""
+    if not king:
+        return tgs("white", [group(circle(90, 90, 97), stroke(width=33))])
+    cut = fill() | {"r": 2}  # чётно-нечётное правило: корона остаётся прозрачной
+    return tgs("white", [group(circle(90, 90, 131), path(CROWN, True), cut)])
 
 
 def black(king):
-    rings = [
-        group(circle(90, 90, 126), stroke(width=9)),
-        group(circle(90, 90, 90), stroke(width=9)),
-    ]
-    return tgs("black", [crown(), *rings] if king else rings)
+    """Чёрная — пустая; у дамки вместо внутреннего круга контур короны."""
+    inner = group(path(CROWN, True), stroke(width=9)) if king else None
+    core = inner or group(circle(90, 90, 50), stroke(width=9))
+    return tgs("black", [core, group(circle(90, 90, 121), stroke(width=10))])
 
 
 def digit(n):
@@ -467,3 +462,65 @@ ICONS = (
     }
     | {f"num{n}": (digit(n), f"{n}\ufe0f\u20e3") for n in range(1, 9)}
 )  # fmt: skip
+
+# крупнее и чуть жирнее, чтобы не теряться рядом со значками `tgmacicons` (≈130 из 180)
+_ZOOM = {"x": 1.4, "o": 1.15, "ms_flag": 1.08, "num": 1.14}
+_WEIGHT = 1.1
+
+
+def _fit(data: bytes, zoom: float) -> bytes:
+    lottie = json.loads(gzip.decompress(data))
+
+    def widths(node):
+        if isinstance(node, dict):
+            if node.get("ty") == "st":
+                node["w"]["k"] = round(node["w"]["k"] * _WEIGHT / zoom, 2)
+            for value in node.values():
+                widths(value)
+        elif isinstance(node, list):
+            for value in node:
+                widths(value)
+
+    for layer in lottie["layers"]:
+        scale = layer["ks"]["s"]
+        for frame in scale["k"] if scale["a"] else [{"s": scale["k"]}]:
+            frame["s"][0] *= zoom
+            frame["s"][1] *= zoom
+        widths(layer["shapes"])
+    return gzip.compress(json.dumps(lottie, separators=(",", ":")).encode(), mtime=0)
+
+
+def _zoom(name: str) -> float:
+    return next((z for prefix, z in _ZOOM.items() if name.startswith(prefix)), 1)
+
+
+# у шашек толщины заданы точно
+ICONS = {
+    name: (
+        data if name.startswith(("man_", "king_")) else _fit(data, _zoom(name)),
+        char,
+    )
+    for name, (data, char) in ICONS.items()
+}
+ICONS["shield"] = (
+    tgs(
+        "shield",
+        [
+            group(path([[68, 90], [84, 106], [114, 74]]), stroke()),
+            group(
+                shape(
+                    (90, 26),
+                    ((106, 38), (122, 43), (140, 44)),
+                    (140, 86),
+                    ((140, 122), (118, 144), (90, 156)),
+                    ((62, 144), (40, 122), (40, 86)),
+                    (40, 44),
+                    ((58, 43), (74, 38), (90, 26)),
+                    closed=True,
+                ),
+                stroke(),
+            ),
+        ],
+    ),
+    "🛡",
+)

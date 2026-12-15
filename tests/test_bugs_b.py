@@ -292,12 +292,14 @@ def test_checkers_captured_marker_is_rendered():
 
 
 # --- 19. сапёр ------------------------------------------------------------------
-def test_minesweeper_first_click_mine_is_relocated():
-    from app.features.games.bot.minesweeper import relocate_mine
+def test_first_move_opens_an_area():
+    from app.features.games.bot.minesweeper import adjacent_count, generate_mines
 
-    mines = {0, 1, 2}
-    moved = relocate_mine(4, mines, 1)
-    assert 1 not in moved and len(moved) == 3 and {0, 2} <= moved
+    for index in (0, 14, 35):
+        mines = generate_mines(6, 12, keep_clear=index)
+        assert len(mines) == 12
+        assert index not in mines
+        assert adjacent_count(6, mines, index) == 0
 
 
 def _button_texts(markup):

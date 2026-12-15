@@ -80,5 +80,5 @@ def test_admin_summary_is_rich_with_html_fallback():
         {"users": 2, "new_24h": 1, "dau": 1, "wau": 1, "mau": 1, "banned": 0},
         {"adm.rich.access": "открыт"},
     ).blocks
-    assert [b.type for b in blocks].count("table") == 3
+    assert [b.type for b in blocks].count("details") == 2
     assert rich.Panel("<b>x</b>", None) == "<b>x</b>"

@@ -59,7 +59,7 @@ def _challenge_keyboard(locale: str):
                     style="danger",
                 ),
                 InlineKeyboardButton(
-                    icon_custom_emoji_id=E.add.id,
+                    icon_custom_emoji_id=E.ok.id,
                     text=accept,
                     callback_data="ttt:accept",
                     style="success",

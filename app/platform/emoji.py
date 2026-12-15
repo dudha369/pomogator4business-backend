@@ -106,6 +106,13 @@ class E:
     flag_ru = Emoji("5398017006165305287", "🇷🇺")  # #191
     flag_uk = Emoji("5445118241758257251", "🇺🇦")  # #239
     flag_en = Emoji("5458416160586342331", "🇬🇧")  # #241
+    flag_by = Emoji("5370547112599629768", "🇧🇾")
+    flag_kz = Emoji("5228885231318088701", "🇰🇿")
+    flag_uz = Emoji("5445378486711623503", "🇺🇿")
+    flag_ge = Emoji("5474255312779227745", "🇬🇪")
+    flag_pl = Emoji("5411521663244184810", "🇵🇱")
+    flag_de = Emoji("5409324508299405361", "🇩🇪")
+    flag_us = Emoji("5474446335744680905", "🇺🇸")
 
     # === tgmacicons ===
     claps = Emoji("5258501105293205250", "👏")  # #63
@@ -117,30 +124,31 @@ class E:
     pushpin = Emoji("5258461531464539536", "📌")  # #58
 
     # === pomogator_ui_by_pomogator_app: свой пак (scripts/build_emoji_pack.py) ===
-    back = Emoji("5256246333362186377", "◀️")
+    back = Emoji("5262617212971167944", "◀️")
     # значки игр того же пака: id впишет build_emoji_pack.py
-    x_anim = Emoji("5260209527319475332", "❌")
-    o_anim = Emoji("5260474350707979141", "⭕")
-    bomb_anim = Emoji("5260420234120048683", "💣")
-    ms_flag_anim = Emoji("5260703448558514109", "🚩")
-    blast_anim = Emoji("5260608658630293184", "💥")
-    x_still = Emoji("5260452278871043381", "❌")
-    o_still = Emoji("5260718480944049355", "⭕")
-    bomb = Emoji("5260399059931279162", "💣")
-    ms_flag = Emoji("5260708714188418466", "🚩")
-    blast = Emoji("5260432642280565294", "💥")
-    man_white = Emoji("5260761946013088965", "⚪")
-    man_black = Emoji("5260710810132458267", "⚫")
-    king_white = Emoji("5260331633239699441", "🤍")
-    king_black = Emoji("5260661314929338785", "🖤")
-    num1 = Emoji("5260695215106207032", "1\ufe0f\u20e3")
-    num2 = Emoji("5260717480216672398", "2\ufe0f\u20e3")
-    num3 = Emoji("5260540278455972699", "3\ufe0f\u20e3")
-    num4 = Emoji("5260402336991326024", "4\ufe0f\u20e3")
-    num5 = Emoji("5260264992527134286", "5\ufe0f\u20e3")
-    num6 = Emoji("5260205923841914197", "6\ufe0f\u20e3")
-    num7 = Emoji("5260331324002053741", "7\ufe0f\u20e3")
-    num8 = Emoji("5260316712523313141", "8\ufe0f\u20e3")
+    x_anim = Emoji("5262477617944112783", "❌")
+    o_anim = Emoji("5260255414750080127", "⭕")
+    bomb_anim = Emoji("5262647973526942702", "💣")
+    ms_flag_anim = Emoji("5262995848698046996", "🚩")
+    blast_anim = Emoji("5262819106498846813", "💥")
+    x_still = Emoji("5262614292393402920", "❌")
+    o_still = Emoji("5262797133446163566", "⭕")
+    bomb = Emoji("5262813312587968937", "💣")
+    ms_flag = Emoji("5262989543686056492", "🚩")
+    blast = Emoji("5260509934512029229", "💥")
+    man_white = Emoji("5262748982567805633", "⚪")
+    man_black = Emoji("5262846186267650480", "⚫")
+    king_white = Emoji("5262668701039109952", "🤍")
+    king_black = Emoji("5262625802905759667", "🖤")
+    num1 = Emoji("5262746401292466512", "1\ufe0f\u20e3")
+    num2 = Emoji("5262614855034119902", "2\ufe0f\u20e3")
+    num3 = Emoji("5262788564986406845", "3\ufe0f\u20e3")
+    num4 = Emoji("5262495433468454122", "4\ufe0f\u20e3")
+    num5 = Emoji("5263012070789523079", "5\ufe0f\u20e3")
+    num6 = Emoji("5262855914368575313", "6\ufe0f\u20e3")
+    num7 = Emoji("5262833387265107206", "7\ufe0f\u20e3")
+    num8 = Emoji("5260378907944727258", "8\ufe0f\u20e3")
+    shield = Emoji("5262840701594413376", "🛡")
 
     # === паки игр ===
     ttt_x = Emoji("5404337815045583229", "❌")
@@ -189,7 +197,7 @@ ICON_BY_CHAR = {
 # В тексте сообщений набор шире и «↩️» значит «переслано», а не «назад»
 TEXT_ICONS = ICON_BY_CHAR | {
     "↩": "forward", "⚡": "tools", "⏳": "timer", "⌛": "timer", "🚨": "warning",
-    "✓": "ok", "🏆": "claps", "🤝": "users", "💣": "bomb_anim", "💥": "blast_anim", "🌐": "language", "🛡": "badge", "🌘": "night", "☀": "day", "📖": "guide", "🎁": "gift", "🎙": "mic", "📌": "pushpin",
+    "✓": "ok", "🏆": "claps", "🤝": "users", "💣": "bomb_anim", "💥": "blast_anim", "🌐": "language", "🛡": "shield", "🌘": "night", "☀": "day", "📖": "guide", "🎁": "gift", "🎙": "mic", "📌": "pushpin",
     "🏷": "tag", "🕒": "clock",
 }  # fmt: skip
 # готовые теги и <code>/<pre> (внутри них премиум-эмодзи нельзя) не трогаются
