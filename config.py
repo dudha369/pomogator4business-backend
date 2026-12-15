@@ -173,6 +173,19 @@ class Settings(BaseSettings):
     LINKSCAN_CACHE_TTL_HOURS: float = 24
     LINKSCAN_MAX_LINKS: int = 5  # ссылок из одного сообщения
 
+    # Scamcheck (app/features/scamcheck): проверка нового собеседника по открытым базам, без ключей.
+    # Во внешние базы уходит только числовой id. Условия баз — не проверены юридически.
+    SCAMCHECK_CAS: bool = True  # api.cas.chat (Combot Anti-Spam)
+    SCAMCHECK_LOLS: bool = True  # api.lols.bot
+    SCAMCHECK_CAS_PER_MIN: int = 30
+    SCAMCHECK_LOLS_PER_MIN: int = 30
+    SCAMCHECK_LOLS_SPAM_FACTOR: float = (
+        0  # >0: такой показатель спама у lols = подозрение
+    )
+    SCAMCHECK_HIT_TTL_MINUTES: int = 360  # находка в базе
+    SCAMCHECK_CLEAN_TTL_MINUTES: int = 30  # «не найден»
+    SCAMCHECK_TIMEOUT: float = 3  # секунд на ответ одной базы
+
     AI_API_KEY: str = ""
     AI_MODEL: str = "claude-haiku-5-5"
     AI_API_URL: str = "https://api.anthropic.com/v1/messages"

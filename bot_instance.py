@@ -19,6 +19,7 @@ from app.features.menu.bot import router as menu_router
 from app.features.mirror.bot import router as mirror_router
 from app.features.ops.bot import router as ops_router
 from app.features.ops.middleware import OpsContextMiddleware
+from app.features.scamcheck.bot import router as scamcheck_router
 from app.features.security.bot import router as security_router
 from app.features.settings.bot import router as settings_router
 from app.features.ui_stickers.bot import router as ui_stickers_router
@@ -57,6 +58,9 @@ def setup_routes() -> Dispatcher:
     )  # до архива: смотрит правки, ничего не перехватывая
     dp.include_router(archive_router)
     dp.include_router(alerts_router)
+    dp.include_router(
+        scamcheck_router
+    )  # кнопка `sc:off` под уведомлением о собеседнике
     dp.include_router(ops_router)
     dp.include_router(billing_router)  # оплата Stars: до панели и меню
     dp.include_router(admin_router)  # /admin и ввод текста панели: до меню
