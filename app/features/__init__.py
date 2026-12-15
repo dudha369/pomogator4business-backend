@@ -35,6 +35,7 @@ FEATURES = (
     "ops",
     "profile",
     "reminders",
+    "scamcheck",
     "scheduled",
     "security",
     "settings",
