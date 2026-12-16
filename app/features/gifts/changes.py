@@ -12,10 +12,15 @@ CHANGED = "gift_changed"
 
 def _flags(snap) -> dict:
     payload = (snap or {}).get("payload") or {}
+    # file_id стикера между апдейтами меняется, поэтому подарок сравниваем по id
     return {
+        "gift": (payload.get("gift") or {}).get("id"),
         "convert": payload.get("convert_star_count"),
         "upgrade": bool(payload.get("can_be_upgraded")),
-        "owned": bool(payload.get("owned_gift_id")),
+        "private": bool(payload.get("is_private")),
+        "owned": payload.get("owned_gift_id"),
+        "text": payload.get("text"),
+        "entities": payload.get("entities"),
     }
 
 
@@ -34,4 +39,8 @@ def detect(old, new) -> str | None:
         return CONVERTED
     if before["upgrade"] and not after["upgrade"]:
         return CHANGED
+    # реальный обмен приходит правкой с теми же полями: у обычного подарка, который
+    # можно было обменять, правка без видимых отличий — вероятный обмен
+    if old["kind"] == "gift" and before["convert"] and before == after:
+        return CONVERTED
     return None

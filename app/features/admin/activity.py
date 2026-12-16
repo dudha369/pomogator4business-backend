@@ -40,9 +40,12 @@ async def seen(
     if not due(user_id):
         return
     now = datetime.now(UTC)
-    await queries.touch(user_id, now, username=username, name=name, profile=profile)
+    known = await queries.touch(
+        user_id, now, username=username, name=name, profile=profile
+    )
     day = now.date()
-    if _days.get(user_id) != day.isoformat():
+    # без строки в `bot_users` это не пользователь бота (соперник в игре): в DAU не идёт
+    if known and _days.get(user_id) != day.isoformat():
         await UserDaily.bulk_create(
             [UserDaily(user_id=user_id, day=day)], ignore_conflicts=True
         )

@@ -8,6 +8,19 @@ from app.features.archive.snapshot import GIFT_KINDS
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
 
+_PRIVACY_ERRORS = ("BUTTON_USER_PRIVACY_RESTRICTED", "BUTTON_USER_INVALID")
+
+
+async def send_with_sender_keyboard(send, locale, sender, snap, **kwargs):
+    """`await send(markup)`. Без кнопки профиля повторяем ТОЛЬКО если Telegram отверг
+    именно её (приватность); любая другая ошибка уходит вызывающему с первой попытки."""
+    try:
+        return await send(sender_keyboard(locale, sender, snap, **kwargs))
+    except Exception as exc:
+        if not any(code in str(exc) for code in _PRIVACY_ERRORS):
+            raise
+    return await send(sender_keyboard(locale, sender, snap, profile=False, **kwargs))
+
 
 def link_keyboard(locale, username, message_id):
     """«Перейти к сообщению»: ссылка, если есть username, иначе тост."""

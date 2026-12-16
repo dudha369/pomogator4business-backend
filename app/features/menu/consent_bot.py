@@ -1,8 +1,8 @@
 """Шлюз согласия на уровне апдейта (зовёт `admin.middleware.AccessMiddleware`).
 
 Без принятых условий текущей версии (`consent.has_consent`):
-- личка: проходят `/start`, `/paysupport`, `/terms`, выбор языка, кнопки согласия и кнопки
-  рассылок; на остальное — экран согласия (не чаще раза в `PROMPT_EVERY_DM` секунд);
+- личка: проходят `/start`, `/paysupport`, `/terms`, выбор языка, кнопки согласия, кнопки
+  рассылок и игр (их нажимают соперники, не пользователи бота); на остальное — экран согласия (не чаще раза в `PROMPT_EVERY_DM` секунд);
 - бизнес-апдейты владельца отбрасываются целиком (архив, команды, автоответчик, linkscan),
   владельцу — напоминание в личку не чаще раза в `PROMPT_EVERY_BIZ` секунд;
 - подключение (`business_connection`), оплата (`pre_checkout_query`, `successful_payment`)
@@ -10,6 +10,7 @@
 
 import time
 
+from app.features.games.callbacks import GAME_PREFIXES
 from app.features.menu.consent import has_consent
 from app.platform.i18n import t
 from app.platform.tasks import spawn
@@ -24,7 +25,7 @@ OPEN_MENU_ACTIONS = frozenset(
 )
 # кнопки рассылок: служебная рассылка («примите новые условия») идёт и без согласия,
 # её кнопки ведут в меню, а меню само покажет согласие
-OPEN_CALLBACK_PREFIXES = ("bc:",)
+OPEN_CALLBACK_PREFIXES = ("bc:", *GAME_PREFIXES)
 
 PROMPT_EVERY_DM = 30
 PROMPT_EVERY_BIZ = 12 * 3600

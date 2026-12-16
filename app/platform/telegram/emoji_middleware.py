@@ -19,7 +19,8 @@ logger = logging.getLogger("bot.emoji")
 
 # Только ошибки про эмодзи: повтор на «message is not modified» испортил бы сообщение
 _TAGS = re.compile(r"<tg-emoji[^>]*>.*?</tg-emoji>", re.S)
-_EMOJI_ERROR = re.compile(r"emoji|icon|DOCUMENT_INVALID", re.IGNORECASE)
+# «emoji stickers» — отказ в самом стикере (подарки), повтор без премиума не поможет
+_EMOJI_ERROR = re.compile(r"emoji(?! stickers)|icon|DOCUMENT_INVALID", re.IGNORECASE)
 
 
 def _map_buttons(markup, change):

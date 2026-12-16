@@ -98,6 +98,7 @@ class Settings(BaseSettings):
     SECURITY_FREEZE_HOURS: int = 1  # срок заморозки по умолчанию
     SECURITY_EVENTS_RETENTION_DAYS: int = 30
     SECURITY_DM_PER_MINUTE: int = 40  # сообщений и нажатий в личке бота на человека
+    SECURITY_GAME_PER_MINUTE: int = 120  # ходов в играх на человека
     SECURITY_API_PER_MINUTE: int = 240  # запросов мини-приложения на человека
     SECURITY_CMD_BURST_PER_MINUTE: int = (
         60  # команд владельца в бизнес-чатах (только сигнал)

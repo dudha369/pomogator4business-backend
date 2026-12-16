@@ -1,5 +1,6 @@
 """Задача 42б: жёсткое согласие, /terms и /paysupport, отказ от рекламных рассылок."""
 
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -9,18 +10,21 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from app.features.admin import activity, gate
+from app.features.admin import activity, flags, gate
 from app.features.admin.middleware import AccessMiddleware
+from app.features.admin.models import UserDaily
 from app.features.broadcast import segments
+from app.features.games.callbacks import GAME_PREFIXES
 from app.features.history import rules
 from app.features.menu import consent, consent_bot, screens, service
 from app.features.menu.consent import CONSENT_VERSION
 from app.features.menu.models import BotUser
 from app.features.menu.screens import Ctx
+from app.features.security import limiter, signals
 from app.platform.api import setup_routers
 from app.platform.api.errors import install_error_handlers
 from app.platform.ttl_cache import clear_all
-from config import settings
+from config import ROOT_DIR, settings
 from tests.conftest import CONNECTION_ID, OWNER_ID, init_data_headers
 
 USER = 7001
@@ -126,6 +130,50 @@ async def test_other_dm_gets_consent_screen_once(database):
 async def test_consent_buttons_pass(database, data):
     result, _ = await _run(_press(data))
     assert result == "passed"
+
+
+@pytest.mark.parametrize(
+    "data",
+    ["ttt:accept", "chk:12", "ms:cell:3", "g2048:left", "quiz:0:1", "rps:rock"],
+)
+async def test_game_buttons_pass_for_opponent_without_consent(database, data):
+    result, bot = await _run(_press(data))
+    assert result == "passed" and not bot.send_message.called
+    assert not await BotUser.filter(user_id=USER).exists()
+
+
+async def test_opponent_ignores_closed_access(database):
+    await flags.put("access", {"mode": "admins", "new_per_day": 0}, OWNER_ID)
+    clear_all()
+    result, _ = await _run(_press("ttt:accept"))
+    assert result == "passed"
+    result, _ = await _run(_press("m:agree"))
+    assert result is None
+
+
+async def test_game_presses_have_own_limit_without_signals(database, monkeypatch):
+    monkeypatch.setattr(settings, "SECURITY_DM_PER_MINUTE", 1)
+    limiter.reset()
+    signalled = []
+    monkeypatch.setattr(signals, "record", lambda *a, **kw: signalled.append(a))
+    for _ in range(3):
+        result, _ = await _run(_press("g2048:left"))
+        assert result == "passed"
+    assert not signalled
+
+
+def test_every_game_button_is_public():
+    """Новая кнопка в игре без префикса в `GAME_PREFIXES` уронит этот тест."""
+    found = set()
+    for path in (ROOT_DIR / "app/features/games/bot").glob("*.py"):
+        source = path.read_text(encoding="utf-8")
+        found.update(re.findall(r'f?"([a-z0-9]+:)[a-z{]', source))
+    assert found == set(GAME_PREFIXES)
+
+
+async def test_opponent_is_not_counted_as_active_user(database):
+    await activity.seen(USER + 5)
+    assert not await UserDaily.filter(user_id=USER + 5).exists()
 
 
 async def test_setting_buttons_blocked_with_toast(database):

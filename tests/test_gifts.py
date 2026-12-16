@@ -1,10 +1,13 @@
 """Подарки (задача 27): формы апдейтов, карточка-видео, уведомления об удалении и правках."""
 
 import json
+import logging
 import time
 import types
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import SendSticker
 from aiogram.types import Gift, GiftInfo, Sticker
 
 from app.features.archive.bot.deleted import on_business_deleted
@@ -84,11 +87,12 @@ def test_shape_has_no_content():
     }
     shape = shapes.message_shape("business_message", message)
     dumped = json.dumps(shape, ensure_ascii=False)
-    for secret in ("Секретное", "SECRET", "777", "12345", "личная", "5"):
-        assert secret not in dumped.replace("business_message", "")
+    for secret in ("Секретное", "SECRET", "личная"):
+        assert secret not in dumped
     gift = shape["gifts"]["gift"]
     assert gift["flags"] == {"can_be_upgraded": True, "is_private": False}
     assert gift["has_text"] is True and "convert_star_count" in gift["keys"]
+    assert gift["stars"] == {"convert_star_count": 12345, "star_count": 777}
 
 
 def test_shape_origin_is_whitelisted_and_non_gift_is_none():
@@ -169,9 +173,15 @@ def test_detect_conversion_and_changes():
     assert changes.detect(old, None) == changes.CHANGED
     assert changes.detect(old, {"kind": "other"}) == changes.CHANGED
     assert changes.detect(old, _snap("unique_gift")) == changes.CHANGED
-    assert (
-        changes.detect(old, _snap(convert_star_count=25, can_be_upgraded=True)) is None
-    )
+    # те же поля после правки — так выглядит реальный обмен
+    assert changes.detect(old, old) == changes.CONVERTED
+    assert changes.detect(old, _snap(convert_star_count=25)) == changes.CHANGED
+    plain = _snap(convert_star_count=12, owned_gift_id="o")
+    assert changes.detect(plain, plain) == changes.CONVERTED  # реальный обмен
+    edited = _snap(convert_star_count=12, owned_gift_id="o", text="другая")
+    assert changes.detect(plain, edited) is None
+    unique = _snap("unique_gift", convert_star_count=12)
+    assert changes.detect(unique, unique) is None
     assert changes.detect({"kind": "text"}, None) is None
     assert set(GIFT_KINDS) == {"gift", "unique_gift", "gift_upgrade"}
 
@@ -358,8 +368,57 @@ async def test_unparsed_edit_of_gift_notifies_without_losing_history(ready, bot)
 
 async def test_edit_without_relevant_change_is_silent(ready, bot):
     msg = await _gift_message(bot, _regular())
-    await _edit(bot, msg, gift=_regular())
+    await _edit(bot, msg, gift=_regular("новая подпись"))
     assert bot.sent == []
+
+
+async def test_identical_edit_means_exchange_and_notifies_once(ready, bot):
+    msg = await _gift_message(bot, _regular())
+    await _edit(bot, msg, gift=_regular())
+    await _edit(bot, msg, gift=_regular())
+    (notice,) = bot.sent
+    assert "похоже, обменян" in notice["text"]
+    assert "⭐ 12" in strip_tags(notice["text"])
+    (event,) = await get_recent_archive(CONNECTION_ID, 10)
+    assert event["edit_kind"] == changes.CONVERTED
+
+
+# --------------------- стикер, который Telegram не принимает ----------------------
+
+
+def _refuse_stickers(bot, monkeypatch, calls):
+    async def send_sticker(**kw):
+        calls.append(kw)
+        raise TelegramBadRequest(
+            method=SendSticker(chat_id=1, sticker="x"),
+            message="Bad Request: can't send emoji stickers in messages",
+        )
+
+    monkeypatch.setattr(bot, "send_sticker", send_sticker)
+
+
+async def test_refused_sticker_becomes_card_without_alert(
+    ready, bot, fake_download, monkeypatch, caplog
+):
+    calls = []
+    _refuse_stickers(bot, monkeypatch, calls)
+    msg = await _gift_message(bot, _regular())
+    await on_business_deleted(deleted_event(CHAT, [msg.message_id]), bot)
+    assert len(calls) == 1  # без повтора «без профиля»
+    assert [kind for kind, _ in bot.media_sent] == ["animation"] and bot.sent == []
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+async def test_refused_sticker_without_card_leaves_text_with_buttons(
+    ready, bot, monkeypatch
+):
+    _refuse_stickers(bot, monkeypatch, [])
+    monkeypatch.setattr(settings, "GIFT_VIDEO", False)
+    msg = await _gift_message(bot, _regular())
+    await on_business_deleted(deleted_event(CHAT, [msg.message_id]), bot)
+    (notice,) = bot.sent
+    buttons = notice["reply_markup"].inline_keyboard
+    assert "archive:delete_notice" in {b.callback_data for row in buttons for b in row}
 
 
 async def test_gift_edit_is_observed_with_old_kind(ready, bot, monkeypatch):
