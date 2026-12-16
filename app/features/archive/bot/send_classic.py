@@ -11,7 +11,10 @@ from aiogram.types import (
 )
 
 from app.features.archive import service
-from app.features.archive.bot.keyboards import delete_keyboard, sender_keyboard
+from app.features.archive.bot.keyboards import (
+    delete_keyboard,
+    send_with_sender_keyboard,
+)
 from app.features.archive.bot.media_io import (
     CAPTIONABLE,
     NO_CAPTION,
@@ -25,7 +28,6 @@ from app.features.archive.render.classic import (
     before_after,
     build_notice,
 )
-from app.features.archive.service import gift_sticker_id
 from app.features.archive.snapshot import GIFT_KINDS
 from app.features.gifts import notices as gift_notices
 from app.features.history.snapshot import FILE_KINDS
@@ -65,9 +67,10 @@ async def deleted(
 ):
     kind = snap["kind"]
     banner_key = service.rescued_banner_key(kind) if rescued else None
-    if kind in GIFT_KINDS and await gift_notices.deleted(
-        bot, chat_id, locale, mention, sender, snap, header_key, own
-    ):
+    if kind in GIFT_KINDS:  # подарки целиком на стороне gifts: карточка, стикер, текст
+        await gift_notices.deleted(
+            bot, chat_id, locale, mention, sender, snap, header_key, own
+        )
         return
     is_file = kind in FILE_KINDS
     delete_one = delete_keyboard(locale)
@@ -92,29 +95,20 @@ async def deleted(
             logger.exception("Не удалось отправить сохранённое медиа (%s)", kind)
             send_failed = True
 
-    resend = bool(
-        (kind in NO_CAPTION and file)
-        or kind in RESENDABLE_DATA
-        or (kind in GIFT_KINDS and gift_sticker_id(snap))
-    )
-    if resend:
-        for profile in (True, False):  # профиль может быть закрыт приватностью
-            try:
-                markup = sender_keyboard(
-                    locale,
-                    sender,
-                    snap,
-                    profile=profile,
-                    own=own,
-                    banner_key=banner_key,
-                )
-                await send_media(bot, chat_id, snap, file, markup=markup)
-                return
-            except Exception:
-                logger.exception(
-                    "Не удалось отправить сохранённое содержимое (%s)", kind
-                )
-        send_failed = True
+    if (kind in NO_CAPTION and file) or kind in RESENDABLE_DATA:
+        try:
+            await send_with_sender_keyboard(
+                lambda markup: send_media(bot, chat_id, snap, file, markup=markup),
+                locale,
+                sender,
+                snap,
+                own=own,
+                banner_key=banner_key,
+            )
+            return
+        except Exception:
+            logger.exception("Не удалось отправить сохранённое содержимое (%s)", kind)
+            send_failed = True
 
     text = build_notice(
         locale,

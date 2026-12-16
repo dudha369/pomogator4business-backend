@@ -42,6 +42,16 @@ LIST_COLUMNS = (
 )
 
 
+async def has_archive_event(connection_id, chat_id, message_id, edit_kind) -> bool:
+    """Есть ли уже в журнале правка этого вида для сообщения."""
+    return await ArchiveLog.filter(
+        connection_id=connection_id,
+        chat_id=chat_id,
+        message_id=message_id,
+        edit_kind=edit_kind,
+    ).exists()
+
+
 async def log_archive_event(
     connection_id,
     chat_id,

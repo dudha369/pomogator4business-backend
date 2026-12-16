@@ -29,6 +29,7 @@ from app.features.admin.gate import (
     user_block,
 )
 from app.features.admin.roles import is_staff
+from app.features.games.callbacks import GAME_PREFIXES
 from app.features.menu import consent_bot
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
@@ -141,13 +142,14 @@ async def _blocked(event: Update, data: dict, user_id: int, kind: str) -> bool:
     """Бан, заморозка, перерыв, закрытый доступ, ограничитель. True — апдейт отброшен;
     мягкие ограничения бизнес-апдейта пишутся в `data["restricted"]`."""
     if kind == "dm":
-        block = await user_block(user_id)
+        game = _is_game_press(event)
+        block = await user_block(user_id, guest=game)
         if block is None and event.message and await _new_and_closed(user_id):
             block = Block("not_allowed", "registration")
         if block:
             await _notify(event, data["bot"], block)
             return True
-        return await _too_fast(event, user_id, data["bot"])
+        return await _too_fast(event, user_id, data["bot"], game=game)
     if banned := await ban_of(user_id):
         logger.debug("апдейт забаненного владельца отброшен: %s", banned.code)
         return True
@@ -162,14 +164,26 @@ async def _blocked(event: Update, data: dict, user_id: int, kind: str) -> bool:
     return False
 
 
-async def _too_fast(update: Update, user_id: int, bot) -> bool:
+def _is_game_press(update: Update) -> bool:
+    callback = update.callback_query
+    return bool(callback and (callback.data or "").startswith(GAME_PREFIXES))
+
+
+async def _too_fast(update: Update, user_id: int, bot, *, game: bool) -> bool:
     """Общий ограничитель личной переписки с ботом: сообщения и нажатия. Сверх нормы апдейт
-    отбрасывается (нажатие получает короткий тост), в оценку риска идёт сигнал."""
+    отбрасывается (нажатие получает короткий тост), в оценку риска идёт сигнал.
+    Ходы в играх считаются отдельно, с большим порогом и без сигнала: они частые."""
     from app.features.security import limiter, signals
 
-    if limiter.hit("dm", user_id, settings.SECURITY_DM_PER_MINUTE) is None:
+    scope, limit = (
+        ("game", settings.SECURITY_GAME_PER_MINUTE)
+        if game
+        else ("dm", settings.SECURITY_DM_PER_MINUTE)
+    )
+    if limiter.hit(scope, user_id, limit) is None:
         return False
-    signals.record(user_id, "rate_limited")
+    if not game:
+        signals.record(user_id, "rate_limited")
     if callback := update.callback_query:
         locale = await get_locale(user_id)
         await bot.answer_callback_query(

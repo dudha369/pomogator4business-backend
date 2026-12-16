@@ -5,7 +5,7 @@ import time
 
 from app.features.archive import capacity
 from app.features.archive.bot.notices import notice_allowed
-from app.features.archive.queries import log_archive_event
+from app.features.archive.queries import has_archive_event, log_archive_event
 from app.features.gifts import changes, notices, probe
 from app.features.history.service import get_history_entry, save_history
 from app.features.history.snapshot import entry_snapshot
@@ -35,6 +35,11 @@ async def handle(bot, message, snap) -> bool:
     change = changes.detect(old, snap)
     if change is None:
         return False
+    # обмен бывает один раз: повторная такая же правка — без уведомления и записи
+    if change == changes.CONVERTED and await has_archive_event(
+        connection["connection_id"], chat_id, message_id, change
+    ):
+        return True
 
     owner_id = connection["owner_id"]
     notice_id = None

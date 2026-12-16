@@ -62,8 +62,9 @@ async def freeze_of(user_id: int) -> Block | None:
     return Block("frozen", row["reason"], row["until"])
 
 
-async def user_block(user_id: int) -> Block | None:
-    """Для личных сообщений боту и мини-приложения. Персонал проходит всегда."""
+async def user_block(user_id: int, *, guest: bool = False) -> Block | None:
+    """Для личных сообщений боту и мини-приложения. Персонал проходит всегда.
+    `guest` — нажатие в игре: соперник не регистрируется, режим доступа его не касается."""
     if await is_staff(user_id):
         return None
     if block := await ban_of(user_id):
@@ -73,6 +74,8 @@ async def user_block(user_id: int) -> Block | None:
     maintenance = await flags.maintenance()
     if maintenance and maintenance.active:
         return Block("maintenance", maintenance.text, maintenance.until)
+    if guest:
+        return None
     access = await flags.access()
     if access["mode"] == "admins" or (
         access["mode"] == "beta" and BETA not in await labels_of(user_id)

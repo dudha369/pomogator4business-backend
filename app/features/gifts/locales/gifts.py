@@ -8,14 +8,14 @@ def _header(title: str, chat: str) -> str:
 
 
 RU = {
-    "gifts.converted_header": _header("Подарок обменян на звёзды!", "Чат"),
+    "gifts.converted_header": _header("Подарок, похоже, обменян на звёзды", "Чат"),
     "gifts.changed_header": _header("Сообщение о подарке изменено!", "Чат"),
 }
 EN = {
-    "gifts.converted_header": _header("Gift exchanged for Stars!", "Chat"),
+    "gifts.converted_header": _header("Gift was likely exchanged for Stars", "Chat"),
     "gifts.changed_header": _header("Gift message changed!", "Chat"),
 }
 UK = {
-    "gifts.converted_header": _header("Подарунок обміняно на зірки!", "Чат"),
+    "gifts.converted_header": _header("Подарунок, схоже, обміняно на зірки", "Чат"),
     "gifts.changed_header": _header("Повідомлення про подарунок змінено!", "Чат"),
 }
