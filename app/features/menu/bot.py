@@ -321,6 +321,13 @@ async def cmd_settings(message: Message, state: FSMContext, bot: Bot):
     await _show(message, user, state, bot, "set", edit=False)
 
 
+@router.message(Command("language"), F.chat.type == "private")
+async def cmd_language(message: Message, state: FSMContext, bot: Bot):
+    user = message.from_user
+    await service.register(user.id)
+    await _show(message, user, state, bot, "set_lang", edit=False)
+
+
 @router.message(Command("terms"), F.chat.type == "private")
 async def cmd_terms(message: Message, state: FSMContext, bot: Bot):
     """Условия, политика и поддержка; работает и без согласия."""

@@ -3,7 +3,7 @@
 (см. app/platform/telegram/registry.py); остальные — только в бизнес-чатах.
 
 Роутер подключается последним в bot_instance.setup_routes(), поэтому
-служебные /start, /language, /archive и т.п. из app/features/settings/bot.py
+служебные /start, /language, /settings и т.п. из app/features/menu/bot.py
 обрабатываются раньше и сюда не попадают."""
 
 import logging

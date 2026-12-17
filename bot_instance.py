@@ -21,7 +21,6 @@ from app.features.ops.bot import router as ops_router
 from app.features.ops.middleware import OpsContextMiddleware
 from app.features.scamcheck.bot import router as scamcheck_router
 from app.features.security.bot import router as security_router
-from app.features.settings.bot import router as settings_router
 from app.features.ui_stickers.bot import router as ui_stickers_router
 from app.features.userbot.bot import router as userbot_router
 from app.platform.telegram.dm import router as bot_commands_router
@@ -70,7 +69,6 @@ def setup_routes() -> Dispatcher:
     dp.include_router(menu_router)  # до зеркала: /start работает и при вводе токена
     dp.include_router(mirror_router)
     dp.include_router(games_router)
-    dp.include_router(settings_router)
     dp.include_router(userbot_router)
     dp.include_router(ui_stickers_router)
     dp.include_router(ai_drafts_router)

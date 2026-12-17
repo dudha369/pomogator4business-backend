@@ -776,7 +776,11 @@ async def test_foreign_text_is_html_escaped(connection, bot, alerts_bot, scans):
         make_message(None, document=doc("<b>x</b>.pdf.exe", unique="e" * 16)), bot
     )
     await drain()
-    link_text, file_text = (m["text"] for m in alerts_bot.sent)
+    # scans run concurrently, so the two alerts arrive in any order
+    texts = [m["text"] for m in alerts_bot.sent]
+    assert len(texts) == 2
+    (file_text,) = (t for t in texts if ".pdf.exe" in t)
+    (link_text,) = (t for t in texts if t != file_text)
     assert "a=1&amp;b=&lt;2&gt;" in link_text
     assert "<code>&lt;b&gt;x&lt;/b&gt;.pdf.exe</code>" in file_text
 

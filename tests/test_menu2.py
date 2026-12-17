@@ -390,6 +390,22 @@ async def test_language_from_settings_returns_to_settings(database):
     assert await get_locale(USER) == "en" and "Settings" in message.last["text"]
 
 
+async def test_language_command_opens_settings_language_screen(database):
+    await onboard()
+    await set_locale(USER, "uk")
+    state = make_state()
+    message = FakeMessage(USER, "/language")
+    await menu_bot.cmd_language(message, state, FakeBot())
+    markup = message.sent[0]["reply_markup"]
+    buttons = {b.callback_data: b for row in markup.inline_keyboard for b in row}
+    assert {"m:sl:ru", "m:sl:uk", "m:sl:en", "m:set"} <= set(buttons)
+    assert buttons["m:sl:uk"].style == "success" and not buttons["m:sl:en"].style
+    assert all(buttons[f"m:sl:{c}"].icon_custom_emoji_id for c in ("ru", "uk", "en"))
+
+    await press(message, "m:sl:en", state)
+    assert await get_locale(USER) == "en" and "Settings" in message.last["text"]
+
+
 async def test_timezone_preset_and_manual_input(database):
     await onboard()
     message, state = await start()
@@ -481,16 +497,6 @@ async def test_settings_command_opens_screen_and_old_settings_are_gone(database)
     message = FakeMessage(USER, "/settings")
     await menu_bot.cmd_settings(message, state, FakeBot())
     assert "Настройки" in message.sent[0]["text"]
-    from app.features.settings import bot as old
-
-    for name in (
-        "PrefixState",
-        "cb_modules",
-        "cb_toggle",
-        "cmd_settings",
-        "on_new_prefix",
-    ):
-        assert not hasattr(old, name)
     assert "settings.current_prefix" not in LOCALES["ru"]
 
 

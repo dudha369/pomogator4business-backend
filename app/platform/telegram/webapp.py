@@ -1,5 +1,5 @@
 """Общая кнопка на мини-приложение — используется и в уведомлении о
-подключении (app/features/connection/bot.py), и в /start (app/features/settings/bot.py).
+подключении (app/features/connection/bot.py), и в /start (app/features/menu/).
 """
 
 from aiogram.types import InlineKeyboardMarkup, WebAppInfo

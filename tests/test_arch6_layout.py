@@ -100,7 +100,6 @@ def test_new_features_are_registered():
         "miniapp",
         "mirror",
         "scheduled",
-        "settings",
         "stats",
         "story",
         "voice_effects",
