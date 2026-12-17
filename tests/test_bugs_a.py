@@ -121,25 +121,6 @@ async def test_spam_and_tr_send_plain_text(connection, monkeypatch):
     assert effective_parse_mode(bot.edited[-1]) is None
 
 
-async def test_archive_view_escapes_old_text(connection, monkeypatch):
-    import types
-
-    from app.features.settings import bot as settings
-
-    async def fake_recent(*_a):
-        return [{"event": "deleted", "chat_id": 7, "old_text": EVIL}]
-
-    monkeypatch.setattr(settings, "get_recent_archive", fake_recent)
-    answers = []
-
-    async def answer(text, **kw):
-        answers.append(text)
-
-    msg = types.SimpleNamespace(from_user=types.SimpleNamespace(id=42), answer=answer)
-    await settings.cmd_archive_view(msg)
-    assert "&lt;b&gt;" in answers[-1] and "<b>" not in answers[-1]
-
-
 # --- 10. префикс ---------------------------------------------------------------
 @pytest.mark.parametrize(
     "prefix, ok",

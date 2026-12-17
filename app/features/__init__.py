@@ -38,7 +38,6 @@ FEATURES = (
     "scamcheck",
     "scheduled",
     "security",
-    "settings",
     "stats",
     "story",
     "templates",

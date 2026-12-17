@@ -736,10 +736,3 @@ def test_menu_logic_layers_do_not_import_aiogram():
             module = getattr(node, "module", None) or ""
             names = [a.name for a in getattr(node, "names", [])]
             assert "aiogram" not in module and "aiogram" not in names, name
-
-
-def test_settings_start_command_moved_to_menu():
-    source = (
-        Path(__file__).resolve().parent.parent / "app/features/settings/bot.py"
-    ).read_text(encoding="utf-8")
-    assert 'Command("start")' not in source and "cmd_start" not in source
