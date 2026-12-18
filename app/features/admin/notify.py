@@ -5,16 +5,47 @@ import logging
 from app.features.admin import service
 from app.features.admin.roles import root_ids
 from app.features.ops import notify as ops_notify
+from app.features.ops.notice import View, code, panel
 from app.platform.i18n import t
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.admin")
 
 
-def _until(ts: int | None, locale: str) -> str:
-    from app.features.admin.screens import utc
-
-    return t("adm.mt.until", locale, until=utc(ts)) if ts else ""
+def _rows(view: View, kind: str, actor: int, info: dict) -> list:
+    who = view.row("user", "admin", code(actor))
+    if kind == "maintenance":
+        if info["mode"] is None:
+            return [
+                who,
+                view.row("ok", "description", view.t("admin.notice.maintenance_off")),
+            ]
+        rows = [
+            who,
+            view.row("tools", "description", view.t("admin.notice.maintenance_on")),
+            view.row("settings", "mode", view.t(f"adm.mt.{info['mode']}")),
+        ]
+        if info.get("until"):
+            rows.append(view.row("clock", "until", view.time(info["until"])))
+        return rows
+    if kind == "admin_set":
+        return [
+            who,
+            view.row("add", "description", view.t("admin.notice.admin_set")),
+            view.row("user", "target", code(info["target"])),
+            view.row("badge", "role", view.t(f"adm.role.{info['role']}")),
+        ]
+    if kind == "admin_remove":
+        return [
+            who,
+            view.row("minus", "description", view.t("admin.notice.admin_remove")),
+            view.row("user", "target", code(info["target"])),
+        ]
+    return [
+        who,
+        view.row("mercy", "description", view.t("admin.notice.amnesty")),
+        view.row("users", "unbanned", str(info["count"])),
+    ]
 
 
 async def _emit(kind: str, actor: int, **info) -> None:
@@ -22,46 +53,11 @@ async def _emit(kind: str, actor: int, **info) -> None:
     ids = frozenset(root_ids() - {actor})
     if not ids:
         return
+    dot = "warn" if kind == "maintenance" and info["mode"] else "ok"
 
-    def render(locale: str):
-        if kind == "maintenance":
-            if info["mode"] is None:
-                return t("admin.notice.maintenance_off", locale, actor=actor), None
-            mode = t(f"adm.mt.{info['mode']}", locale)
-            until = _until(info.get("until"), locale)
-            return (
-                t(
-                    "admin.notice.maintenance_on",
-                    locale,
-                    actor=actor,
-                    mode=mode,
-                    until=until,
-                ),
-                None,
-            )
-        if kind == "admin_set":
-            role = t(f"adm.role.{info['role']}", locale)
-            return (
-                t(
-                    "admin.notice.admin_set",
-                    locale,
-                    actor=actor,
-                    target=info["target"],
-                    role=role,
-                ),
-                None,
-            )
-        if kind == "admin_remove":
-            return (
-                t(
-                    "admin.notice.admin_remove",
-                    locale,
-                    actor=actor,
-                    target=info["target"],
-                ),
-                None,
-            )
-        return t("admin.notice.amnesty", locale, actor=actor, count=info["count"]), None
+    def render(view: View):
+        title = view.t("ops.title.action")
+        return panel(dot, title, _rows(view, kind, actor, info)), None
 
     try:
         await ops_notify.send_to_admins(render, ids=ids)

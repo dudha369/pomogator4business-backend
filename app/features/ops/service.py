@@ -28,6 +28,8 @@ class Item:
     severity: int
     sample: str
     n: int = 1
+    description: str = ""
+    benign: bool = False
 
 
 @dataclass
@@ -127,6 +129,7 @@ async def _upsert(item: Item, now: int) -> ErrorEvent:
                 first_build=build,
                 last_build=build,
                 sample=item.sample,
+                description=item.description,
             )
         except IntegrityError:  # второй процесс (деплой) успел раньше
             row = await ErrorEvent.get(fingerprint=item.fingerprint)
@@ -136,6 +139,7 @@ async def _upsert(item: Item, now: int) -> ErrorEvent:
         last_build=build,
         place=item.place,
         sample=item.sample,
+        description=item.description,
         severity=max(row.severity, item.severity),
     )
     return await ErrorEvent.get(id=row.id)
@@ -147,6 +151,8 @@ async def process(items: list[Item], now: int | None = None) -> list[Decision]:
     decisions = []
     for item in items:
         row = await _upsert(item, now)
+        if item.benign:
+            continue
         kind = decide(
             critical=row.severity == 1,
             count=row.count,

@@ -62,6 +62,14 @@ def sent_admin(monkeypatch):
     return fake
 
 
+def _to(call):
+    return call.args[0] if call.args else call.kwargs["chat_id"]
+
+
+def _text(call):
+    return call.args[1] if len(call.args) > 1 else call.kwargs["text"]
+
+
 async def _event(user_id, kind="rate_limited", weight=10.0, count=1, age=0.0):
     row = await SecurityEvent.create(
         user_id=user_id, kind=kind, weight=weight, details={"count": count}
@@ -164,9 +172,9 @@ async def test_first_threshold_only_complains(world, sent_admin):
     complaint = await SecurityComplaint.get(user_id=USER)
     assert complaint.status == "open" and complaint.events
     assert await gate.freeze_of(USER) is None  # заморозки нет
-    sent_to = {c.args[0] for c in sent_admin.send_message.await_args_list}
+    sent_to = {_to(c) for c in sent_admin.send_message.await_args_list}
     assert sent_to == {ROOT, STAFF}  # жалоба ушла root и admin, support не получает
-    text = sent_admin.send_message.await_args.args[1]
+    text = _text(sent_admin.send_message.await_args)
     assert str(USER) in text and "rate_limited" not in text  # виды переведены
 
 
@@ -195,7 +203,7 @@ async def test_autofreeze_after_unanswered_complaint(world, sent_admin):
     assert (await SecurityComplaint.get(user_id=USER)).status == "frozen"
     entry = await AdminAudit.get(action="freeze_auto")
     assert entry.actor_id == 0 and entry.target_id == USER
-    users_told = [c.args[0] for c in sent_admin.send_message.await_args_list]
+    users_told = [_to(c) for c in sent_admin.send_message.await_args_list]
     assert USER in users_told  # пользователь получил объяснение
     assert users_told.count(ROOT) >= 2  # жалоба и сообщение об автозаморозке
 

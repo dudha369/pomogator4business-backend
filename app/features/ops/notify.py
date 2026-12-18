@@ -1,6 +1,5 @@
 """Отправка оповещений администраторам (ADMIN_USER_IDS) основным ботом."""
 
-import html
 import logging
 import time
 from collections.abc import Callable
@@ -11,13 +10,22 @@ from aiogram.types import InlineKeyboardMarkup
 from app.features.admin.roles import admin_ids
 from app.features.ops import service
 from app.features.ops.models import ErrorEvent
+from app.features.ops.notice import (
+    DEFAULT_OFFSET,
+    Row,
+    View,
+    code,
+    esc,
+    panel,
+)
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
-from db.models.user_locale import get_locale
+from db.models.user_locale import get_locale, get_timezone_offset
 
 logger = logging.getLogger("bot.ops")
 
-Render = Callable[[str], tuple[str, InlineKeyboardMarkup | None]]
+# получатель → (HTML или Panel, клавиатура)
+Render = Callable[[View], tuple[str, InlineKeyboardMarkup | None]]
 
 
 def _bot():
@@ -27,42 +35,72 @@ def _bot():
 
 
 def fmt_time(ts: int | None) -> str:
+    """Время в UTC для экранов админ-панели (не уведомлений)."""
     if not ts:
         return "—"
     return datetime.fromtimestamp(ts, UTC).strftime("%d.%m %H:%M")
 
 
-def esc(value) -> str:
-    return html.escape(str(value), quote=False)
-
-
-async def _locale(user_id: int) -> str:
+async def view_of(user_id: int) -> View:
     try:
-        return await get_locale(user_id)
-    except Exception:  # БД может быть недоступна: тогда русский
-        return "ru"
+        return View(await get_locale(user_id), await get_timezone_offset(user_id))
+    except Exception:  # БД может быть недоступна: тогда русский и пояс по умолчанию
+        return View("ru", DEFAULT_OFFSET)
+
+
+async def deliver(
+    user_id: int, text: str, markup=None, *, silent: bool = False
+) -> None:
+    """Одно сообщение: Rich, при отказе — обычный HTML того же содержимого."""
+    if rich := getattr(text, "rich", None):
+        try:
+            await _bot().send_rich_message(
+                chat_id=user_id,
+                rich_message=rich,
+                reply_markup=markup,
+                disable_notification=silent,
+            )
+            return
+        except Exception as exc:
+            logger.warning(
+                "Rich-уведомление администратору %s не доставлено: %s",
+                user_id,
+                type(exc).__name__,
+            )
+    await _bot().send_message(
+        chat_id=user_id,
+        text=str(text),
+        parse_mode="html",
+        reply_markup=markup,
+        disable_notification=silent,
+    )
+
+
+async def edit(message, text: str, markup) -> None:
+    """Правка уведомления на месте (тот же запасной путь, что у отправки)."""
+    if rich := getattr(text, "rich", None):
+        try:
+            await message.edit_text(rich_message=rich, reply_markup=markup)
+            return
+        except Exception as exc:
+            if "not modified" in str(exc):
+                return
+            logger.warning("Rich-уведомление не обновилось: %s", type(exc).__name__)
+    await message.edit_text(str(text), parse_mode="html", reply_markup=markup)
 
 
 async def send_to_admins(
     render: Render, *, silent: bool = False, ids: frozenset[int] | None = None
 ) -> int:
-    """Рассылает всем администраторам, текст — на языке каждого. Не бросает."""
+    """Рассылает всем администраторам, вид — на языке и в поясе каждого. Не бросает."""
     sent = 0
     for user_id in sorted(ids if ids is not None else await admin_ids()):
-        locale = await _locale(user_id)
-        text, markup = render(locale)
+        view = await view_of(user_id)
         try:
-            await _bot().send_message(
-                chat_id=user_id,
-                text=text,
-                parse_mode="html",
-                reply_markup=markup,
-                disable_notification=silent,
-            )
+            text, markup = render(view)
+            await deliver(user_id, text, markup, silent=silent)
             sent += 1
-        except (
-            Exception
-        ) as exc:  # без exc_info: текст ошибки Telegram не нужен в журнале
+        except Exception as exc:  # без exc_info: текст ошибки Telegram не нужен
             logger.warning(
                 "Оповещение администратору %s не доставлено: %s",
                 user_id,
@@ -72,97 +110,114 @@ async def send_to_admins(
 
 
 async def send_health(
-    report, *, started: bool, silent: bool = False, ids: frozenset[int] | None = None
+    report, *, silent: bool = False, ids: frozenset[int] | None = None
 ) -> int:
-    """Сводка о приложении администраторам: Rich Message с раскрывающимися блоками,
-    при отказе Rich — короткий текст. Не бросает."""
-    from app.features.ops import health, overview, rich
+    """Сводка о приложении администраторам с кнопкой «Админ-панель». Не бросает."""
+    from app.features.ops import rich
 
-    summary = await overview.collect()
-    env = health.env_flags()
-    sent = 0
-    for user_id in sorted(ids if ids is not None else await admin_ids()):
-        locale = await _locale(user_id)
-        try:
-            await _bot().send_rich_message(
-                chat_id=user_id,
-                rich_message=rich.build(report, summary, env, locale, started=started),
-                disable_notification=silent,
-            )
-            sent += 1
-            continue
-        except Exception as exc:
-            logger.warning(
-                "Rich-сводка администратору %s не доставлена: %s",
-                user_id,
-                type(exc).__name__,
-            )
-        sent += await send_to_admins(
-            lambda loc: (health.render_text(report, loc, started=started), None),
-            silent=silent,
-            ids=frozenset({user_id}),
+    def render(view: View):
+        panel_button = button(
+            view.t("ops.btn.panel"), "settings", callback_data="adm:panel"
         )
-    return sent
+        markup = InlineKeyboardMarkup(inline_keyboard=[[panel_button]])
+        return rich.build(report, view), markup
+
+    return await send_to_admins(render, silent=silent, ids=ids)
 
 
 def keyboard(
-    event_id: int, locale: str, *, details: bool = False
+    event_id: int, locale: str, *, since: int = 0, details: bool = False
 ) -> InlineKeyboardMarkup:
-    rows = [
-        [
-            button(
-                t("ops.btn.ok", locale),
-                "ok",
-                callback_data=f"ops:ok:{event_id}",
-            ),
-            button(
-                t("ops.btn.mute", locale),
-                "bell_off",
-                callback_data=f"ops:mute:{event_id}",
-            ),
-        ]
-    ]
-    if not details:
-        rows.append(
+    """`since` уезжает в callback: «Свернуть» возвращает тот же вид сообщения."""
+    action, label, icon = (
+        ("less", "ops.btn.less", "minus")
+        if details
+        else ("info", "ops.btn.info", "info")
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
             [
                 button(
-                    t("ops.btn.info", locale),
-                    "info",
-                    callback_data=f"ops:info:{event_id}",
+                    t(label, locale),
+                    icon,
+                    callback_data=f"ops:{action}:{event_id}:{since}",
                 )
-            ]
-        )
-    return InlineKeyboardMarkup(inline_keyboard=rows)
-
-
-def render_event(row: ErrorEvent, kind: str, since: int, locale: str) -> str:
-    critical = "_critical" if row.severity == 1 else ""
-    title = t(f"ops.title.{kind}{critical}", locale, component=esc(row.component))
-    body = t(
-        "ops.event.body",
-        locale,
-        kind=esc(row.kind),
-        place=esc(row.place),
-        count=row.count,
-        first=fmt_time(row.first_at),
-        last=fmt_time(row.last_at),
-        build=esc(row.last_build or "?"),
+            ],
+            [
+                button(
+                    t("ops.btn.ok", locale), "ok", callback_data=f"ops:ok:{event_id}"
+                ),
+                button(
+                    t("ops.btn.mute", locale),
+                    "bell_off",
+                    callback_data=f"ops:mute:{event_id}",
+                ),
+            ],
+        ]
     )
-    extra = t("ops.event.since", locale, since=since) if kind == "repeat" else ""
-    return f"{title}\n{body}{extra}"
 
 
-def render_details(row: ErrorEvent, locale: str) -> str:
-    return (
-        render_event(row, "repeat" if row.notified_at else "new", 0, locale)
-        + "\n\n"
-        + t(
-            "ops.details",
-            locale,
-            sample=esc(row.sample),
-            first_build=esc(row.first_build or "?"),
-        )
+def describe_row(row: ErrorEvent, view: View) -> str:
+    """Наш текст из журнала или короткое описание по классу исключения."""
+    if row.description:
+        return esc(row.description)
+    key = f"ops.desc.{row.kind}"
+    text = view.t(key)
+    return view.t("ops.desc.default") if text == key else text
+
+
+def _section(row: ErrorEvent, view: View) -> str:
+    key = f"ops.section.{row.component}"
+    text = view.t(key)
+    return esc(row.component) if text == key else text
+
+
+def render_event(
+    row: ErrorEvent,
+    view: View,
+    *,
+    since: int = 0,
+    hidden: int = 0,
+    details: bool = False,
+):
+    """`since` > 0 — повтор: столько новых случаев с прошлого сообщения."""
+    title = "critical" if row.severity == 1 else "repeat" if since else "new"
+    rows = [
+        view.row("functions", "section", _section(row, view)),
+        view.row("note", "description", describe_row(row, view)),
+        view.row(
+            "refresh",
+            "repeats",
+            view.t("ops.v.repeats", count=row.count, first=view.time(row.first_at)),
+        ),
+    ]
+    if since:
+        rows.append(view.row("stats", "new_repeats", str(since)))
+    rows.append(view.row("tag", "build", code(row.last_build or "?")))
+    if hidden:
+        rows.append(view.row("bell_off", "hidden", str(hidden)))
+    return panel(
+        "fail",
+        view.t(f"ops.title.{title}"),
+        rows,
+        trace=row.sample if details else "",
     )
+
+
+def render_burst(top: list[ErrorEvent], total: int, view: View):
+    rows = [
+        Row("warning", _section(r, view), f"{r.count}, {describe_row(r, view)}")
+        for r in top
+    ]
+    rows += [
+        view.row("stats", "total", str(total)),
+        view.row(
+            "bell_off",
+            "alerts",
+            view.t("ops.v.paused", minutes=service.BURST_PAUSE // 60),
+        ),
+    ]
+    return panel("fail", view.t("ops.title.burst"), rows)
 
 
 async def dispatch(decisions: list[service.Decision], burst: bool, now: int) -> None:
@@ -170,41 +225,36 @@ async def dispatch(decisions: list[service.Decision], burst: bool, now: int) -> 
     if burst:
         top = await service.top_recent(now)
         total = sum(c for _, c in th.events)
-
-        def render_burst(locale: str):
-            lines = "\n".join(
-                f"• {esc(r.component)} · {esc(r.kind)} · {esc(r.place)} — {r.count}"
-                for r in top
-            )
-            text = t(
-                "ops.burst",
-                locale,
-                n=total,
-                top=lines,
-                minutes=service.BURST_PAUSE // 60,
-            )
-            return text, None
-
-        await send_to_admins(render_burst)
+        await send_to_admins(lambda view: (render_burst(top, total, view), None))
     for d in decisions:
         critical = d.row.severity == 1
         if not th.allow(critical, now):
             continue
         hidden = th.take_hidden()
+        since = d.since if d.kind == "repeat" else 0
 
-        def render(locale: str, d=d, hidden=hidden):
-            text = render_event(d.row, d.kind, d.since, locale)
-            if hidden:
-                text += "\n\n" + t("ops.hidden", locale, n=hidden)
-            return text, keyboard(d.row.id, locale)
+        def render(view: View, row=d.row, since=since, hidden=hidden):
+            text = render_event(row, view, since=since, hidden=hidden)
+            return text, keyboard(row.id, view.locale, since=since)
 
         if await send_to_admins(render):
             th.mark_sent(critical, now)
             await service.mark_notified(d.row, now)
 
 
+def render_db_unreachable(view: View):
+    return panel(
+        "fail",
+        view.t("ops.title.critical"),
+        [
+            view.row("functions", "section", view.t("ops.section.db")),
+            view.row("warning", "description", view.t("ops.v.db_down")),
+        ],
+    )
+
+
 async def db_unreachable() -> None:
-    await send_to_admins(lambda locale: (t("ops.db_unreachable", locale), None))
+    await send_to_admins(lambda view: (render_db_unreachable(view), None))
 
 
 def now_ts() -> int:

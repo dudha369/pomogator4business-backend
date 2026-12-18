@@ -118,6 +118,13 @@ async def _main(cq, ctx: Ctx) -> None:
     await cq.answer()
 
 
+async def _panel(cq, ctx: Ctx) -> None:
+    """Сводка отдельным сообщением: уведомление, под которым кнопка, остаётся."""
+    await ctx.state.clear()
+    await _send(cq.message, *await screens.main(ctx.role, ctx.locale))
+    await cq.answer()
+
+
 async def _user(cq, ctx: Ctx, user_id: str) -> None:
     await ctx.state.clear()
     view = await screens.card(int(user_id), ctx.role, ctx.locale)
@@ -439,6 +446,7 @@ async def _cancel(cq, ctx: Ctx) -> None:
 
 
 _ROUTES = {
+    "panel": _panel,
     "main": _main,
     "users": _users,
     "u": _user,

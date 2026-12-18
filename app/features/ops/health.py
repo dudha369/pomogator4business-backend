@@ -9,16 +9,13 @@ from pydantic import BaseModel
 
 from app.features.ops import startup, state
 from app.features.ops.models import ErrorEvent
-from app.features.ops.notify import esc
 from app.features.userbot.manager import manager as userbot_manager
 from app.features.vault import service as vault
 from app.features.vault.tables import TABLES
 from app.platform import retention
-from app.platform.i18n import t
 from config import settings
 
 Status = Literal["ok", "warn", "fail", "info"]
-_SYMBOL = {"ok": "✓", "warn": "⚠️", "fail": "✗", "info": "ℹ️"}
 _CACHE_WEBHOOK = 30
 _CACHE_BACKFILL = 300
 _cache: dict[str, tuple[float, object]] = {}
@@ -269,23 +266,3 @@ async def collect(*, deep: bool = False) -> HealthOut:
             out.backfill = await _backfill() if vault.enabled() else None
             out.errors = await _errors_summary(now)
     return out
-
-
-# --- текст ------------------------------------------------------------------------
-
-
-def render_text(report: HealthOut, locale: str, *, started: bool = False) -> str:
-    icon = {"ok": "🟢", "degraded": "🟡", "fail": "🔴"}[report.status]
-    head = t(
-        "ops.status.started" if started else "ops.status.head",
-        locale,
-        icon=icon,
-        build=esc(report.build),
-        mig=report.migration if report.migration is not None else "—",
-        uptime=report.uptime_s // 60,
-    )
-    lines = [head, ""]
-    for c in report.checks:
-        info = {k: esc(v) if v is not None else "—" for k, v in c.info.items()}
-        lines.append(f"{_SYMBOL[c.status]} " + t(f"ops.check.{c.name}", locale, **info))
-    return "\n".join(lines)

@@ -42,6 +42,7 @@ from app.features.admin.retention import (
 )
 from app.features.limits import service as limits_service
 from app.features.menu.models import BotUser
+from app.features.ops.notice import View
 from app.platform.api import setup_routers
 from app.platform.api.errors import install_error_handlers
 from config import settings
@@ -689,7 +690,7 @@ async def test_panel_notifies_roots_about_admin_change(world, monkeypatch):
     sent = []
 
     async def fake(render, *, silent=False, ids=None):
-        sent.append((render("ru")[0], ids))
+        sent.append((render(View("ru"))[0], ids))
 
     monkeypatch.setattr("app.features.admin.notify.ops_notify.send_to_admins", fake)
     from app.features.admin import notify

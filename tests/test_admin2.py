@@ -378,18 +378,20 @@ async def test_db_size_does_not_crash_without_postgres(world):
 
 async def test_monitor_alert_is_throttled(world, monkeypatch):
     from app.features.admin import tools
+    from app.features.ops.notice import View
 
     sent = []
 
     async def fake(render, **kw):
-        sent.append(render("ru")[0])
+        sent.append(render(View("ru"))[0])
         return 1
 
     monkeypatch.setattr(tools.ops_notify, "send_to_admins", fake)
     tools._last.clear()
-    assert await tools._alert("x", "a") is True
-    assert await tools._alert("x", "a") is False  # раз в сутки
-    assert sent == ["a"]
+    assert await tools._alert("x", "db", "adm.notice.test") is True
+    assert await tools._alert("x", "db", "adm.notice.test") is False  # раз в сутки
+    assert len(sent) == 1 and "проверка доставки" in sent[0]
+    assert "База данных" in sent[0] and "Монитор" in sent[0]
 
 
 # --- бот ----------------------------------------------------------------------------------

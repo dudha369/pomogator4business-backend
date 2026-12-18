@@ -12,8 +12,7 @@ import logging
 import threading
 import time
 
-from app.features.ops import scrub, service
-from app.platform import log_context
+from app.features.ops import scrub, sections, service
 
 logger = logging.getLogger("bot.ops")  # свой логгер приёмник игнорирует (нет петли)
 
@@ -21,40 +20,25 @@ FLUSH_INTERVAL = 2
 MAX_PENDING = 500
 _DB_NOTICE_EVERY = 600
 
-_BY_LOGGER = (
-    ("bot.userbot", "userbot"),
-    ("bot.vault", "vault"),
-    ("bot.mirror", "mirror"),
-    ("bot.retention", "task"),
-    ("bot.webhook", "bot"),
-    ("bot.updates", "bot"),
-    ("uvicorn", "api"),
-)
-
 _pending: dict[str, service.Item] = {}
 _lock = threading.Lock()
 _last_db_notice = 0.0
 
 
-def component_for(logger_name: str) -> str:
-    comp = log_context.current().get("comp")
-    if comp:
-        return str(comp)
-    for prefix, name in _BY_LOGGER:
-        if logger_name.startswith(prefix):
-            return name
-    return "app"
-
-
-def push(exc: BaseException, component: str) -> None:
+def push(exc: BaseException, logger_name: str = "", template: object = "") -> None:
     d = scrub.describe(exc)
+    component = sections.section_for(logger_name, d.place)
     kind_full = f"{type(exc).__module__}.{type(exc).__qualname__}"
+    if d.benign:  # отдельная строка: не смешивать с настоящими сбоями того же места
+        kind_full += "|benign"
     fp = scrub.fingerprint(component, kind_full, d.fingerprint_key)
+    description = sections.description_for(logger_name, template)
     with _lock:
         item = _pending.get(fp)
         if item:
             item.n += 1
             item.place, item.sample = d.place, d.sample
+            item.description = description
         elif len(_pending) < MAX_PENDING:
             _pending[fp] = service.Item(
                 fp,
@@ -63,6 +47,8 @@ def push(exc: BaseException, component: str) -> None:
                 d.place,
                 1 if d.critical else 0,
                 d.sample,
+                description=description,
+                benign=d.benign,
             )
 
 
@@ -79,7 +65,7 @@ class OpsHandler(logging.Handler):
                 return
             with contextlib.suppress(Exception):  # объект без атрибутов: считаем дважды
                 exc._ops_seen = True
-            push(exc, component_for(record.name))
+            push(exc, record.name, record.msg)
         except Exception:
             pass
 
@@ -139,7 +125,7 @@ async def flush_once(now: int | None = None) -> int:
             _last_db_notice = time.time()
             await notify.db_unreachable()
         return 0
-    burst = service.throttle.add_events(sum(i.n for i in items), now)
+    burst = service.throttle.add_events(sum(i.n for i in items if not i.benign), now)
     await notify.dispatch(decisions, burst, now)
     return len(items)
 
