@@ -21,14 +21,11 @@ async def complaint(complaint_id: int) -> None:
 
     for admin_id in sorted(await admin_ids()):
         try:
-            locale = await get_locale(admin_id)
-            view = await screens.complaint_view(complaint_id, locale)
+            to = await ops_notify.view_of(admin_id)
+            view = await screens.complaint_view(complaint_id, to.locale, to.offset)
             if view is None:
                 return
-            text, markup = view
-            await ops_notify._bot().send_message(
-                admin_id, text, parse_mode="html", reply_markup=markup
-            )
+            await ops_notify.deliver(admin_id, *view)
         except Exception as exc:
             logger.warning(
                 "Жалоба администратору %s не доставлена: %s",

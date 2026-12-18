@@ -20,6 +20,8 @@ class ErrorEvent(Model):
     first_build = fields.CharField(max_length=12, default="")
     last_build = fields.CharField(max_length=12, default="")
     sample = fields.TextField(default="")
+    # наш текст logger.exception без значений; пусто — описываем по классу
+    description = fields.CharField(max_length=200, default="")
     notified_at = fields.BigIntField(null=True)
     notified_count = fields.IntField(default=0)  # значение count на момент оповещения
     acked_at = fields.BigIntField(null=True)  # «Понятно»

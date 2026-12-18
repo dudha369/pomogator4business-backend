@@ -83,40 +83,32 @@ async def check_fatal() -> None:
 
 
 def _render_failure(exc: BaseException, stage: str):
-    from app.features.ops.notify import esc
-    from app.platform.i18n import t
+    from app.features.ops.notice import View, code, esc, panel
 
     d = scrub.describe(exc)
 
-    def render(locale: str):
+    def describe(view: View) -> tuple[str, str]:
+        """(раздел, описание)."""
         if isinstance(exc, MigrationMismatch):
-            text = t(
-                "ops.start.migration",
-                locale,
-                db=exc.db if exc.db is not None else "—",
-                repo=exc.repo,
-                build=esc(settings.BUILD),
-            )
-        elif stage == "vault":
-            text = t(
-                "ops.start.vault",
-                locale,
-                reason=esc(scrub.scrub_text(str(exc))[:200]),
-                build=esc(settings.BUILD),
-            )
-        elif stage == "db" or isinstance(exc, DbUnavailable):
-            text = t(
-                "ops.start.db", locale, kind=esc(d.kind), build=esc(settings.BUILD)
-            )
-        else:
-            text = t(
-                "ops.start.unknown",
-                locale,
-                kind=esc(d.kind),
-                place=esc(d.place),
-                build=esc(settings.BUILD),
-            )
-        return text, None
+            db = exc.db if exc.db is not None else "—"
+            return "migration", view.t("ops.v.start_migration", db=db, repo=exc.repo)
+        if stage == "vault":
+            reason = esc(scrub.scrub_text(str(exc))[:200])
+            return "vault", view.t("ops.v.start_vault", reason=reason)
+        if stage == "db" or isinstance(exc, DbUnavailable):
+            return "db", view.t("ops.v.start_db", kind=esc(d.kind))
+        return "bot", view.t("ops.v.start_unknown", kind=esc(d.kind))
+
+    def render(view: View):
+        section, text = describe(view)
+        rows = [
+            view.row("tag", "build", code(settings.BUILD)),
+            view.row("functions", "section", view.t(f"ops.section.{section}")),
+            view.row("warning", "description", text),
+        ]
+        if section == "bot":
+            rows.append(view.row("pin", "place", code(d.place)))
+        return panel("fail", view.t("ops.title.started"), rows), None
 
     return render
 
@@ -142,6 +134,6 @@ async def report_started(delay: float = _REPORT_DELAY) -> None:
     try:
         report = await health.collect()
         silent = report.status == "ok"
-        await notify.send_health(report, started=True, silent=silent)
+        await notify.send_health(report, silent=silent)
     except Exception:
         logger.exception("Итог запуска не сформирован")

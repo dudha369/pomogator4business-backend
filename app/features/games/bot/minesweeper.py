@@ -324,7 +324,10 @@ async def on_ms_callback(call: CallbackQuery):
             await call.answer()
             return
 
-        game = await get_game("ms", business_connection_id, chat_id)
+        previous, game = game, await get_game("ms", business_connection_id, chat_id)
+        if game == previous:  # выбрано то же значение: правка даст «not modified»
+            await call.answer()
+            return
         await call.message.edit_reply_markup(
             reply_markup=_settings_keyboard(game, locale)
         )

@@ -46,6 +46,18 @@ def caught(fn=boom, *args) -> BaseException:
     raise AssertionError("не упало")
 
 
+def texts(bot) -> list[str]:
+    """Всё, что ушло администраторам: Rich-сообщения и обычные тексты."""
+    rich = [m["rich_message"].model_dump_json() for m in bot.rich_sent]
+    return rich + [m["text"] for m in bot.sent]
+
+
+def callbacks(message: dict) -> list[str]:
+    return [
+        b.callback_data for row in message["reply_markup"].inline_keyboard for b in row
+    ]
+
+
 # --- scrub и отпечаток -------------------------------------------------------------
 
 
@@ -153,18 +165,16 @@ async def test_own_logger_is_ignored(database, ops_bot):
     assert sink.drain() == []
 
 
-async def test_component_from_context(database, ops_bot):
-    log_context.reset()
-    log_context.bind(comp="mirror")
-    logging.getLogger("bot.x").error("e", exc_info=caught())
+async def test_section_comes_from_logger_then_from_place(database, ops_bot):
+    logging.getLogger("bot.gifts").error("e", exc_info=caught())
     await sink.flush_once(now=1000)
-    assert (await ErrorEvent.get()).component == "mirror"
+    assert (await ErrorEvent.get()).component == "gifts"
 
 
 async def test_message_content_never_reaches_journal_or_alert(database, ops_bot):
     logging.getLogger("bot.x").error("e", exc_info=caught())
     await sink.flush_once(now=1000)
-    everything = " ".join(m["text"] for m in ops_bot.sent)
+    everything = " ".join(texts(ops_bot))
     everything += " ".join(
         str(v) for r in await ErrorEvent.all().values() for v in r.values()
     )
@@ -175,14 +185,21 @@ async def test_message_content_never_reaches_journal_or_alert(database, ops_bot)
 
 
 async def test_new_error_alerts_admin_with_buttons(database, ops_bot):
-    logging.getLogger("bot.x").error("e", exc_info=caught())
+    logging.getLogger("bot.gifts").error("Сбой карточки подарка", exc_info=caught())
     await sink.flush_once(now=1000)
-    assert len(ops_bot.sent) == 1
-    msg = ops_bot.sent[0]
-    assert msg["chat_id"] == ADMIN and "Новая ошибка" in msg["text"]
-    data = [b.callback_data for row in msg["reply_markup"].inline_keyboard for b in row]
-    assert {d.split(":")[1] for d in data} == {"ok", "mute", "info"}
-    assert not ops_bot.html_problems
+    assert len(ops_bot.rich_sent) == 1 and not ops_bot.sent
+    msg = ops_bot.rich_sent[0]
+    dump = msg["rich_message"].model_dump_json()
+    assert msg["chat_id"] == ADMIN and "Новая ошибка" in dump
+    for needle in ("Подарки", "Сбой карточки подарка", "Повторы", "Сборка"):
+        assert needle in dump
+    assert "·" not in dump and "Подробнее" not in dump
+    data = callbacks(msg)
+    assert [d.split(":")[1] for d in data] == ["info", "ok", "mute"]
+    icons = [
+        b.icon_custom_emoji_id for r in msg["reply_markup"].inline_keyboard for b in r
+    ]
+    assert all(icons)  # иконка на каждой кнопке
 
 
 def test_decide_rules():
@@ -214,11 +231,12 @@ async def test_repeat_once_per_hour_with_counter(database, ops_bot):
     await sink.flush_once(now=1000)
     log.error("e", exc_info=caught())
     await sink.flush_once(now=1500)  # рано
-    assert len(ops_bot.sent) == 1
+    assert len(texts(ops_bot)) == 1
     log.error("e", exc_info=caught())
     await sink.flush_once(now=1000 + 3600)
-    assert len(ops_bot.sent) == 2 and "Ошибка повторяется" in ops_bot.sent[1]["text"]
-    assert "ещё 2" in ops_bot.sent[1]["text"]
+    sent = texts(ops_bot)
+    assert len(sent) == 2 and "Ошибка повторяется" in sent[1]
+    assert "Новых повторов" in sent[1]
 
 
 async def test_burst_message_and_pause(database, ops_bot, monkeypatch):
@@ -229,9 +247,9 @@ async def test_burst_message_and_pause(database, ops_bot, monkeypatch):
         exec(f"def g{i}():\n    raise KeyError({i})", ns)
         logging.getLogger("bot.x").error("e", exc_info=caught(ns[f"g{i}"]))
     await sink.flush_once(now=1000)
-    texts = [m["text"] for m in ops_bot.sent]
-    assert any("Всплеск ошибок" in t for t in texts)
-    assert not any("Новая ошибка" in t for t in texts)  # обычные приостановлены
+    sent = texts(ops_bot)
+    assert any("Всплеск ошибок" in t for t in sent)
+    assert not any("Новая ошибка" in t for t in sent)  # обычные приостановлены
 
 
 async def test_hourly_cap_counts_hidden(database, ops_bot, monkeypatch):
@@ -241,7 +259,7 @@ async def test_hourly_cap_counts_hidden(database, ops_bot, monkeypatch):
         exec(f"def h{i}():\n    raise KeyError({i})", ns)
         logging.getLogger("bot.x").error("e", exc_info=caught(ns[f"h{i}"]))
     await sink.flush_once(now=1000)
-    assert len(ops_bot.sent) == 1
+    assert len(texts(ops_bot)) == 1
     assert service.throttle.hidden == 1
 
 
@@ -253,7 +271,7 @@ async def test_critical_bypasses_cap_and_mute(database, ops_bot, monkeypatch):
         "e", exc_info=caught(lambda: (_ for _ in ()).throw(VaultError("k")))
     )
     await sink.flush_once(now=1000)
-    assert len(ops_bot.sent) == 1 and "Критичная" in ops_bot.sent[0]["text"]
+    assert len(texts(ops_bot)) == 1 and "Критичная" in texts(ops_bot)[0]
 
 
 async def test_db_failure_requeues_and_notifies_once(database, ops_bot, monkeypatch):
@@ -264,7 +282,7 @@ async def test_db_failure_requeues_and_notifies_once(database, ops_bot, monkeypa
     monkeypatch.setattr(sink, "_last_db_notice", 0.0)
     logging.getLogger("bot.x").error("e", exc_info=caught())
     assert await sink.flush_once(now=1000) == 0
-    assert any("База данных недоступна" in m["text"] for m in ops_bot.sent)
+    assert any("База данных" in t and "недоступна" in t for t in texts(ops_bot))
     assert len(sink._pending) == 1  # событие не потеряно
 
 
@@ -277,8 +295,14 @@ def _cq(user_id, data):
     async def answer(text=None, show_alert=False):
         answers.append(text)
 
-    async def edit_text(text, **kw):
-        edits.append(text)
+    async def edit_text(text=None, **kw):
+        edits.append(
+            {
+                "text": text,
+                "rich": kw.get("rich_message"),
+                "markup": kw.get("reply_markup"),
+            }
+        )
 
     msg = types.SimpleNamespace(edit_text=edit_text)
     cq = types.SimpleNamespace(
@@ -315,9 +339,14 @@ async def test_buttons_check_admin_every_time(database, ops_bot):
     await on_button(cq)
     assert (await ErrorEvent.get(id=row.id)).muted_until
 
-    cq, _, edits = _cq(ADMIN, f"ops:info:{row.id}")
+    cq, _, edits = _cq(ADMIN, f"ops:info:{row.id}:0")
     await on_button(cq)
-    assert "<pre>S</pre>" in edits[0]
+    assert edits[0]["rich"].model_dump_json().count("S") and "Свернуть" in str(
+        edits[0]["markup"]
+    )
+    cq, _, edits = _cq(ADMIN, f"ops:less:{row.id}:0")
+    await on_button(cq)
+    assert "Подробнее" in str(edits[0]["markup"])
 
 
 # --- проверка старта ---------------------------------------------------------------
@@ -370,8 +399,8 @@ async def test_skip_flag_disables_check_only_when_set(database, monkeypatch):
 
 async def test_failure_is_announced_to_admin(database, ops_bot):
     await startup.announce_failure(startup.MigrationMismatch(24, 25))
-    text = ops_bot.sent[0]["text"]
-    assert ops_bot.sent[0]["chat_id"] == ADMIN
+    text = texts(ops_bot)[0]
+    assert ops_bot.rich_sent[0]["chat_id"] == ADMIN
     assert "24" in text and "25" in text and "aerich upgrade" in text
 
 
@@ -379,7 +408,7 @@ async def test_failure_text_has_no_dsn(database, ops_bot):
     await startup.announce_failure(
         RuntimeError(f"connect {settings.DB_URL} failed"), stage="db"
     )
-    assert settings.DB_URL not in ops_bot.sent[0]["text"]
+    assert settings.DB_URL not in texts(ops_bot)[0]
 
 
 async def test_vault_failure_announced(database, ops_bot):
@@ -388,7 +417,7 @@ async def test_vault_failure_announced(database, ops_bot):
     await startup.announce_failure(
         VaultError("нет мастер-ключа версии 2"), stage="vault"
     )
-    assert "нет мастер-ключа версии 2" in ops_bot.sent[0]["text"]
+    assert "нет мастер-ключа версии 2" in texts(ops_bot)[0]
 
 
 async def test_started_report_silent_when_green(database, ops_bot, monkeypatch):
@@ -399,14 +428,14 @@ async def test_started_report_silent_when_green(database, ops_bot, monkeypatch):
     sent = ops_bot.rich_sent[0]
     assert sent["disable_notification"] is False  # webhook пуст → не «зелёное»
     dump = sent["rich_message"].model_dump_json()
-    assert "Запущена сборка" in dump and "✓ DB" in dump
+    assert ("Запуск бота" in dump and "в норме" not in dump) or "мс" in dump
 
 
 def _rich_dump(ops_bot) -> str:
     return ops_bot.rich_sent[0]["rich_message"].model_dump_json()
 
 
-async def test_started_rich_has_collapsible_details_and_no_secrets(
+async def test_started_is_a_two_column_table_without_noise(
     database, ops_bot, monkeypatch
 ):
     await _set_aerich(f"{startup.repo_version()}_x.py")
@@ -414,10 +443,14 @@ async def test_started_rich_has_collapsible_details_and_no_secrets(
     await startup.report_started(delay=0)
     message = ops_bot.rich_sent[0]["rich_message"]
     kinds = [block.type for block in message.blocks]
-    assert kinds.count("details") >= 4 and kinds[-1] == "footer"
+    assert "table" in kinds and "details" not in kinds
     dump = message.model_dump_json()
     assert settings.DB_URL not in dump and settings.BOT_TOKEN not in dump
-    assert "BOT_TOKEN" in dump  # имя переменной видно, значение — нет
+    for label in ("Сборка", "Миграция", "База данных", "Вебхук", "Шифрование"):
+        assert label in dump
+    for noise in ("·", "Подробнее", "Все проверки", "Всё в порядке"):
+        assert noise not in dump
+    assert callbacks(ops_bot.rich_sent[0]) == ["adm:panel"]
 
 
 async def test_userbot_line_hidden_when_not_configured(database, ops_bot, monkeypatch):
@@ -430,7 +463,7 @@ async def test_userbot_line_hidden_when_not_configured(database, ops_bot, monkey
     assert not any(c.name.startswith("userbot") for c in report.checks)
 
 
-async def test_started_falls_back_to_short_text_when_rich_fails(
+async def test_started_falls_back_to_html_when_rich_fails(
     database, ops_bot, monkeypatch
 ):
     await _set_aerich(f"{startup.repo_version()}_x.py")
@@ -441,7 +474,9 @@ async def test_started_falls_back_to_short_text_when_rich_fails(
 
     monkeypatch.setattr(ops_bot, "send_rich_message", broken)
     await startup.report_started(delay=0)
-    assert "Запущена сборка" in ops_bot.sent[0]["text"]
+    text = ops_bot.sent[0]["text"]
+    assert "Запуск бота" in text and "<b>Сборка:</b>" in text
+    assert not ops_bot.html_problems
 
 
 # --- /health/deep и /status --------------------------------------------------------

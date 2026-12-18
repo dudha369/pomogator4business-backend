@@ -21,8 +21,9 @@ async def on_button(cq: CallbackQuery) -> None:
         await cq.answer(t("ops.cb.denied", locale), show_alert=True)
         return
     try:
-        _, action, raw_id = cq.data.split(":")
+        _, action, raw_id, *rest = cq.data.split(":")
         event_id = int(raw_id)
+        since = int(rest[0]) if rest else 0
     except ValueError:
         await cq.answer()
         return
@@ -37,11 +38,13 @@ async def on_button(cq: CallbackQuery) -> None:
     elif action == "mute":
         await service.mute(event_id, now)
         await cq.answer(t("ops.cb.mute", locale))
-    elif action == "info" and cq.message:
-        await cq.message.edit_text(
-            notify.render_details(row, locale),
-            parse_mode="html",
-            reply_markup=notify.keyboard(event_id, locale, details=True),
+    elif action in ("info", "less") and cq.message:
+        details = action == "info"
+        view = await notify.view_of(cq.from_user.id)
+        await notify.edit(
+            cq.message,
+            notify.render_event(row, view, since=since, details=details),
+            notify.keyboard(event_id, locale, since=since, details=details),
         )
         await cq.answer()
     else:
@@ -54,6 +57,5 @@ async def on_status(message: Message) -> None:
 
     await notify.send_health(
         await health.collect(),
-        started=False,
         ids=frozenset({message.from_user.id}),
     )

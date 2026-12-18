@@ -15,6 +15,7 @@ from aiogram.types import CallbackQuery
 from app.features.admin import screens as admin_screens
 from app.features.admin import service as admin
 from app.features.admin.roles import role_of
+from app.features.ops import notify as ops_notify
 from app.features.security import actions, screens
 from app.platform.i18n import t
 from db.models.user_locale import get_locale
@@ -31,14 +32,15 @@ async def _rerender(
     cq: CallbackQuery, user_id: int, complaint_id: int | None, role, locale
 ):
     if complaint_id:
-        view = await screens.complaint_view(complaint_id, locale)
+        to = await ops_notify.view_of(cq.from_user.id)
+        view = await screens.complaint_view(complaint_id, locale, to.offset)
     else:
         view = await admin_screens.card(user_id, role, locale)
     if view is None or cq.message is None:
         return
     text, markup = view
     with contextlib.suppress(TelegramBadRequest):  # «message is not modified»
-        await cq.message.edit_text(text, parse_mode="html", reply_markup=markup)
+        await ops_notify.edit(cq.message, text, markup)
 
 
 @router.callback_query(F.data.startswith("sec:"))

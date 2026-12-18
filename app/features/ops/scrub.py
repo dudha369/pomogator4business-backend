@@ -32,6 +32,27 @@ _CRITICAL = {
     "CryptoError",
 }
 
+# слои, через которые проходит любой вызов: место ошибки ищем выше них
+_INTERMEDIARY = {
+    "middleware.py",
+    "outgoing.py",
+    "self_actions.py",
+    "emoji_middleware.py",
+    "probe.py",
+    "dispatch.py",
+    "pipeline.py",
+}
+# Ожидаемые отказы Telegram: в журнал пишем, администраторам не шлём.
+# класс исключения → фрагменты текста в нижнем регистре
+_BENIGN = {
+    "TelegramBadRequest": (
+        "message is not modified",
+        "query is too old",
+        "query id is invalid",
+    ),
+    "TelegramForbiddenError": ("bot was blocked by the user", "user is deactivated"),
+}
+
 _URL_QUERY = re.compile(r"(https?://[^\s?#]+)\?\S+")
 _BLOB = re.compile(r"[A-Za-z0-9+/_-]{40,}={0,2}")
 
@@ -43,6 +64,7 @@ class Described:
     fingerprint_key: str  # файл:функция (стабильно между деплоями)
     sample: str
     critical: bool
+    benign: bool = False
 
 
 def scrub_text(text: str) -> str:
@@ -71,6 +93,23 @@ def _rel(path: str) -> tuple[str, bool]:
     ), False
 
 
+def is_benign(exc: BaseException) -> bool:
+    markers = _BENIGN.get(type(exc).__name__, ())
+    text = str(exc).lower()
+    return any(marker in text for marker in markers)
+
+
+def _place(project: list, frames: list) -> tuple[str, int, str]:
+    """Кадр нашего кода, ближайший к сбою и не являющийся слоем-посредником."""
+    own = [f for f in project if f[0].rsplit("/", 1)[-1] not in _INTERMEDIARY]
+    if own or project:
+        return (own or project)[-1]
+    if not frames:
+        return "?", 0, "?"
+    fr = frames[-1]
+    return _rel(fr.filename)[0], fr.lineno, fr.name
+
+
 def _message(exc: BaseException) -> str | None:
     names = {c.__name__ for c in type(exc).__mro__}
     if not names & _SAFE_MESSAGE:
@@ -80,18 +119,14 @@ def _message(exc: BaseException) -> str | None:
 
 
 def describe(exc: BaseException) -> Described:
-    frames = traceback.extract_tb(exc.__traceback__)[-MAX_FRAMES:]
-    lines = []
-    inner = None  # последний кадр проекта; иначе просто последний
+    frames = traceback.extract_tb(exc.__traceback__)
+    project = []  # только наш код: aiogram и пакеты в трейс не идут
     for fr in frames:
         rel, is_project = _rel(fr.filename)
-        lines.append(f"{rel}:{fr.lineno} in {fr.name}")
         if is_project:
-            inner = (rel, fr.lineno, fr.name)
-    if inner is None and frames:
-        fr = frames[-1]
-        inner = (_rel(fr.filename)[0], fr.lineno, fr.name)
-    rel, lineno, func = inner or ("?", 0, "?")
+            project.append((rel, fr.lineno, fr.name))
+    lines = [f"{rel}:{line} in {name}" for rel, line, name in project[-MAX_FRAMES:]]
+    rel, lineno, func = _place(project, frames)
 
     kind = type(exc).__name__
     head = kind
@@ -111,4 +146,5 @@ def describe(exc: BaseException) -> Described:
         fingerprint_key=f"{rel}:{func}",
         sample=sample,
         critical=bool(names & _CRITICAL),
+        benign=is_benign(exc),
     )
