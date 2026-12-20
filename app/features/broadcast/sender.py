@@ -13,6 +13,7 @@
 - бан и заморозка проверяются заново в момент отправки (кэш `gate` 5 с)."""
 
 import asyncio
+import contextlib
 import logging
 import time
 from datetime import UTC, datetime, timedelta
@@ -26,14 +27,17 @@ from aiogram.exceptions import (
 from tortoise.expressions import F
 
 from app.features.admin import gate
-from app.features.broadcast import render, segments, service
+from app.features.broadcast import render, segments, service, wake
 from app.features.broadcast.models import Broadcast, BroadcastDelivery
 from app.features.menu.models import BotUser
 from config import settings
 
 logger = logging.getLogger("bot.broadcast")
 
-IDLE_SECONDS = 3.0
+# Простой без опроса: ждём будильник (`wake.nudge`) или ближайший срок.
+IDLE_POLL_SECONDS = 600.0  # страховка: изменение мог сделать соседний процесс (деплой)
+BUSY_RECHECK_SECONDS = 30.0  # идёт рассылка без работы: добить зависших, завершить
+MIN_WAIT_SECONDS = 0.5
 STALE_SENDING = timedelta(minutes=5)
 _USER_GONE = (
     "chat not found",
@@ -276,16 +280,39 @@ async def tick(bot) -> bool:
     return busy
 
 
+async def idle_timeout(now: float | None = None) -> float:
+    """Сколько спать, пока нечего делать: до ближайшего `scheduled_at` или страховки."""
+    now = time.time() if now is None else now
+    timeout = IDLE_POLL_SECONDS
+    rows = await Broadcast.filter(status__in=("scheduled", "running")).values_list(
+        "status", "scheduled_at"
+    )
+    for status, at in rows:
+        if status == "running":
+            timeout = min(timeout, BUSY_RECHECK_SECONDS)
+        elif at is None:
+            timeout = MIN_WAIT_SECONDS
+        else:
+            timeout = min(timeout, at - now)
+    return max(timeout, MIN_WAIT_SECONDS)
+
+
 async def run_worker(bot) -> None:
-    """Цикл воркера; сбой тика пишется в журнал ошибок и цикл продолжается."""
-    # после перезапуска `sending` без пары не бывает: их подберёт _recover_stale
+    """Цикл воркера; сбой тика пишется в журнал ошибок и цикл продолжается.
+
+    Первый проход сразу после старта подхватывает `running` и восстанавливает зависших."""
+    wake.reset()
+    awake = wake.event()
     while True:
+        awake.clear()  # будильник, прозвеневший во время тика, не потеряется
         try:
-            busy = await tick(bot)
+            if await tick(bot):
+                continue  # run_batch сам держит потолок скорости (≈ секунда на пачку)
+            timeout = await idle_timeout()
         except asyncio.CancelledError:
             raise
         except Exception:
             logger.exception("Сбой цикла рассылок")
-            busy = False
-        if not busy:
-            await asyncio.sleep(IDLE_SECONDS)
+            timeout = MIN_WAIT_SECONDS * 10
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(awake.wait(), timeout)

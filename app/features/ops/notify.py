@@ -90,14 +90,21 @@ async def edit(message, text: str, markup) -> None:
 
 
 async def send_to_admins(
-    render: Render, *, silent: bool = False, ids: frozenset[int] | None = None
+    render: Render,
+    *,
+    silent: bool = False,
+    ids: frozenset[int] | None = None,
+    view: View | None = None,
 ) -> int:
-    """Рассылает всем администраторам, вид — на языке и в поясе каждого. Не бросает."""
+    """Рассылает всем администраторам, вид — на языке и в поясе каждого. Не бросает.
+
+    `ids` и `view` вместе дают отправку без БД (отказ запуска): получатели из env,
+    язык и пояс одни для всех. Иначе получатели и вид берутся из БД."""
     sent = 0
     for user_id in sorted(ids if ids is not None else await admin_ids()):
-        view = await view_of(user_id)
+        user_view = view or await view_of(user_id)
         try:
-            text, markup = render(view)
+            text, markup = render(user_view)
             await deliver(user_id, text, markup, silent=silent)
             sent += 1
         except Exception as exc:  # без exc_info: текст ошибки Telegram не нужен

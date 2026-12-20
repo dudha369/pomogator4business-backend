@@ -10,11 +10,10 @@ from aiogram.exceptions import (
     TelegramServerError,
 )
 
-from app.features.admin import gate
 from app.features.alerts.bot import report
 from app.features.emoji_clock import DEFAULT_STYLE_ID as DEFAULT_CLOCK_STYLE
+from app.features.emoji_clock import snapshot
 from app.features.emoji_clock.queries import (
-    get_active_emoji_status_settings,
     get_clock_emoji,
     get_emoji_status_style,
     set_emoji_status_enabled,
@@ -94,27 +93,20 @@ async def _push_emoji_status(bot, owner_id, style, time_key, cache):
 
 
 async def emoji_clock_tick(bot):
-    settings = await get_active_emoji_status_settings()
-    if not settings:
+    snap = await snapshot.current()
+    if not snap.owners:
         return
-
-    settings = [s for s in settings if not await gate.paused(s[0])]
-    if not settings:
-        return
-    offsets = await get_timezone_offsets_for([owner_id for owner_id, _ in settings])
     now_utc = datetime.now(UTC)
-    cache = {}
-
     limiter = asyncio.Semaphore(_TICK_CONCURRENCY)
 
     async def push(owner_id, style):
-        time_key = _local_time_key(now_utc, offsets.get(owner_id, 180))
+        time_key = _local_time_key(now_utc, snap.offsets.get(owner_id, 180))
         async with limiter:
-            await _push_emoji_status(bot, owner_id, style, time_key, cache)
+            await _push_emoji_status(bot, owner_id, style, time_key, snap.emoji)
 
     # return_exceptions: сбой одного владельца не должен ронять часы остальных
     await asyncio.gather(
-        *(push(owner_id, style) for owner_id, style in settings),
+        *(push(owner_id, style) for owner_id, style in snap.owners),
         return_exceptions=True,
     )
 

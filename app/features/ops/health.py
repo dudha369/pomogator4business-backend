@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.features.ops import startup, state
+from app.features.ops import dbstats, startup, state
 from app.features.ops.models import ErrorEvent
 from app.features.userbot.manager import manager as userbot_manager
 from app.features.vault import service as vault
@@ -47,6 +47,11 @@ class RetentionRun(BaseModel):
     ok: bool
 
 
+class QueryStats(BaseModel):
+    hour: dict[str, int]
+    total: int
+
+
 class HealthOut(BaseModel):
     status: Literal["ok", "degraded", "fail"]
     build: str
@@ -59,6 +64,7 @@ class HealthOut(BaseModel):
     retention: dict[str, RetentionRun] = {}
     errors: ErrorsSummary | None = None
     env: dict[str, bool] = {}
+    queries: QueryStats | None = None
 
 
 async def _cached(key: str, ttl: int, factory):
@@ -255,6 +261,7 @@ async def collect(*, deep: bool = False) -> HealthOut:
     )
     if deep:
         out.env = flags
+        out.queries = QueryStats(**dbstats.summary())
         out.last_update_age_s = (
             int(time.time() - state.last_update_at) if state.last_update_at else None
         )

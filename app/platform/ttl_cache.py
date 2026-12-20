@@ -8,6 +8,7 @@ import functools
 import time
 
 _caches: list[dict] = []
+_on_clear: list = []
 _TTL_SECONDS = 5
 
 
@@ -28,6 +29,14 @@ def ttl_cache(func):
     return wrapper
 
 
+def on_clear(callback) -> None:
+    """Подписка на сброс: кэши, которые живут дольше TTL (снимок эмодзи-часов), тоже
+    сбрасываются правкой настроек, бана, согласия и т. п. — теми же вызовами `clear_all`."""
+    _on_clear.append(callback)
+
+
 def clear_all() -> None:
     for store in _caches:
         store.clear()
+    for callback in _on_clear:
+        callback()

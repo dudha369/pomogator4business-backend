@@ -15,9 +15,11 @@ from app.features.broadcast.sender import run_worker as run_broadcasts
 from app.features.connection import live as live_connections
 from app.features.emoji_clock.bot import run_emoji_clock
 from app.features.mirror.manager import mirror_dispatcher, mirror_manager
+from app.features.ops import dbstats
 from app.features.ops import sink as ops_sink
 from app.features.ops import startup as ops_startup
 from app.features.ops.health_api import health_router
+from app.features.ops.keepalive import run_keepalive
 from app.features.ops.middleware import OpsContextMiddleware, RequestContextMiddleware
 from app.features.reminders.bot import run_reminders_loop
 from app.features.scheduled.service import run_scheduled_loop
@@ -71,6 +73,7 @@ async def _set_webhook() -> None:
 async def lifespan(app: FastAPI):
     configure_logging()
     ops_sink.install()
+    dbstats.install()
 
     load_commands()
     # любой сбой БД, миграций или ключей = приложение не стартует (Render оставит прежнюю
@@ -93,6 +96,7 @@ async def lifespan(app: FastAPI):
     _background_tasks.append(spawn(run_reminders_loop(bot), name="reminders"))
     _background_tasks.append(spawn(run_scheduled_loop(bot), name="scheduled"))
     _background_tasks.append(spawn(run_broadcasts(bot), name="broadcasts"))
+    _background_tasks.append(spawn(run_keepalive(), name="db_keepalive"))
     _background_tasks.append(spawn(ops_sink.run_writer(), name="ops_writer"))
     _background_tasks.append(spawn(admin_usage.run_writer(), name="admin_usage"))
     _background_tasks.append(
@@ -116,6 +120,7 @@ async def lifespan(app: FastAPI):
     with contextlib.suppress(Exception):
         await ops_sink.flush_once()  # последние ошибки — пока БД ещё открыта
     ops_sink.uninstall()
+    dbstats.uninstall()
 
     await mirror_manager.stop_all()
     await bot.session.close()

@@ -721,3 +721,74 @@ def test_ops_logic_modules_do_not_import_aiogram():
     for name in ("service.py", "scrub.py", "models.py", "state.py"):
         text = (base / name).read_text(encoding="utf-8")
         assert "import aiogram" not in text and "from aiogram" not in text, name
+
+
+# --- отказ запуска без БД (задача 48) ------------------------------------------------
+
+
+async def _break_db(monkeypatch):
+    """Любое обращение к БД бросает: таблиц нет или хост недоступен."""
+    from tortoise import Tortoise
+
+    async def boom(*_a, **_kw):
+        raise ConnectionError("БД недоступна")
+
+    conn = Tortoise.get_connection("default")
+    for name in ("execute_query", "execute_query_dict", "execute_script"):
+        monkeypatch.setattr(conn, name, boom)
+
+
+async def test_failure_is_announced_even_when_db_is_down(
+    database, ops_bot, monkeypatch
+):
+    """Получатели из env, язык по умолчанию, пояс UTC: БД не нужна вовсе."""
+    from app.platform.ttl_cache import clear_all
+
+    clear_all()  # кэши ролей и языка не должны спасать тест
+    await _break_db(monkeypatch)
+    await startup.announce_failure(startup.DbUnavailable("TimeoutError"), stage="db")
+    assert ops_bot.rich_sent[0]["chat_id"] == ADMIN
+    assert "нет связи с базой" in texts(ops_bot)[0]
+
+
+async def test_failure_is_announced_without_admin_tables(database, ops_bot):
+    """Чистая база без миграций: таблиц admin_users и user_locale ещё нет."""
+    from tortoise import Tortoise
+
+    from app.platform.ttl_cache import clear_all
+
+    await Tortoise.get_connection("default").execute_script(
+        "DROP TABLE admin_users; DROP TABLE user_locale;"
+    )
+    clear_all()
+    await startup.announce_failure(startup.MigrationMismatch(None, 39))
+    assert ops_bot.rich_sent[0]["chat_id"] == ADMIN
+    assert "39" in texts(ops_bot)[0]
+
+
+async def test_check_db_retries_before_giving_up(database, monkeypatch):
+    from tortoise import Tortoise
+
+    calls = []
+
+    async def flaky(sql, *a, **kw):
+        calls.append(sql)
+        if len(calls) < 3:
+            raise TimeoutError
+        return None
+
+    monkeypatch.setattr(Tortoise.get_connection("default"), "execute_query", flaky)
+    await startup.check_db()
+    assert len(calls) == 3
+
+
+async def test_check_db_fails_after_all_attempts(database, monkeypatch):
+    from tortoise import Tortoise
+
+    async def boom(*_a, **_kw):
+        raise ConnectionError
+
+    monkeypatch.setattr(Tortoise.get_connection("default"), "execute_query", boom)
+    monkeypatch.setattr(startup, "_DB_ATTEMPT_TIMEOUTS", (1, 1))
+    with pytest.raises(startup.DbUnavailable, match="ConnectionError"):
+        await startup.check_db()
