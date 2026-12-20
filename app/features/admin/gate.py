@@ -96,6 +96,23 @@ async def paused(owner_id: int) -> bool:
     return bool(maintenance and maintenance.active and not await is_staff(owner_id))
 
 
+async def next_change_at(now: float | None = None) -> float | None:
+    """Ближайший момент, когда `paused` может измениться САМО (кончился бан или заморозка,
+    начался или закончился перерыв). Нужен кэшам, которые живут дольше обычных 5 секунд."""
+    now = time.time() if now is None else now
+    moments = [
+        row["until"]
+        for rows in (await active_bans(), await active_freezes())
+        for row in rows.values()
+        if row["until"] is not None
+    ]
+    maintenance = await flags.maintenance(now)
+    if maintenance:
+        moments += [m for m in (maintenance.starts_at, maintenance.until) if m]
+    future = [m for m in moments if m > now]
+    return min(future) if future else None
+
+
 async def feature_block(name: str, user_id: int) -> Block | None:
     """Kill-switch функции: выкл для всех, либо только для персонала и метки beta."""
     state = await flags.feature(name)

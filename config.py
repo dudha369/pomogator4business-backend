@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     )
     BROADCAST_DELIVERY_RETENTION_DAYS: int = 30  # получатели и нажатия
     BROADCAST_RETENTION_DAYS: int = 365  # сами рассылки (счётчики), 0 — вечно
+    DB_KEEPALIVE_MINUTES: int = 30  # лёгкий запрос к БД раз в N минут; 0 — выкл
     BROADCAST_AUTOPAUSE_ERRORS: int = 5  # подряд не пользовательских отказов -> пауза
     BROADCAST_MAX_RECIPIENTS: int = 100000
     # подарки (app/features/gifts)

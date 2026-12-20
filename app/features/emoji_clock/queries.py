@@ -3,6 +3,7 @@ from tortoise.transactions import in_transaction
 from app.features.emoji_clock import DEFAULT_STYLE_ID as DEFAULT_CLOCK_STYLE
 from app.features.emoji_clock import normalize_style_id as normalize_clock_style
 from app.features.emoji_clock.models import ClockEmoji, ClockPack, EmojiStatusSetting
+from app.platform.ttl_cache import clear_all
 
 
 async def get_clock_pack(pack_index, style=DEFAULT_CLOCK_STYLE):
@@ -32,6 +33,7 @@ async def save_clock_emoji(
         time_key=time_key,
         defaults={"pack_index": pack_index, "custom_emoji_id": custom_emoji_id},
     )
+    clear_all()  # снимок тика держит найденные id эмодзи
 
 
 async def get_clock_emoji(time_key, style=DEFAULT_CLOCK_STYLE):
@@ -98,6 +100,7 @@ async def swap_clock_style(style, packs, emoji):
             on_conflict=("style", "time_key"),
             update_fields=("pack_index", "custom_emoji_id"),
         )
+    clear_all()
 
 
 async def set_emoji_status_granted(owner_id, granted):
@@ -107,6 +110,7 @@ async def set_emoji_status_granted(owner_id, granted):
     if not created:
         obj.granted = bool(granted)
         await obj.save(update_fields=["granted"])
+    clear_all()
 
 
 async def is_emoji_status_granted(owner_id):
@@ -121,6 +125,7 @@ async def set_emoji_status_enabled(owner_id, enabled):
     if not created:
         obj.enabled = bool(enabled)
         await obj.save(update_fields=["enabled"])
+    clear_all()
 
 
 async def is_emoji_status_enabled(owner_id):
@@ -157,3 +162,4 @@ async def set_emoji_status_style(owner_id, style):
     if not created:
         obj.clock_style = style
         await obj.save(update_fields=["clock_style"])
+    clear_all()

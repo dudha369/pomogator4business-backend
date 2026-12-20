@@ -5,6 +5,7 @@ import hashlib
 from aiogram import Bot
 
 from app.features.emoji_clock import bot as clock_bot
+from app.features.emoji_clock import snapshot
 from app.features.linkscan.bot import _Sha256
 
 
@@ -24,14 +25,20 @@ async def test_clock_tick_skips_paused_owner(monkeypatch):
     async def push(_bot, owner_id, _style, _time_key, _cache):
         pushed.append(owner_id)
 
-    monkeypatch.setattr(clock_bot, "get_active_emoji_status_settings", settings)
-    monkeypatch.setattr(clock_bot.gate, "paused", paused)
-    monkeypatch.setattr(clock_bot, "get_timezone_offsets_for", offsets)
+    async def next_change(_now):
+        return None
+
+    snapshot.invalidate()
+    monkeypatch.setattr(snapshot, "get_active_emoji_status_settings", settings)
+    monkeypatch.setattr(snapshot.gate, "paused", paused)
+    monkeypatch.setattr(snapshot.gate, "next_change_at", next_change)
+    monkeypatch.setattr(snapshot, "get_timezone_offsets_for", offsets)
     monkeypatch.setattr(clock_bot, "_push_emoji_status", push)
 
     await clock_bot.emoji_clock_tick(object())
 
     assert pushed == [1]
+    snapshot.invalidate()
 
 
 async def test_sha256_sink_works_with_real_aiogram_download(monkeypatch):

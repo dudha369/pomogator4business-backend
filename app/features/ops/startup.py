@@ -55,15 +55,25 @@ async def db_version() -> int | None:
     return int(m.group(1)) if m else None
 
 
+# таймауты попыток (секунды): первое соединение с хостом БД (TLS, «пробуждение» сервиса)
+# бывает медленнее одного запроса, поэтому один короткий таймаут давал ложный отказ
+_DB_ATTEMPT_TIMEOUTS = (5, 10, 20)
+
+
 async def check_db() -> int:
-    """Миллисекунды ответа БД; недоступна — DbUnavailable."""
+    """Миллисекунды ответа БД; недоступна после всех попыток — DbUnavailable."""
     started = time.monotonic()
-    try:
-        await asyncio.wait_for(
-            Tortoise.get_connection("default").execute_query("SELECT 1"), 5
-        )
-    except Exception as exc:
-        raise DbUnavailable(type(exc).__name__) from exc
+    for attempt, timeout in enumerate(_DB_ATTEMPT_TIMEOUTS, 1):
+        try:
+            await asyncio.wait_for(
+                Tortoise.get_connection("default").execute_query("SELECT 1"), timeout
+            )
+            break
+        except Exception as exc:
+            kind = type(exc).__name__
+            logger.warning("Проверка БД: попытка %d не удалась (%s)", attempt, kind)
+            if attempt == len(_DB_ATTEMPT_TIMEOUTS):
+                raise DbUnavailable(kind) from exc
     return int((time.monotonic() - started) * 1000)
 
 
@@ -114,13 +124,19 @@ def _render_failure(exc: BaseException, stage: str):
 
 
 async def announce_failure(exc: BaseException, *, stage: str = "startup") -> None:
-    """Сообщить администраторам причину отказа напрямую через Bot API (БД может быть
-    недоступна). Не бросает и не задерживает отказ дольше 10 секунд."""
+    """Сообщить администраторам причину отказа напрямую через Bot API, БЕЗ БД: её может
+    не быть или в ней нет таблиц. Получатели — ADMIN_USER_IDS, язык по умолчанию, пояс UTC.
+    Не бросает и не задерживает отказ дольше 10 секунд."""
+    from app.features.admin.roles import root_ids
     from app.features.ops import notify
+    from app.features.ops.notice import View
 
     try:
         await asyncio.wait_for(
-            notify.send_to_admins(_render_failure(exc, stage)), timeout=10
+            notify.send_to_admins(
+                _render_failure(exc, stage), ids=root_ids(), view=View("ru", 0)
+            ),
+            timeout=10,
         )
     except Exception:
         logger.warning("Не удалось сообщить администраторам об отказе запуска")

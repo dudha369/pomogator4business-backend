@@ -16,7 +16,7 @@ from tortoise.expressions import F
 from tortoise.transactions import in_transaction
 
 from app.features.admin import service as admin
-from app.features.broadcast import content, segments
+from app.features.broadcast import content, segments, wake
 from app.features.broadcast.models import Broadcast, BroadcastClick, BroadcastDelivery
 from config import settings
 
@@ -175,6 +175,7 @@ async def start(
             scheduled_at=scheduled_at,
             segment=row.segment,
         )
+    wake.nudge()  # после коммита: воркер увидит `scheduled`
     return info
 
 
@@ -198,6 +199,7 @@ async def resume(actor: int, broadcast_id: int) -> None:
         if not n:
             raise BroadcastError("conflict", "not_paused")
         await admin.audit(actor, "broadcast_resume", id=broadcast_id)
+    wake.nudge()
 
 
 async def cancel(actor: int, broadcast_id: int) -> int:
@@ -214,6 +216,7 @@ async def cancel(actor: int, broadcast_id: int) -> int:
         ).update(status="skipped", error="cancelled")
         await Broadcast.filter(id=broadcast_id).update(skipped=F("skipped") + skipped)
         await admin.audit(actor, "broadcast_cancel", id=broadcast_id, skipped=skipped)
+    wake.nudge()
     return skipped
 
 
@@ -231,6 +234,7 @@ async def retry_failed(actor: int, broadcast_id: int) -> int:
             status="running", failed=F("failed") - n, finished_at=None
         )
         await admin.audit(actor, "broadcast_retry", id=broadcast_id, count=n)
+    wake.nudge()
     return n
 
 
@@ -256,6 +260,7 @@ async def dry_run(actor: int, broadcast_id: int) -> tuple[int, int]:
         await admin.audit(
             actor, "broadcast_dry_run", id=clone.id, origin=row.id, would_send=would
         )
+    wake.nudge()
     return clone.id, would
 
 

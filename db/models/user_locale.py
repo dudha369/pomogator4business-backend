@@ -86,6 +86,7 @@ async def set_timezone_offset(owner_id, offset_minutes):
         owner_id=owner_id,
         defaults={"timezone_offset_minutes": offset_minutes, "timezone": None},
     )
+    clear_all()  # снимок эмодзи-часов держит пояса
 
 
 async def set_timezone_name(owner_id, name):
@@ -99,3 +100,4 @@ async def set_timezone_name(owner_id, name):
             ),
         },
     )
+    clear_all()
