@@ -100,6 +100,12 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _wake_broadcast() -> None:
+    from app.features.broadcast import wake
+
+    wake.nudge()  # включили «рассылки»: воркер спал до страховочного таймера
+
+
 def _wake_userbot() -> None:
     from app.features.userbot.manager import manager
 
@@ -346,6 +352,7 @@ async def set_feature(actor: int, name: str, mode: str, reason: str | None) -> N
         await audit(actor, "feature", None, feature=name, mode=mode, reason=reason)
     clear_all()
     _wake_userbot()
+    _wake_broadcast()
 
 
 # --- подключения и счётчики пользователя ---------------------------------------------------------

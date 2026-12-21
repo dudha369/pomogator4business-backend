@@ -296,9 +296,9 @@ async def test_kill_switch_modes(world):
 
 
 async def test_games_kill_switch_hits_command_gate(world):
-    from app.features.limits.bot import GAME_MODULES, can_use
+    from app.features.limits.bot import MODULE_FEATURE, can_use
 
-    game = sorted(GAME_MODULES)[0]
+    game = sorted(m for m, f in MODULE_FEATURE.items() if f == "games")[0]
     assert await can_use(USER, game)
     await service.set_feature(ROOT, "games", "off", "тех. работы")
     assert not await can_use(USER, game)

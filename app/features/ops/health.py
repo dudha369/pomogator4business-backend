@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.features.ops import dbstats, startup, state
+from app.features.ops import dbstats, features, startup, state
 from app.features.ops.models import ErrorEvent
 from app.features.userbot.manager import manager as userbot_manager
 from app.features.vault import service as vault
@@ -115,8 +115,7 @@ async def _check_webhook() -> Check:
         )
     if info.url != settings.WEBHOOK_URL:
         return Check(name="webhook_missing", status="fail")
-    recent = info.last_error_date and time.time() - _ts(info.last_error_date) < 3600
-    if info.last_error_message and recent:
+    if info.last_error_message and webhook_error_is_current(info):
         from app.features.ops.scrub import scrub_text
 
         return Check(
@@ -132,6 +131,21 @@ async def _check_webhook() -> Check:
     )
 
 
+def webhook_error_is_current(info, *, now: float | None = None) -> bool:
+    """Последняя ошибка вебхука Telegram хранит и после выздоровления, поэтому «429» от
+    Render во время деплоя висела бы час. Ошибка устарела, если она была до старта этого
+    процесса, после неё мы уже приняли апдейт, или очередь Telegram пуста."""
+    if not info.last_error_date:
+        return False
+    at = _ts(info.last_error_date)
+    now = time.time() if now is None else now
+    if now - at >= 3600 or at < state.started_at:
+        return False
+    if state.last_update_at and state.last_update_at > at:
+        return False
+    return bool(info.pending_update_count)
+
+
 def _ts(value) -> float:
     return value.timestamp() if hasattr(value, "timestamp") else float(value)
 
@@ -145,6 +159,18 @@ def _check_userbot() -> Check | None:
             name="userbot", status="ok", info={"clients": len(userbot_manager.slots)}
         )
     return Check(name="userbot_other", status="info")
+
+
+async def _feature_checks(db_ok: bool) -> list[Check]:
+    """По проверке на функцию: `feature:<имя>`, в `info.state` — слово из словаря."""
+    return [
+        Check(
+            name=features.CHECK_PREFIX + name,
+            status=features.level(state),
+            info={"state": state},
+        )
+        for name, state in (await features.states(db_ok=db_ok)).items()
+    ]
 
 
 def env_flags() -> dict[str, bool]:
@@ -244,6 +270,7 @@ async def collect(*, deep: bool = False) -> HealthOut:
     checks.append(await _check_webhook())
     if userbot := _check_userbot():
         checks.append(userbot)
+    checks += await _feature_checks(db_ok)
     flags = env_flags()
     checks.append(_check_env(flags))
 

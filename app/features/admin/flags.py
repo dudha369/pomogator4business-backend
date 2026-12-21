@@ -2,18 +2,51 @@
 Читаются на каждый апдейт, поэтому кэш 5 с (`ttl_cache`); запись сбрасывает его."""
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.features.admin.models import AppFlag
-from app.platform.ttl_cache import clear_all, ttl_cache
+from app.platform.ttl_cache import clear_all, on_clear, ttl_cache
 from config import settings
 
 MAINTENANCE = "maintenance"
 ACCESS = "access"
 FEATURE_PREFIX = "feature."
 
-# функции, которые можно выключить; где проверяются — раздел 7 DESIGN_product.md
-FEATURES = ("linkscan", "userbot", "mirrors", "ai", "games")
+
+@dataclass(frozen=True)
+class FeatureSpec:
+    """Переключаемая функция: единственное место, где она описана."""
+
+    name: str
+    icon: str  # имя в реестре эмодзи (`E`) для строки в сообщении о запуске
+    section: str | None = None  # раздел журнала ошибок (`ErrorEvent.component`)
+    modules: tuple[str, ...] = ()  # модули команд, которые она закрывает
+    configured: Callable[[], bool] | None = None  # нет ключей/env → «не настроен»
+
+
+# Что выключить нельзя: запись архива, согласие, оплата, /admin, бан и заморозка, vault.
+REGISTRY: tuple[FeatureSpec, ...] = (
+    FeatureSpec("linkscan", "link", "linkscan"),
+    FeatureSpec(
+        "userbot", "userbot", "userbot", configured=lambda: settings.USERBOT_CONFIGURED
+    ),
+    FeatureSpec("mirrors", "mirror", "mirror"),
+    FeatureSpec("ai", "idea", "ai", configured=lambda: bool(settings.AI_API_KEY)),
+    FeatureSpec("games", "game", "games"),  # модули — группа `games` меню
+    FeatureSpec("emoji_clock", "clock", "emoji_clock"),
+    FeatureSpec("broadcast", "ads", "broadcast"),
+    FeatureSpec("scamcheck", "shield", "scamcheck"),
+    FeatureSpec("autoresponder", "chats", "autoresponder"),
+    FeatureSpec("reminders", "note", "reminders", modules=("reminders",)),
+    FeatureSpec("scheduled", "timer", "scheduled", modules=("timer", "bomb")),
+    FeatureSpec("stt", "mic", None, modules=("stt",)),
+    FeatureSpec("story", "film", "story", modules=("story",)),
+    FeatureSpec("gift_notices", "gift", "gifts"),
+)
+FEATURES = tuple(spec.name for spec in REGISTRY)
+SPECS = {spec.name: spec for spec in REGISTRY}
+MODULE_FEATURE = {m: spec.name for spec in REGISTRY for m in spec.modules}
 FEATURE_MODES = ("on", "off", "list")
 MAINTENANCE_MODES = ("soft", "full")
 ACCESS_MODES = ("open", "admins", "beta")
@@ -79,7 +112,42 @@ async def access() -> dict:
     return {"mode": mode, "new_per_day": raw.get("new_per_day")}
 
 
+# Снимок ВСЕХ `feature.*` одним запросом. Живёт до `clear_all()` (любая запись флага) или
+# `SNAPSHOT_SECONDS` (запись из соседнего процесса при деплое): циклы читают выключатель
+# без обращения к БД на каждый тик.
+SNAPSHOT_SECONDS = 300
+_snapshot: tuple[float, dict[str, dict]] | None = None
+
+
+def invalidate() -> None:
+    global _snapshot
+    _snapshot = None
+
+
+on_clear(invalidate)
+
+
+async def _features() -> dict[str, dict]:
+    global _snapshot
+    now = time.monotonic()
+    if _snapshot is not None and _snapshot[0] > now:
+        return _snapshot[1]
+    rows: dict[str, dict] = {}
+    if not settings.ADMIN_FLAGS_OFF:
+        found = await AppFlag.filter(key__startswith=FEATURE_PREFIX).values_list(
+            "key", "value"
+        )
+        rows = {key[len(FEATURE_PREFIX) :]: dict(value or {}) for key, value in found}
+    _snapshot = (now + SNAPSHOT_SECONDS, rows)
+    return rows
+
+
 async def feature(name: str) -> dict:
-    raw = await get(FEATURE_PREFIX + name)
+    raw = (await _features()).get(name, {})
     mode = raw.get("mode") if raw.get("mode") in FEATURE_MODES else "on"
     return {"mode": mode, "reason": raw.get("reason") or None}
+
+
+async def globally_on(name: str) -> bool:
+    """Для циклов без владельца (рассылки): работает только в режиме «включена»."""
+    return (await feature(name))["mode"] == "on"

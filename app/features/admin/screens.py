@@ -41,7 +41,11 @@ async def main(role: str, locale: str):
     o = await users.overview()
     m = await flags.maintenance()
     access = await flags.access()
-    off = [n for n in flags.FEATURES if (await flags.feature(n))["mode"] != "on"]
+    off = [
+        t(f"adm.fn.{n}", locale)
+        for n in flags.FEATURES
+        if (await flags.feature(n))["mode"] != "on"
+    ]
     if m is None:
         maintenance = t("adm.none", locale)
     else:
@@ -257,7 +261,12 @@ async def features_menu(locale: str):
     for name in flags.FEATURES:
         mode = (await flags.feature(name))["mode"]
         rows.append(
-            [button(f"{name} · {t(f'adm.feature.{mode}', locale)}", f"adm:ft:{name}")]
+            [
+                button(
+                    f"{t(f'adm.fn.{name}', locale)} · {t(f'adm.feature.{mode}', locale)}",
+                    f"adm:ft:{name}",
+                )
+            ]
         )
     rows.append(back(locale))
     return t("adm.features.title", locale), markup(*rows)
@@ -270,7 +279,10 @@ async def feature_pick(name: str, locale: str):
         for m in flags.FEATURE_MODES
     ]
     return t(
-        "adm.feature.pick", locale, name=name, mode=t(f"adm.feature.{mode}", locale)
+        "adm.feature.pick",
+        locale,
+        name=t(f"adm.fn.{name}", locale),
+        mode=t(f"adm.feature.{mode}", locale),
     ), markup(row, back(locale, "ft"))
 
 

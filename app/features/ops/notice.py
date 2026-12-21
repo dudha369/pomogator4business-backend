@@ -18,11 +18,11 @@ from aiogram.types import (
 
 from app.features.admin.rich import Panel
 from app.features.archive.render.rich_text import html_to_rich
-from app.platform.emoji import REGISTRY
+from app.platform.emoji import DOT_CHARS, REGISTRY, dot
 from app.platform.i18n import t
 
-# в паках нет цветных кружков, поэтому в заголовке обычные
-DOTS = {"ok": "🟢", "warn": "🟡", "fail": "🔴"}
+# обычные символы: запасной вариант, пока не создан набор кружков (`scripts/build_dots_pack.py`)
+DOTS = DOT_CHARS
 DEFAULT_OFFSET = 180
 
 
@@ -71,11 +71,11 @@ def _cell(value: str) -> RichBlockTableCell:
 
 
 def panel(
-    dot: str, title: str, rows: Iterable[Row] = (), *, body: str = "", trace: str = ""
+    kind: str, title: str, rows: Iterable[Row] = (), *, body: str = "", trace: str = ""
 ) -> Panel:
     """`body` — готовый HTML под таблицей, `trace` — сырой текст моноширинным блоком."""
     rows = list(rows)
-    head = f"{DOTS[dot]} <b>{esc(title)}</b>"
+    head = f"{dot(kind)} <b>{esc(title)}</b>"
     pairs = [(f"{REGISTRY[r.icon].html} {esc(r.label)}", r.value) for r in rows]
     text = [head, ""]
     text += [f"{REGISTRY[r.icon].html} <b>{esc(r.label)}:</b> {r.value}" for r in rows]

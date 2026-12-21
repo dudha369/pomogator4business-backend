@@ -26,7 +26,7 @@ from aiogram.exceptions import (
 )
 from tortoise.expressions import F
 
-from app.features.admin import gate
+from app.features.admin import flags, gate
 from app.features.broadcast import render, segments, service, wake
 from app.features.broadcast.models import Broadcast, BroadcastDelivery
 from app.features.menu.models import BotUser
@@ -306,9 +306,12 @@ async def run_worker(bot) -> None:
     while True:
         awake.clear()  # будильник, прозвеневший во время тика, не потеряется
         try:
-            if await tick(bot):
+            if not await flags.globally_on("broadcast"):
+                timeout = IDLE_POLL_SECONDS  # выключатель: ничего не берём, ждём кнопку
+            elif await tick(bot):
                 continue  # run_batch сам держит потолок скорости (≈ секунда на пачку)
-            timeout = await idle_timeout()
+            else:
+                timeout = await idle_timeout()
         except asyncio.CancelledError:
             raise
         except Exception:

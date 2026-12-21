@@ -1,6 +1,7 @@
 """Снимок для минутного тика эмодзи-часов: тик ходит только в Telegram, а не в БД.
 
-В снимке: кому обновлять статус (часы включены, доступ выдан, не `gate.paused`), их
+В снимке: кому обновлять статус (часы включены, доступ выдан, не `gate.paused`, функция
+«emoji_clock» не выключена админом), их
 часовые пояса и найденные `custom_emoji_id`. Снимок живёт до первого из событий:
 - любой `clear_all()` (правка настроек часов, пояса, бан, заморозка, перерыв, согласие);
 - ближайшее само наступающее изменение паузы (`gate.next_change_at`: конец бана,
@@ -44,7 +45,11 @@ async def current(now: float | None = None) -> Snapshot:
     if _current is not None and _current.valid_until > now:
         return _current
     settings = await get_active_emoji_status_settings()
-    owners = [s for s in settings if not await gate.paused(s[0])]
+    owners = [
+        s
+        for s in settings
+        if not await gate.paused(s[0]) and await gate.feature_on("emoji_clock", s[0])
+    ]
     offsets = await get_timezone_offsets_for([owner_id for owner_id, _ in owners])
     valid_until = now + REFRESH_SECONDS
     if (change := await gate.next_change_at(now)) is not None:
