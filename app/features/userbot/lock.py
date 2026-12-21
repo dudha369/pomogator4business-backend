@@ -46,6 +46,14 @@ def is_postgres(dsn: str) -> bool:
     return dsn.startswith(("asyncpg://", "postgres://", "postgresql://"))
 
 
+async def _close(conn) -> None:
+    """Обрыв сети не должен ронять цикл менеджера: не закрылось штатно — рвём."""
+    try:
+        await conn.close(timeout=2)
+    except Exception:
+        conn.terminate()
+
+
 class PgAdvisoryLock:
     def __init__(self, dsn: str | None = None):
         self._dsn = dsn or settings.DB_URL
@@ -66,10 +74,10 @@ class PgAdvisoryLock:
         try:
             got = await conn.fetchval("SELECT pg_try_advisory_lock($1)", LOCK_KEY)
         except Exception:
-            await conn.close()
+            await _close(conn)
             return False
         if not got:
-            await conn.close()
+            await _close(conn)
             return False
         conn.add_termination_listener(lambda _c: self.lost.set())
         self._conn = conn
@@ -96,7 +104,7 @@ class PgAdvisoryLock:
         except Exception:
             logger.debug("pg_advisory_unlock не выполнен", exc_info=True)
         finally:
-            await conn.close(timeout=2)
+            await _close(conn)
 
 
 class LocalLock:

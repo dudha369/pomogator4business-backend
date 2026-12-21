@@ -870,3 +870,12 @@ async def test_own_album_uses_own_header_in_rich(rich, api_bot):
     rich_msg = api_bot.rich_sent[-1]["rich_message"]
     first_paragraph = rich_msg.blocks[0].text
     assert "ваше" in str(first_paragraph)
+
+
+def test_file_and_audio_captions_stay_below():
+    from app.features.archive.render.rich import caption_goes_above
+
+    assert not caption_goes_above([{"kind": "document"}])
+    assert not caption_goes_above([{"kind": "audio"}])
+    assert caption_goes_above([{"kind": "voice"}])
+    assert caption_goes_above([{"kind": "photo", "show_caption_above": True}])
