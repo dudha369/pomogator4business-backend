@@ -796,3 +796,25 @@ def test_userbot_columns_listed_in_vault_tables():
     assert TABLES["userbot_sessions"].columns == {"session": "text"}
     assert "enc_ver" in UserbotSession._meta.fields_map
     assert Tortoise is not None
+
+
+async def test_lock_release_survives_broken_connection():
+    """Сбой сети при закрытии соединения не должен ронять задачу юзербота."""
+
+    class BrokenConn:
+        terminated = False
+
+        def is_closed(self):
+            return True
+
+        async def close(self, **kwargs):
+            raise ConnectionAbortedError("SSL handshake is taking longer")
+
+        def terminate(self):
+            self.terminated = True
+
+    conn = BrokenConn()
+    lock = lockmod.PgAdvisoryLock("postgres://u:p@localhost/db")
+    lock._conn = conn
+    await lock.release()
+    assert conn.terminated

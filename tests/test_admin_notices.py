@@ -14,6 +14,7 @@ from app.features import FEATURES
 from app.features.ops import notify, scrub, sections, sink
 from app.features.ops.models import ErrorEvent
 from app.features.ops.notice import View, panel
+from app.platform.emoji import dot
 from app.platform.i18n import LOCALES
 from tests import test_ops
 from tests.test_ops import ADMIN, SECRET_TEXT, texts
@@ -272,7 +273,7 @@ def test_panel_has_table_and_html_fallback_with_premium_emoji():
     p = panel("warn", "Заголовок", [View("ru").row("tag", "build", "<code>x</code>")])
     assert "tg-emoji" in str(p) and "<b>Сборка:</b>" in str(p) and "·" not in str(p)
     assert [b.type for b in p.rich.blocks] == ["paragraph", "table"]
-    assert str(p).startswith("🟡")
+    assert str(p).startswith(dot("warn"))
 
 
 def test_new_service_texts_have_no_separator_and_exist_in_three_languages():

@@ -169,11 +169,13 @@ def transcript_block(locale, text):
 def caption_goes_above(snaps) -> bool:
     """Где держать подпись.
 
-    Фото/видео/GIF — там же, где она была у собеседника (по умолчанию снизу).
-    Для аудио, файлов и голосовых текст идёт перед файлом."""
-    if all(s["kind"] in VISUAL for s in snaps):
-        return any(s.get("show_caption_above") for s in snaps)
-    return True
+    Фото/видео/GIF: там же, где она была у собеседника. У аудио и файлов подпись
+    всегда снизу, как в самом Telegram. У голосового текст идёт перед ним."""
+    if any(s["kind"] == "voice" for s in snaps):
+        return True
+    return all(s["kind"] in VISUAL for s in snaps) and any(
+        s.get("show_caption_above") for s in snaps
+    )
 
 
 # ------------------------------- сообщения ------------------------------------
