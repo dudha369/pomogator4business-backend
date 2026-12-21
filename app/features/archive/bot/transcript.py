@@ -5,6 +5,7 @@ Middleware стоит сразу после записи истории: рас�
 
 import logging
 
+from app.features.admin import gate
 from app.features.archive.prefs import load_prefs
 from app.features.history.service import set_history_transcript
 from app.platform.tasks import spawn
@@ -41,6 +42,7 @@ async def voice_transcript(handler, message, data):
         voice is not None
         and not inc.is_owner
         and inc.enabled("archive")
+        and await gate.feature_on("stt", inc.connection["owner_id"])
         and (getattr(voice, "duration", 0) or 0) <= VOICE_MAX_SECONDS
         and (await load_prefs(inc.connection_id)).voice_transcript
     ):

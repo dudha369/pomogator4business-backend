@@ -10,6 +10,7 @@ from aiogram.exceptions import (
     TelegramServerError,
 )
 
+from app.features.admin import gate
 from app.features.alerts.bot import report
 from app.features.emoji_clock import DEFAULT_STYLE_ID as DEFAULT_CLOCK_STYLE
 from app.features.emoji_clock import snapshot
@@ -114,6 +115,8 @@ async def emoji_clock_tick(bot):
 async def refresh_emoji_status(bot, owner_id):
     """Сразу применить текущую минуту (например, после смены стиля в приложении),
     не дожидаясь следующего тика."""
+    if not await gate.feature_on("emoji_clock", owner_id):
+        return
     style = await get_emoji_status_style(owner_id)
     offsets = await get_timezone_offsets_for([owner_id])
     time_key = _local_time_key(datetime.now(UTC), offsets.get(owner_id, 180))

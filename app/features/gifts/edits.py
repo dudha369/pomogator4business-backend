@@ -3,6 +3,7 @@
 import logging
 import time
 
+from app.features.admin import gate
 from app.features.archive import capacity
 from app.features.archive.bot.notices import notice_allowed
 from app.features.archive.queries import has_archive_event, log_archive_event
@@ -24,8 +25,12 @@ async def handle(bot, message, snap) -> bool:
     True — правка разобрана здесь, общий обработчик правок не нужен. False — не подарок
     или изменений, о которых стоит сообщать, нет (дальше всё как обычно)."""
     connection = await get_connection(message.business_connection_id)
-    if not connection:
-        return False
+    if not connection or not await gate.feature_on(
+        "gift_notices", connection["owner_id"]
+    ):
+        return (
+            False  # выключено: правка идёт общим обработчиком, как у любого сообщения
+        )
     chat_id, message_id = message.chat.id, message.message_id
     entry = await get_history_entry(connection["connection_id"], chat_id, message_id)
     old = entry_snapshot(entry)

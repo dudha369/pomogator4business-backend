@@ -180,7 +180,9 @@ async def handle_incoming(bot, connection, message, now=None) -> AutoReply | Non
 async def autoresponder_step(handler, message, data):
     """Middleware: автоответ собеседнику; сбой не прерывает обработку сообщения."""
     inc = data["inc"]
-    if not inc.is_owner:
+    if not inc.is_owner and await gate.feature_on(
+        "autoresponder", inc.connection["owner_id"]
+    ):
         try:
             await handle_incoming(inc.bot, inc.connection, inc.message)
         except Exception:

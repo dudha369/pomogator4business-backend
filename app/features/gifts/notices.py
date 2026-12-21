@@ -4,6 +4,7 @@ import logging
 
 from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
 
+from app.features.admin import flags
 from app.features.archive.bot.keyboards import (
     delete_keyboard,
     link_keyboard,
@@ -116,6 +117,18 @@ async def deleted(bot, chat_id, locale, mention, sender, snap, header_key, own) 
     подписи — стикером, а если Telegram его не принял, той же карточкой. Не вышло
     ничего — текст с кнопками."""
     payload = snap.get("payload") or {}
+    if not await flags.globally_on("gift_notices"):
+        # выключатель: ни карточки, ни стикера — только текст, чтобы удаление не пропало
+        await _send_text(
+            bot,
+            chat_id,
+            locale,
+            mention,
+            snap,
+            header_key,
+            sender_keyboard(locale, sender, snap, own=own, banner=False),
+        )
+        return
     spec = card.spec_from_payload(payload)
     card_args = (bot, chat_id, locale, mention, sender, snap, spec, header_key, own)
     text_args = (bot, chat_id, locale, mention, snap, header_key)

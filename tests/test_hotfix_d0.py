@@ -28,7 +28,11 @@ async def test_clock_tick_skips_paused_owner(monkeypatch):
     async def next_change(_now):
         return None
 
+    async def feature_on(_name, _owner_id):
+        return True
+
     snapshot.invalidate()
+    monkeypatch.setattr(snapshot.gate, "feature_on", feature_on)
     monkeypatch.setattr(snapshot, "get_active_emoji_status_settings", settings)
     monkeypatch.setattr(snapshot.gate, "paused", paused)
     monkeypatch.setattr(snapshot.gate, "next_change_at", next_change)

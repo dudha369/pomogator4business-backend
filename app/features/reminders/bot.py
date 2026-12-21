@@ -106,8 +106,10 @@ async def run_reminders_loop(bot):
     while True:
         try:
             for owner_id in await list_reminder_owner_ids():
-                if await gate.paused(owner_id):
-                    continue  # бан или перерыв: напоминания не отправляем
+                if await gate.paused(owner_id) or not await gate.feature_on(
+                    "reminders", owner_id
+                ):
+                    continue  # бан, перерыв или выключатель: напоминания не отправляем
                 try:
                     await process_owner(bot, owner_id)
                 except Exception:

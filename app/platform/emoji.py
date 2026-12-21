@@ -165,6 +165,24 @@ REGISTRY: dict[str, Emoji] = {
     name: value for name, value in vars(E).items() if isinstance(value, Emoji)
 }
 
+# Цветные кружки статуса. Основной пак красится в цвет текста, поэтому они живут в отдельном
+# наборе без перекраски: `uv run python scripts/build_dots_pack.py` создаёт его и вписывает
+# id сюда. Пока id пусты, заголовки идут обычными символами.
+DOT_IDS = {
+    "ok": "",
+    "warn": "",
+    "fail": "",
+}
+DOT_CHARS = {"ok": "🟢", "warn": "🟡", "fail": "🔴"}
+
+
+def dot(kind: str) -> str:
+    """Кружок статуса для заголовка: премиум, если набор создан, иначе обычный символ."""
+    emoji_id = DOT_IDS.get(kind)
+    char = DOT_CHARS[kind]
+    return f'<tg-emoji emoji-id="{emoji_id}">{char}</tg-emoji>' if emoji_id else char
+
+
 _TOKEN = re.compile(r"\[\[([a-z_0-9]+)\]\]")
 _TAG = re.compile(r"<tg-emoji emoji-id=[\"']\d+[\"']>(.*?)</tg-emoji>", re.S)
 
