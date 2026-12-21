@@ -28,6 +28,7 @@ from app.platform.telegram.emoji_middleware import install_emoji_middleware
 from app.platform.telegram.middleware import UpdateLoggingMiddleware
 from app.platform.telegram.pipeline import router as business_messages_router
 from app.platform.telegram.self_actions import install_edit_marker
+from app.platform.telegram.settings_links import install_settings_link_middleware
 from config import settings
 
 # разметку указываем явно (parse_mode="html") там, где она есть; превью ссылок выключены
@@ -37,6 +38,7 @@ bot = Bot(
     default=DefaultBotProperties(link_preview_is_disabled=True),
 )
 install_emoji_middleware(bot)
+install_settings_link_middleware(bot)
 install_edit_marker(bot)
 install_outgoing_recorder(bot)
 dp = Dispatcher(storage=MemoryStorage())

@@ -20,7 +20,7 @@ from app.features.admin.gate import ban_of
 from app.features.admin.roles import is_admin, is_staff
 from app.features.billing import prices, referrals, refund, service
 from app.features.billing.invoice import create_link
-from app.features.billing.models import BillingState, Payment
+from app.features.billing.models import Payment
 from app.features.billing.start import promo_text
 from app.features.limits import queries as limit_queries
 from app.platform.i18n import t
@@ -115,47 +115,72 @@ async def _current_rank(owner_id: int) -> int:
     return 0
 
 
-def _offer_rows(
-    locale: str, floor: int, has_sub: bool = False
-) -> list[list[InlineKeyboardButton]]:
-    rows = []
-    for plan in prices.PAID_PLANS:
-        if prices.rank(plan) < floor:  # ниже действующего тарифа не продаём
-            continue
-        for period in prices.PERIOD_DAYS:
-            text = t(
-                "billing.btn.offer",
-                locale,
-                plan=t(f"menu.plan.name.{plan}", locale),
-                period=t(f"billing.period.{period}", locale),
-                stars=prices.PRICES[(plan, period)],
+def _plan_rows(locale: str, floor: int) -> list[list[InlineKeyboardButton]]:
+    """Шаг 1: тариф. Ниже действующего не продаём."""
+    rows = [
+        [
+            button(
+                t(f"menu.plan.name.{plan}", locale),
+                "star",
+                callback_data=f"bill:plan:{plan}",
             )
-            rows.append(
-                [
-                    button(
-                        text,
-                        "star",
-                        callback_data=f"bill:buy:{plan}:{period}",
-                    )
-                ]
+        ]
+        for plan in prices.PAID_PLANS
+        if prices.rank(plan) >= floor
+    ]
+    return [*rows, _back(locale, "m:plan")]
+
+
+def _period_rows(locale: str, plan: str) -> list[list[InlineKeyboardButton]]:
+    """Шаг 2: срок и цена."""
+    rows = [
+        [
+            button(
+                t(
+                    "billing.btn.offer",
+                    locale,
+                    period=t(f"billing.period.{period}", locale),
+                    stars=prices.PRICES[(plan, period)],
+                ),
+                "star",
+                callback_data=f"bill:buy:{plan}:{period}",
             )
-    rows.append([button(t("menu.btn.back", locale), "back", callback_data="m:plan")])
-    return rows
+        ]
+        for period in prices.PERIOD_DAYS
+    ]
+    return [*rows, _back(locale, "bill:menu")]
+
+
+async def _edit_or_answer(call: CallbackQuery, text: str, rows: list) -> None:
+    markup = InlineKeyboardMarkup(inline_keyboard=rows)
+    try:
+        await call.message.edit_text(text, reply_markup=markup)
+    except Exception:  # сообщение с медиа: подпись правится иначе, проще прислать новым
+        await call.message.answer(text, reply_markup=markup)
+    await call.answer()
 
 
 @router.callback_query(F.data == "bill:menu")
 async def on_menu(call: CallbackQuery) -> None:
     locale = await get_locale(call.from_user.id)
     floor = await _current_rank(call.from_user.id)
-    state = await BillingState.get_or_none(owner_id=call.from_user.id)
-    has_sub = bool(state and state.sub_charge_id)
-    markup = InlineKeyboardMarkup(inline_keyboard=_offer_rows(locale, floor, has_sub))
-    text = t("billing.menu.title", locale)
-    try:
-        await call.message.edit_text(text, reply_markup=markup)
-    except Exception:  # сообщение с медиа: подпись правится иначе, проще прислать новым
-        await call.message.answer(text, reply_markup=markup)
-    await call.answer()
+    await _edit_or_answer(
+        call, t("billing.menu.title", locale), _plan_rows(locale, floor)
+    )
+
+
+@router.callback_query(F.data.startswith("bill:plan:"))
+async def on_plan(call: CallbackQuery) -> None:
+    locale = await get_locale(call.from_user.id)
+    plan = call.data.rsplit(":", 1)[1]
+    if plan not in prices.PAID_PLANS:
+        await call.answer(t("billing.declined.invalid", locale), show_alert=True)
+        return
+    if prices.rank(plan) < await _current_rank(call.from_user.id):
+        await call.answer(t("billing.declined.lower", locale), show_alert=True)
+        return
+    text = t("billing.menu.period", locale, plan=t(f"menu.plan.name.{plan}", locale))
+    await _edit_or_answer(call, text, _period_rows(locale, plan))
 
 
 @router.callback_query(F.data.startswith("bill:buy:"))
@@ -183,7 +208,7 @@ async def on_buy(call: CallbackQuery) -> None:
     await call.answer()
 
 
-def _back(locale: str, to: str = "bill:menu") -> list[InlineKeyboardButton]:
+def _back(locale: str, to: str = "m:plan") -> list[InlineKeyboardButton]:
     return [button(t("menu.btn.back", locale), "back", callback_data=to)]
 
 

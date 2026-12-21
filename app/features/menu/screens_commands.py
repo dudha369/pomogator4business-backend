@@ -86,7 +86,8 @@ def _body(card: catalog.Card, loc: str, shown: int) -> str:
             lines.append(f"• <code>{esc(c['usage'])}</code>{both}\n  {esc(c['short'])}")
         if shown < len(card.commands):
             lines.append("…")
-        parts.append(t("menu.fn.commands", loc) + "\n" + "\n".join(lines))
+        body = "\n".join(lines)
+        parts.append(t("menu.fn.commands", loc) + f"\n<blockquote>{body}</blockquote>")
     if card.aliases:
         parts.append(t("menu.fn.aliases", loc, aliases=esc(", ".join(card.aliases))))
     if card.missing_rights:

@@ -2,7 +2,7 @@ from aiogram import Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import Message
+from aiogram.types import InlineKeyboardMarkup, Message
 
 from app.features.mirror.queries import get_mirror
 from app.features.mirror.setup import (
@@ -11,6 +11,7 @@ from app.features.mirror.setup import (
     disconnect_mirror,
 )
 from app.platform.i18n import t
+from app.platform.telegram.buttons import BOTFATHER_URL, button
 from app.platform.utils import log_suppressed
 from db.models.user_locale import get_locale
 
@@ -48,7 +49,12 @@ async def cmd_mirror(message: Message, state: FSMContext):
         )
         return
 
-    await message.answer(t("mirror.onboarding", locale))
+    botfather = button(t("menu.btn.botfather", locale), "bot", url=BOTFATHER_URL)
+    await message.answer(
+        t("mirror.onboarding", locale),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[botfather]]),
+        parse_mode="html",
+    )
     await state.set_state(MirrorState.waiting_for_token)
 
 

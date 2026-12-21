@@ -208,14 +208,14 @@ async def mirror_status(owner_id: int) -> Status:
     return Status(State.problem)
 
 
-async def refresh_business(bot, owner_id: int, *, force: bool = False) -> None:
-    """Живая сверка подключения с Telegram (кэш на минуту, `force` — «Проверить»);
+async def refresh_business(bot, owner_id: int) -> None:
+    """Живая сверка подключения с Telegram (кэш на минуту);
     результат ложится в таблицу, `business_status` читает уже её."""
     from app.features.connection import live
 
     row = await queries.latest_connection(owner_id)
     if row:
-        await live.verify_cached(bot, row, force=force)
+        await live.verify_cached(bot, row)
 
 
 async def statuses(owner_id: int) -> Statuses:

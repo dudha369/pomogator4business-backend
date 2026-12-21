@@ -57,7 +57,7 @@ async def row():
 
 async def test_disabled_in_telegram_updates_table_and_menu(connection):
     bot = LiveBot(answer(enabled=False))
-    await service.refresh_business(bot, OWNER_ID, force=True)
+    await service.refresh_business(bot, OWNER_ID)
 
     assert not (await row())["is_enabled"]
     status = await service.business_status(OWNER_ID)
@@ -92,13 +92,11 @@ async def test_network_error_changes_nothing_and_is_not_an_error(connection, cap
     assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
 
-async def test_menu_check_is_cached_but_forced_check_is_not(connection):
+async def test_menu_check_is_cached(connection):
     bot = LiveBot(answer())
     await service.refresh_business(bot, OWNER_ID)
     await service.refresh_business(bot, OWNER_ID)
     assert len(bot.calls) == 1
-    await service.refresh_business(bot, OWNER_ID, force=True)
-    assert len(bot.calls) == 2
 
 
 async def test_failed_check_does_not_freeze_the_cache(connection):

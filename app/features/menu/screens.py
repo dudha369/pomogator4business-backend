@@ -14,6 +14,13 @@ from app.features.menu.service import State
 from app.features.menu.start_args import TOPICS
 from app.platform.emoji import E
 from app.platform.i18n import t
+from app.platform.telegram.buttons import BOTFATHER_URL
+from app.platform.telegram.settings_links import (
+    DEVICES,
+    EDIT_PROFILE,
+    TWO_STEP,
+    settings_button,
+)
 from config import settings
 from db.models.user_locale import has_chosen_locale
 
@@ -107,10 +114,23 @@ def _row(*buttons):
     return [b for b in buttons if b]
 
 
+def business_guide(ctx: Ctx, head: str, back_to: str) -> Screen:
+    """Подключение: один текст для экрана «Бизнес-бот» и инструкции."""
+    loc = ctx.locale
+    return t(head, loc) + t("menu.biz.steps", loc, username=ctx.username), k.kb(
+        [k.copy_button(loc, ctx.username)],
+        [
+            settings_button(
+                loc, "menu.btn.tg_settings", EDIT_PROFILE, "settings", "success"
+            )
+        ],
+        k.back(loc, back_to),
+    )
+
+
 async def business(ctx: Ctx) -> Screen:
     loc = ctx.locale
     st = await service.business_status(ctx.owner_id)
-    check = [k.btn(loc, "menu.btn.check", "m:biz:check", "refresh")]
     if st.state is State.ok:
         text = t("menu.biz.ok", loc)
         if st.optional:
@@ -118,13 +138,20 @@ async def business(ctx: Ctx) -> Screen:
                 f"• {t(f'menu.right.note.{r}', loc)}" for r in st.optional
             )
             text += t("menu.biz.optional", loc, notes=notes)
-        return text, k.kb(check, k.back(loc))
+        return text, k.kb(
+            [k.webapp_button(loc, "menu.btn.archive", "archive", "/archive")],
+            [k.btn(loc, "menu.btn.functions", "m:fn", "functions")],
+            [settings_button(loc, "menu.btn.tg_rights", EDIT_PROFILE, "settings")],
+            k.back(loc),
+        )
     if st.missing:
         missing = ", ".join(t(f"menu.right.{name}", loc) for name in st.missing)
-        return t("menu.biz.rights", loc, missing=missing), k.kb(check, k.back(loc))
-    head = t("menu.biz.disabled" if st.disabled else "menu.biz.off", loc)
-    text = head + t("menu.biz.steps", loc, username=ctx.username)
-    return text, k.kb([k.copy_button(loc, ctx.username)], check, k.back(loc))
+        grant = settings_button(
+            loc, "menu.btn.tg_grant", EDIT_PROFILE, "settings", "primary"
+        )
+        return t("menu.biz.rights", loc, missing=missing), k.kb([grant], k.back(loc))
+    head = "menu.biz.disabled" if st.disabled else "menu.biz.off"
+    return business_guide(ctx, head, "m:main")
 
 
 # тема инструкции → имя эмодзи в реестре
@@ -145,8 +172,36 @@ async def tutorials(ctx: Ctx) -> Screen:
     return t("menu.tut.list", loc), k.kb(*rows, k.back(loc))
 
 
+def _tutorial_rows(loc: str, topic: str) -> list[list]:
+    """Действия под инструкцией: ссылки в кнопках, а не в тексте."""
+    if topic == "userbot":
+        rows = [
+            [settings_button(loc, "menu.btn.devices", DEVICES, "app")],
+            [settings_button(loc, "menu.btn.two_step", TWO_STEP, "lock")],
+        ]
+        if settings.USERBOT_CONFIGURED:
+            rows.append(
+                [k.btn(loc, "menu.btn.to_userbot", "m:ub", "userbot", "primary")]
+            )
+        return rows
+    if topic == "mirror":
+        return [
+            [k.link_button(loc, "menu.btn.botfather", BOTFATHER_URL, "bot")],
+            [k.btn(loc, "menu.btn.mirror_add", "m:mirror:add", "add", "primary")],
+        ]
+    return [
+        [k.webapp_button(loc, "menu.btn.archive", "archive", "/archive")],
+        [k.btn(loc, "menu.btn.notices", "m:ar", "sound")],
+    ]
+
+
 def tutorial(ctx: Ctx, topic: str) -> Screen:
-    return t(f"menu.tut.{topic}", ctx.locale), k.kb(k.back(ctx.locale, "m:tut"))
+    if topic == "business":
+        return business_guide(ctx, "menu.tut.business", "m:tut")
+    loc = ctx.locale
+    return t(f"menu.tut.{topic}", loc), k.kb(
+        *_tutorial_rows(loc, topic), k.back(loc, "m:tut")
+    )
 
 
 async def language(ctx: Ctx) -> Screen:
@@ -171,8 +226,10 @@ def consent(ctx: Ctx) -> Screen:
 
 def mirror_add(ctx: Ctx) -> Screen:
     """Шаг ввода токена (текст тот же, что у /mirror); состояние FSM ставит транспорт."""
-    return t("mirror.onboarding", ctx.locale), k.kb(
-        [k.btn(ctx.locale, "menu.btn.cancel", "m:mirror:cancel", "cancel")]
+    loc = ctx.locale
+    return t("mirror.onboarding", loc), k.kb(
+        [k.link_button(loc, "menu.btn.botfather", BOTFATHER_URL, "bot")],
+        [k.btn(loc, "menu.btn.cancel", "m:mirror:cancel", "cancel")],
     )
 
 
