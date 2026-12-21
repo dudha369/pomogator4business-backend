@@ -20,12 +20,12 @@ RU = {
     "billing.cancel.done": "Автопродление отключено. Тариф действует до конца оплаченного срока.",
     "billing.cancel.fail": "Не удалось отключить автопродление. Попробуйте позже.",
     "billing.btn.buy": "Купить / продлить",
-    "billing.btn.offer": "⭐ {plan} · {period} — {stars} Stars",
+    "billing.btn.offer": "{period} — {stars} Stars",
     "billing.btn.pay": "⭐ Оплатить {stars} Stars",
     "billing.period.day": "день",
     "billing.period.week": "неделя",
     "billing.period.month": "месяц (автопродление)",
-    "billing.menu.title": "Выберите тариф и срок. День и неделя — разовая покупка, месяц — подписка, её можно отключить в любой момент; оплаченный срок сохранится.",
+    "billing.menu.title": "[[buy]] <b>Выберите тариф</b>",
     "billing.invoice.title": "Тариф «{plan}»",
     "billing.invoice.desc": "Тариф «{plan}»: {period}",
     "billing.invoice.sent": "Счёт готов. Нажмите кнопку для оплаты:",
@@ -37,6 +37,7 @@ RU = {
     "billing.declined.invalid": "Счёт устарел. Откройте «Тариф» в меню и выберите заново.",
     "billing.declined.price": "Цена изменилась. Откройте «Тариф» в меню и выберите заново.",
     "billing.declined.owner": "Этот счёт выписан на другой аккаунт.",
+    "billing.menu.period": "[[buy]] <b>Тариф {plan}</b>\n<blockquote>День и неделя: разовая покупка. Месяц: подписка, её можно отключить в любой момент, оплаченный срок сохранится.</blockquote>",
 }
 
 EN = {
@@ -59,12 +60,12 @@ EN = {
     "billing.cancel.done": "Auto-renewal is off. The plan stays active until the paid period ends.",
     "billing.cancel.fail": "Could not turn off auto-renewal. Try again later.",
     "billing.btn.buy": "Buy / extend",
-    "billing.btn.offer": "⭐ {plan} · {period} — {stars} Stars",
+    "billing.btn.offer": "{period} — {stars} Stars",
     "billing.btn.pay": "⭐ Pay {stars} Stars",
     "billing.period.day": "day",
     "billing.period.week": "week",
     "billing.period.month": "month (auto-renew)",
-    "billing.menu.title": "Choose a plan and period. Day and week are one-time purchases, month is a subscription you can cancel any time; the paid period is kept.",
+    "billing.menu.title": "[[buy]] <b>Choose a plan</b>",
     "billing.invoice.title": "Plan “{plan}”",
     "billing.invoice.desc": "Plan “{plan}”: {period}",
     "billing.invoice.sent": "Invoice is ready. Tap the button to pay:",
@@ -76,6 +77,7 @@ EN = {
     "billing.declined.invalid": "This invoice is outdated. Open “Plan” in the menu and choose again.",
     "billing.declined.price": "The price has changed. Open “Plan” in the menu and choose again.",
     "billing.declined.owner": "This invoice was issued to another account.",
+    "billing.menu.period": "[[buy]] <b>Plan {plan}</b>\n<blockquote>Day and week are one-time purchases. Month is a subscription you can turn off at any time; the paid period stays.</blockquote>",
 }
 
 UK = {
@@ -98,12 +100,12 @@ UK = {
     "billing.cancel.done": "Автопродовження вимкнено. Тариф діє до кінця оплаченого строку.",
     "billing.cancel.fail": "Не вдалося вимкнути автопродовження. Спробуйте пізніше.",
     "billing.btn.buy": "Купити / продовжити",
-    "billing.btn.offer": "⭐ {plan} · {period} — {stars} Stars",
+    "billing.btn.offer": "{period} — {stars} Stars",
     "billing.btn.pay": "⭐ Сплатити {stars} Stars",
     "billing.period.day": "день",
     "billing.period.week": "тиждень",
     "billing.period.month": "місяць (автопродовження)",
-    "billing.menu.title": "Оберіть тариф і строк. День і тиждень — разова покупка, місяць — підписка, її можна вимкнути будь-коли; оплачений строк збережеться.",
+    "billing.menu.title": "[[buy]] <b>Оберіть тариф</b>",
     "billing.invoice.title": "Тариф «{plan}»",
     "billing.invoice.desc": "Тариф «{plan}»: {period}",
     "billing.invoice.sent": "Рахунок готовий. Натисніть кнопку для оплати:",
@@ -115,4 +117,5 @@ UK = {
     "billing.declined.invalid": "Рахунок застарів. Відкрийте «Тариф» у меню та оберіть знову.",
     "billing.declined.price": "Ціна змінилася. Відкрийте «Тариф» у меню та оберіть знову.",
     "billing.declined.owner": "Цей рахунок виписано на інший акаунт.",
+    "billing.menu.period": "[[buy]] <b>Тариф {plan}</b>\n<blockquote>День і тиждень: разова покупка. Місяць: підписка, її можна вимкнути будь-коли, оплачений термін збережеться.</blockquote>",
 }

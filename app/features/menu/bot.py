@@ -17,6 +17,7 @@ from aiogram.types import (
     ReplyKeyboardRemove,
 )
 
+from app.features.connection import marks
 from app.features.menu import catalog, media, screens, service, start_args
 from app.features.menu import prefs_service as prefs
 from app.features.menu.screens import Ctx
@@ -105,14 +106,13 @@ async def _show(
     requested,
     *,
     edit: bool,
-    force: bool = False,
 ) -> str:
     screen = await _resolve(user.id, state, requested)
     if screen in (
         "main",
         "biz",
     ):  # статус «подключён» сверяется с Telegram, не с таблицей
-        await service.refresh_business(bot, user.id, force=force)
+        await service.refresh_business(bot, user.id)
     if screen == "mirror_add":
         await state.set_state(MirrorState.waiting_for_token)
     elif screen in _INPUT_STATES:
@@ -120,8 +120,20 @@ async def _show(
     else:
         await state.set_state(None)  # вышли из ввода токена зеркала, если были в нём
     text, markup = await _render(screen, await _ctx(user, bot))
-    await media.present(bot, message, screen, text, markup, edit=edit)
+    if edit:
+        marks.forget(user.id, getattr(message, "message_id", None))
+    shown = await media.present(bot, message, screen, text, markup, edit=edit)
+    await _mark_guide(bot, user.id, screen, getattr(shown, "message_id", None))
     return screen
+
+
+async def _mark_guide(bot, user_id: int, screen: str, message_id: int | None):
+    """Инструкция подключения исчезнет, когда бот подключится."""
+    if not message_id or screen not in ("biz", "tut:business"):
+        return
+    status = await service.business_status(user_id)
+    if status.state is not service.State.ok:
+        marks.remember(user_id, getattr(bot, "id", None), "guide", message_id)
 
 
 async def start_flow(message: Message, user, state: FSMContext, bot: Bot) -> None:
@@ -225,14 +237,8 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
 
     # «Тариф» из предупреждения: экран приходит новым сообщением, предупреждение остаётся
     edit = not (action == "plan" and arg == "new")
-    check = action == "biz" and arg == "check"
-    screen = await _show(
-        call.message, user, state, bot, requested, edit=edit, force=check
-    )
-    if action == "biz" and arg == "check" and screen == "biz":
-        status = await service.business_status(user.id)
-        toast = t(f"menu.check.{status.state}", await get_locale(user.id))
-    elif action == "mirror" and arg == "check" and screen == "mirror":
+    screen = await _show(call.message, user, state, bot, requested, edit=edit)
+    if action == "mirror" and arg == "check" and screen == "mirror":
         status = await service.mirror_status(user.id)
         toast = t(f"menu.mirror.check.{status.state}", await get_locale(user.id))
     await call.answer(toast)

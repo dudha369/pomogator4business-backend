@@ -49,17 +49,19 @@ async def _delete(message) -> None:
         log_suppressed("app/features/menu/media.py:delete_old", benign=True)
 
 
-async def _text(message, text: str, markup, *, edit: bool) -> None:
+async def _text(message, text: str, markup, *, edit: bool):
+    """Возвращает сообщение, в котором показан экран."""
     if edit and not has_media(message):
         try:
             await message.edit_text(text, reply_markup=markup, parse_mode="html")
         except TelegramBadRequest as exc:
             if not _not_modified(exc):
                 raise
-        return
-    await message.answer(text, reply_markup=markup, parse_mode="html")
+        return message
+    sent = await message.answer(text, reply_markup=markup, parse_mode="html")
     if edit:  # заменяем медиа-сообщение текстовым
         await _delete(message)
+    return sent
 
 
 def _file_id(result) -> str | None:
@@ -73,7 +75,7 @@ def _file_id(result) -> str | None:
 
 async def _send_media(
     bot: Bot, message, asset: assets.Asset, text: str, markup, *, edit: bool
-) -> None:
+):
     cached = await assets.cached_file_id(bot.id, asset)
     for ref in ([cached] if cached else []) + [None]:
         source = ref or FSInputFile(asset.path)
@@ -81,14 +83,15 @@ async def _send_media(
             result = await _deliver(message, asset, source, text, markup, edit=edit)
         except TelegramBadRequest as exc:
             if _not_modified(exc):
-                return
+                return message
             if ref:  # file_id устарел: забываем и грузим файл заново
                 await assets.forget(bot.id, asset)
                 continue
             raise
         if ref is None and (file_id := _file_id(result)):
             await assets.remember(bot.id, asset, file_id)
-        return
+        # правка медиа остаётся в том же сообщении
+        return message if edit and has_media(message) else result
 
 
 async def _deliver(message, asset, source, text: str, markup, *, edit: bool):
@@ -104,17 +107,14 @@ async def _deliver(message, asset, source, text: str, markup, *, edit: bool):
     return result
 
 
-async def present(
-    bot: Bot, message, screen: str, text: str, markup, *, edit: bool
-) -> None:
+async def present(bot: Bot, message, screen: str, text: str, markup, *, edit: bool):
     """Показывает экран `screen`: с медиа, если файл есть и подпись влезает."""
     asset = None
     if len(strip_tags(text)) <= assets.CAPTION_LIMIT:
         asset = assets.find(assets.asset_key(screen))
     if asset is not None:
         try:
-            await _send_media(bot, message, asset, text, markup, edit=edit)
-            return
+            return await _send_media(bot, message, asset, text, markup, edit=edit)
         except (TelegramAPIError, OSError) as exc:
             _report(asset.key, exc)
-    await _text(message, text, markup, edit=edit)
+    return await _text(message, text, markup, edit=edit)

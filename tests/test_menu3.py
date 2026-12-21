@@ -424,12 +424,13 @@ async def test_plan_screen_free_shows_limits_and_usage(database):
     await onboard()
     await save_mirror(USER, b"enc", 5, "m", 1)
     text, markup = await screens.render("plan", Ctx(USER, "ru", "helperbot"))
-    assert "Ваш тариф: <b>Free</b>" in text
-    assert "число зеркал: 1 из 1" in text
-    assert "группы и каналы в архиве: 0 из 3" in text
-    assert "объём файлов в архиве: 0 из 100 МБ" in text
-    assert "срок хранения записей: 14 дн." in text
-    assert callbacks(markup) == ["bill:menu", "m:main"]
+    assert "Тариф: Free</b>" in text
+    assert "Зеркала: 1 из 1" in text
+    assert "Группы и каналы: 0 из 3" in text
+    assert "Файлы в архиве: 0 из 100 МБ" in text
+    assert "Хранить записи: 14 дн." in text
+    assert callbacks(markup) == ["bill:menu", "bill:ref", "m:main"]
+    assert "Группы и каналы: <b>3 / 15 / 50</b>" in text
 
 
 async def test_plan_screen_paid_plan_with_expiry(database):
@@ -438,9 +439,9 @@ async def test_plan_screen_paid_plan_with_expiry(database):
     await limit_queries.set_plan(USER, "pro", expires_at=expires, source="payment")
     clear_all()
     text, _ = await screens.render("plan", Ctx(USER, "ru", "helperbot"))
-    assert "<b>Pro</b>, действует до " in text
-    assert "число зеркал: 0 из 1" in text
-    assert "срок хранения записей: 60 дн." in text
+    assert "Тариф: Pro</b>, действует до " in text
+    assert "Зеркала: 0 из" in text
+    assert "Хранить записи: 60 дн." in text
 
 
 async def test_plan_screen_for_admin(database, monkeypatch):
@@ -449,14 +450,14 @@ async def test_plan_screen_for_admin(database, monkeypatch):
     clear_all()
     text, _ = await screens.render("plan", Ctx(USER, "ru", "helperbot"))
     assert "Администратор" in text and "ограничений нет" in text
-    assert "Лимиты" not in text
+    assert "Ваши лимиты" not in text
 
 
 async def test_plan_button_in_main_menu_opens_plan(database):
     await onboard()
     message, state = FakeMessage(), make_state()
     await press(message, "m:plan", state)
-    assert "Ваш тариф" in message.last["text"]
+    assert "Тариф:" in message.last["text"]
 
 
 async def test_plan_from_alert_arrives_as_new_message(database):
@@ -532,8 +533,8 @@ async def test_reply_keyboard_is_off_by_default(database):
 @pytest.mark.parametrize(
     ("lang", "label", "expected"),
     [
-        ("ru", "Тариф", "Ваш тариф"),
-        ("en", "Plan", "Your plan"),
+        ("ru", "Тариф", "Тариф:"),
+        ("en", "Plan", "Plan:"),
         ("uk", "Налаштування", "Налаштування"),
     ],
 )

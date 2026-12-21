@@ -2,7 +2,7 @@
 
 RU = {
     "mirror.already_connected": "Зеркало уже подключено: @{username}.\nЧтобы отключить — /unmirror",
-    "mirror.onboarding": "⚠️ Внимание!\nДля защиты основного бота от блокировок, спам-команды доступны только через ваше личное зеркало.\n\nСоздайте своего бота в меню и подключите его (это полностью бесплатно).\n\n🤖 Создание своего зеркала\n\n1. Перейдите в @BotFather и запустите его.\n2. Напишите команду /newbot.\n3. Придумайте название и @username (обязательно с окончанием bot).\n4. BotFather вам вышлет сообщение с токеном. Скопируйте токен и отправьте его сюда.\n5. После чего запустите вашего нового бота.\n\nОжидаю токен...",
+    "mirror.onboarding": "[[mirror]] <b>Подключение зеркала</b>\n<blockquote>1. В @BotFather отправьте /newbot.\n2. Придумайте имя и @username (должен заканчиваться на bot).\n3. Скопируйте токен и отправьте его сюда.\n4. Запустите нового бота.</blockquote>\nЖду токен.",
     "mirror.not_connected": "Зеркало не подключено.",
     "mirror.disconnected": "Зеркало отключено.",
     "mirror.cancelled": "Отменено.",
@@ -14,7 +14,7 @@ RU = {
 
 EN = {
     "mirror.already_connected": "Mirror is already connected: @{username}.\nTo disconnect — /unmirror",
-    "mirror.onboarding": "⚠️ Note!\nTo protect the main bot from bans, spam commands are only available through your personal mirror.\n\nCreate your own bot in the menu and connect it (completely free).\n\n🤖 Creating your mirror\n\n1. Go to @BotFather and start it.\n2. Send the command /newbot.\n3. Pick a name and @username (must end with bot).\n4. BotFather will send you a token. Copy the token and send it here.\n5. Then start your new bot.\n\nWaiting for the token...",
+    "mirror.onboarding": "[[mirror]] <b>Connecting a mirror</b>\n<blockquote>1. Send /newbot to @BotFather.\n2. Pick a name and @username (must end with bot).\n3. Copy the token and send it here.\n4. Start your new bot.</blockquote>\nWaiting for the token.",
     "mirror.not_connected": "Mirror isn't connected.",
     "mirror.disconnected": "Mirror disconnected.",
     "mirror.cancelled": "Cancelled.",
@@ -26,7 +26,7 @@ EN = {
 
 UK = {
     "mirror.already_connected": "Дзеркало вже підключено: @{username}.\nЩоб відключити — /unmirror",
-    "mirror.onboarding": "⚠️ Увага!\nДля захисту основного бота від блокувань, спам-команди доступні лише через ваше особисте дзеркало.\n\nСтворіть свого бота в меню та підключіть його (повністю безкоштовно).\n\n🤖 Створення свого дзеркала\n\n1. Перейдіть до @BotFather і запустіть його.\n2. Напишіть команду /newbot.\n3. Придумайте назву та @username (обов'язково із закінченням bot).\n4. BotFather надішле вам повідомлення з токеном. Скопіюйте токен і надішліть його сюди.\n5. Після цього запустіть свого нового бота.\n\nОчікую токен...",
+    "mirror.onboarding": "[[mirror]] <b>Підключення дзеркала</b>\n<blockquote>1. У @BotFather надішліть /newbot.\n2. Придумайте назву та @username (має закінчуватися на bot).\n3. Скопіюйте токен і надішліть його сюди.\n4. Запустіть нового бота.</blockquote>\nЧекаю на токен.",
     "mirror.not_connected": "Дзеркало не підключено.",
     "mirror.disconnected": "Дзеркало відключено.",
     "mirror.cancelled": "Скасовано.",

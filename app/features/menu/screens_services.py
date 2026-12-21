@@ -3,8 +3,10 @@
 import html
 from datetime import UTC, datetime
 
+from app.features.billing.models import BillingState
+from app.features.limits import service as limit_service
 from app.features.limits.overview import overview
-from app.features.limits.plans import MB
+from app.features.limits.plans import MB, METRICS, PLAN_NAMES, limit_for
 from app.features.menu import keyboards as k
 from app.features.menu import service
 from app.features.menu.screens import Ctx, Screen
@@ -97,6 +99,23 @@ def _value(metric: str, limit: int, used: int | None, loc: str) -> str:
     return t("menu.plan.of", loc, used=f"{used / scale:g}", limit=cap)
 
 
+def _cap(metric: str, limit: int | None, loc: str) -> str:
+    """Короткое значение для сравнения тарифов."""
+    return "∞" if limit is None else _value(metric, limit, None, loc)
+
+
+async def _comparison(loc: str) -> str:
+    """Числа берутся из действующих лимитов (таблица админки > env > код)."""
+    await limit_service.refresh_db_limits()
+    lines = []
+    for metric in METRICS:
+        values = " / ".join(
+            _cap(metric, limit_for(plan, metric), loc) for plan in PLAN_NAMES
+        )
+        lines.append(f"{t(f'menu.plan.short.{metric}', loc)}: <b>{values}</b>")
+    return t("menu.plan.compare", loc, lines="\n".join(lines))
+
+
 async def plan(ctx: Ctx) -> Screen:
     loc = ctx.locale
     data = await overview(ctx.owner_id)
@@ -114,17 +133,20 @@ async def plan(ctx: Ctx) -> Screen:
             t(
                 "menu.plan.line",
                 loc,
-                label=t(f"limits.metric.{item['metric']}", loc),
-                value=(
-                    t("menu.plan.unlimited", loc)
-                    if item["limit"] is None
-                    else _value(item["metric"], item["limit"], item["used"], loc)
-                ),
+                label=t(f"menu.plan.short.{item['metric']}", loc),
+                value=_value(item["metric"], item["limit"], item["used"], loc),
             )
             for item in data["limits"]
+            if item["limit"] is not None
         ]
-        text += "\n\n" + t("menu.plan.limits", loc) + "\n" + "\n".join(lines)
-        text += "\n\n" + t("menu.plan.hint", loc)
-    return text, k.kb(
-        [k.btn(loc, "billing.btn.buy", "bill:menu", "buy", "success")], k.back(loc)
-    )
+        if lines:
+            text += "\n\n" + t("menu.plan.limits", loc) + "\n" + "\n".join(lines)
+    text += "\n\n" + await _comparison(loc)
+    rows = [
+        [k.btn(loc, "billing.btn.buy", "bill:menu", "buy", "success")],
+        [k.btn(loc, "billing.btn.ref", "bill:ref", "users")],
+    ]
+    state = await BillingState.get_or_none(owner_id=ctx.owner_id)
+    if state and state.sub_charge_id:
+        rows.append([k.btn(loc, "billing.btn.cancel", "bill:sub", "power_off")])
+    return text, k.kb(*rows, k.back(loc))

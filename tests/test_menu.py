@@ -392,7 +392,7 @@ async def test_deep_link_target_survives_language_and_consent(database):
     assert message.deleted  # deep-link: стартовое сообщение убрано
     await press(message, "m:lang:ru", state)
     await press(message, "m:agree", state)
-    assert "Как подключить бота" in message.last["text"]
+    assert "Подключите бота" in message.last["text"]
     assert (await state.get_data())["pending"] is None
 
 
@@ -508,7 +508,8 @@ async def test_business_screen_variants(database):
     assert "<code>@helperbot</code>" in text
     copy = markup.inline_keyboard[0][0]
     assert copy.copy_text.text == "@helperbot" and "helperbot" in copy.text
-    assert callbacks(markup) == [None, "m:biz:check", "m:main"]
+    assert callbacks(markup) == [None, None, "m:main"]
+    assert markup.inline_keyboard[1][0].url == "tg://settings/edit"
 
     await upsert_connection(CONNECTION_ID, USER, USER, False)
     text, _ = await screens.render("biz", ctx)
@@ -520,27 +521,21 @@ async def test_business_screen_variants(database):
     )
     text, markup = await screens.render("biz", ctx)
     assert "читать сообщения, отвечать на сообщения" in text
-    assert callbacks(markup) == ["m:biz:check", "m:main"]
+    assert callbacks(markup) == [None, "m:main"]
+    assert markup.inline_keyboard[0][0].url == "tg://settings/edit"
 
     await upsert_connection(
         CONNECTION_ID, USER, USER, True, rights_json=json.dumps(ALL_RIGHTS)
     )
     text, _ = await screens.render("biz", ctx)
-    assert "Бизнес-бот подключён" in text and "Не выдано" not in text
+    assert "Бот подключён" in text and "Не выдано" not in text
 
     optional = {**ALL_RIGHTS, "can_manage_stories": False}
     await upsert_connection(
         CONNECTION_ID, USER, USER, True, rights_json=json.dumps(optional)
     )
     text, _ = await screens.render("biz", ctx)
-    assert "Бизнес-бот подключён" in text and "Историй" in text
-
-
-async def test_check_button_answers_with_current_state(database):
-    await onboard()
-    message = FakeMessage()
-    call = await press(message, "m:biz:check", make_state())
-    assert call.toasts == ["Пока не подключено"]
+    assert "Бот подключён" in text and "Историй" in text
 
 
 async def test_mirror_screen_and_token_flow(database, monkeypatch):
@@ -555,8 +550,8 @@ async def test_mirror_screen_and_token_flow(database, monkeypatch):
 
     await press(message, "m:mirror:add", state)
     assert await state.get_state() == MirrorState.waiting_for_token.state
-    assert "Ожидаю токен" in message.last["text"]
-    assert callbacks(message.last["reply_markup"]) == ["m:mirror:cancel"]
+    assert "Жду токен" in message.last["text"]
+    assert callbacks(message.last["reply_markup"]) == [None, "m:mirror:cancel"]
 
     await press(message, "m:mirror:cancel", state)
     assert await state.get_state() is None
@@ -590,7 +585,7 @@ async def test_tutorials(database):
     ]
     await press(message, "m:tut:archive", state)
     assert "Архив удалённого" in message.last["text"]
-    assert callbacks(message.last["reply_markup"]) == ["m:tut"]
+    assert callbacks(message.last["reply_markup"]) == ["m:ar", "m:tut"]
     await press(message, "m:tut:unknown", state)  # неизвестная тема — главное меню
     assert "Что умеет бот?" in message.last["text"]
 

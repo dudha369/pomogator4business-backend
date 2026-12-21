@@ -3,13 +3,10 @@ import logging
 from aiogram import Bot, Router
 from aiogram.types import BusinessConnection
 
-from app.features.connection import live
+from app.features.connection import live, notices
 from app.features.connection.service import adopt_previous_connection
-from app.platform.i18n import t
-from app.platform.telegram.webapp import webapp_keyboard
 from app.platform.utils import log_suppressed
 from db.models.connection import get_connection, upsert_connection
-from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.connection")
 router = Router(name="connection")
@@ -28,35 +25,33 @@ async def on_business_connection(connection: BusinessConnection, bot: Bot):
         except Exception:
             logger.exception("Не удалось перенести данные на новое подключение")
 
+    fields = live.connection_fields(connection)
+    owner_id, chat_id = connection.user.id, connection.user_chat_id
     was_enabled = bool(previous and previous["is_enabled"])
     if connection.is_enabled == was_enabled:
+        if connection.is_enabled:  # изменились только разрешения
+            try:
+                await notices.rights_changed(
+                    bot, owner_id, chat_id, fields["rights_json"]
+                )
+            except Exception:
+                log_suppressed("app/features/connection/bot.py:rights")
         return
 
-    locale = await get_locale(connection.user.id)
+    try:
+        await notices.post(
+            bot, owner_id, chat_id, connection.is_enabled, fields["rights_json"]
+        )
+    except Exception:
+        log_suppressed("app/features/connection/bot.py:notice")
 
     if connection.is_enabled:
-        try:
-            await bot.send_message(
-                chat_id=connection.user_chat_id,
-                text=t("connection.connected_notice", locale),
-                reply_markup=webapp_keyboard(t("connection.open_app_button", locale)),
-            )
-        except Exception:
-            log_suppressed("app/features/connection/bot.py:41")
         try:  # подключили мимо /start: просим согласие (запись архива не блокируется)
             from app.features.menu.bot import prompt_consent
 
-            await prompt_consent(bot, connection.user.id, connection.user_chat_id)
+            await prompt_consent(bot, owner_id, chat_id)
         except Exception:
             logger.exception("Не удалось запросить согласие после подключения")
         from app.features.billing.start import on_business_connected
 
-        await on_business_connected(bot, connection.user.id, connection.user_chat_id)
-    else:
-        try:
-            await bot.send_message(
-                chat_id=connection.user_chat_id,
-                text=t("connection.disconnected_notice", locale),
-            )
-        except Exception:
-            log_suppressed("app/features/connection/bot.py:49")
+        await on_business_connected(bot, owner_id, chat_id)

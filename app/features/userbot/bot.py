@@ -25,6 +25,7 @@ from app.features.userbot import login, qr, service
 from app.platform.i18n import t
 from app.platform.tasks import spawn
 from app.platform.telegram.buttons import button
+from app.platform.telegram.settings_links import DEVICES, settings_button
 from config import settings
 from db.models.user_locale import get_locale
 
@@ -74,6 +75,8 @@ async def status_view(owner_id: int, locale: str) -> tuple[str, InlineKeyboardMa
         rows = []
     else:
         rows = [[_btn(locale, "userbot.btn.off", "ub:off", "power_off", "danger")]]
+    if status == "connected":
+        rows.append([settings_button(locale, "menu.btn.devices", DEVICES, "app")])
     rows.append(_app_row(locale))
     rows.append(back)
     return text, _kb(*[r for r in rows if r])

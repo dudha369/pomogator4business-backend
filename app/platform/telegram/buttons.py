@@ -4,6 +4,8 @@ from aiogram.types import InlineKeyboardButton, KeyboardButton
 
 from app.platform.emoji import REGISTRY
 
+BOTFATHER_URL = "https://t.me/BotFather"
+
 
 def button(
     text: str, icon: str | None, style: str | None = None, **action
