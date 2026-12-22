@@ -7,7 +7,7 @@ from app.features.admin import gate
 from app.features.archive import capacity
 from app.features.archive.bot.notices import notice_allowed
 from app.features.archive.queries import has_archive_event, log_archive_event
-from app.features.gifts import changes, notices, probe
+from app.features.gifts import changes, notices, owned, probe
 from app.features.history.service import get_history_entry, save_history
 from app.features.history.snapshot import entry_snapshot
 from app.platform.tasks import spawn
@@ -46,6 +46,16 @@ async def handle(bot, message, snap) -> bool:
     ):
         return True
 
+    now = int(time.time())
+    if change == changes.CONVERTED:
+        payload = old.get("payload") or {}
+        present = await owned.still_owned(bot, connection, payload.get("owned_gift_id"))
+        if present:  # скрыли или показали в профиле: сообщать не о чем
+            await _remember(connection, message, entry, snap, now)
+            return True
+        if present is None:
+            change = changes.CHANGED
+
     owner_id = connection["owner_id"]
     notice_id = None
     if await notice_allowed(owner_id):
@@ -62,7 +72,6 @@ async def handle(bot, message, snap) -> bool:
             )
         except Exception:
             log_suppressed("gifts/edits.py:notify")
-    now = int(time.time())
     admission = await capacity.admit(connection["connection_id"])
     if admission and admission.write:
         await log_archive_event(
@@ -82,14 +91,20 @@ async def handle(bot, message, snap) -> bool:
         )
     if admission:
         await capacity.report_full(connection["connection_id"], admission)
-    if snap is not None:  # служебное сообщение без разбора историю не затирает
-        await save_history(
-            connection["connection_id"],
-            chat_id,
-            message_id,
-            bool(entry.get("is_owner")),
-            snap.get("text"),
-            now,
-            snapshot=snap,
-        )
+    await _remember(connection, message, entry, snap, now)
     return True
+
+
+async def _remember(connection, message, entry, snap, now: int) -> None:
+    """Новый снимок в историю. Служебное сообщение без разбора её не затирает."""
+    if snap is None:
+        return
+    await save_history(
+        connection["connection_id"],
+        message.chat.id,
+        message.message_id,
+        bool(entry.get("is_owner")),
+        snap.get("text"),
+        now,
+        snapshot=snap,
+    )

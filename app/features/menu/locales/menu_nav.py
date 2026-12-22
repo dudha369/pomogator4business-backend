@@ -70,6 +70,7 @@ RU = {
     "menu.right.note.can_edit_bio": "смена описания (профиль)",
     "menu.right.note.can_edit_profile_photo": "смена фото профиля (профиль)",
     "menu.right.note.can_manage_stories": "публикация Историй (.story)",
+    "menu.right.note.can_view_gifts_and_stars": "обмен подарка на звёзды: уведомление без уточнения",
 }
 
 EN = {
@@ -142,6 +143,7 @@ EN = {
     "menu.right.note.can_edit_bio": "changing the bio (profile)",
     "menu.right.note.can_edit_profile_photo": "changing the profile photo (profile)",
     "menu.right.note.can_manage_stories": "publishing Stories (.story)",
+    "menu.right.note.can_view_gifts_and_stars": "gift exchanges: the notice will not say what happened",
 }
 
 UK = {
@@ -214,4 +216,5 @@ UK = {
     "menu.right.note.can_edit_bio": "зміна опису (профіль)",
     "menu.right.note.can_edit_profile_photo": "зміна фото профілю (профіль)",
     "menu.right.note.can_manage_stories": "публікація Історій (.story)",
+    "menu.right.note.can_view_gifts_and_stars": "обмін подарунка на зірки: сповіщення без уточнення",
 }

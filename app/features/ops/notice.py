@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from aiogram.types import (
+    InputRichBlockDetails,
     InputRichBlockParagraph,
     InputRichBlockPreformatted,
     InputRichBlockTable,
@@ -70,29 +71,52 @@ def _cell(value: str) -> RichBlockTableCell:
     return RichBlockTableCell(align="left", valign="top", text=html_to_rich(value))
 
 
+def _lines(rows: list[Row]) -> list[str]:
+    return [f"{REGISTRY[r.icon].html} <b>{esc(r.label)}:</b> {r.value}" for r in rows]
+
+
+def _table(rows: list[Row]) -> InputRichBlockTable:
+    return InputRichBlockTable(
+        cells=[
+            [_cell(f"{REGISTRY[r.icon].html} {esc(r.label)}"), _cell(r.value)]
+            for r in rows
+        ],
+        is_bordered=True,
+    )
+
+
 def panel(
-    kind: str, title: str, rows: Iterable[Row] = (), *, body: str = "", trace: str = ""
+    kind: str,
+    title: str,
+    rows: Iterable[Row] = (),
+    *,
+    body: str = "",
+    trace: str = "",
+    details: tuple[str, list[Row]] | None = None,
 ) -> Panel:
-    """`body` — готовый HTML под таблицей, `trace` — сырой текст моноширинным блоком."""
+    """`body` — готовый HTML под таблицей, `trace` — сырой текст моноширинным блоком,
+    `details` — (заголовок, строки) в раскрывающемся блоке."""
     rows = list(rows)
     head = f"{dot(kind)} <b>{esc(title)}</b>"
-    pairs = [(f"{REGISTRY[r.icon].html} {esc(r.label)}", r.value) for r in rows]
-    text = [head, ""]
-    text += [f"{REGISTRY[r.icon].html} <b>{esc(r.label)}:</b> {r.value}" for r in rows]
+    text = [head, "", *_lines(rows)]
     blocks: list = [InputRichBlockParagraph(text=html_to_rich(head))]
-    if pairs:
-        blocks.append(
-            InputRichBlockTable(
-                cells=[[_cell(label), _cell(value)] for label, value in pairs],
-                is_bordered=True,
-            )
-        )
+    if rows:
+        blocks.append(_table(rows))
     if body:
         text += ["", body]
         blocks.append(InputRichBlockParagraph(text=html_to_rich(body)))
     if trace:
         text += ["", f"<pre>{esc(trace)}</pre>"]
         blocks.append(InputRichBlockPreformatted(text=trace))
+    if details:
+        summary, hidden = details
+        inner = "\n".join([f"<b>{esc(summary)}</b>", *_lines(hidden)])
+        text += ["", f"<blockquote expandable>{inner}</blockquote>"]
+        blocks.append(
+            InputRichBlockDetails(
+                summary=html_to_rich(esc(summary)), blocks=[_table(hidden)]
+            )
+        )
     return Panel(
         "\n".join(text).strip(),
         InputRichMessage(blocks=blocks, skip_entity_detection=True),

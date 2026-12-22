@@ -212,15 +212,25 @@ async def language(ctx: Ctx) -> Screen:
     return t("menu.lang.title", ctx.locale), k.kb(*rows)
 
 
+def _doc_link(loc: str, key: str, url: str) -> str:
+    """Название документа ссылкой; без адреса — просто названием."""
+    name = t(key, loc)
+    return f'<a href="{html.escape(url, quote=True)}">{name}</a>' if url else name
+
+
 def consent(ctx: Ctx) -> Screen:
     loc = ctx.locale
-    return t("menu.consent", loc), k.kb(
-        _row(
-            k.link_button(loc, "menu.btn.terms", settings.TERMS_URL, "terms"),
-            k.link_button(loc, "menu.btn.privacy", settings.PRIVACY_URL, "lock"),
-        ),
-        [k.btn(loc, "menu.btn.agree", "m:agree", "ok", "success")],
-        [k.btn(loc, "menu.btn.decline", "m:no", "cancel", "danger")],
+    text = t(
+        "menu.consent",
+        loc,
+        terms=_doc_link(loc, "menu.consent.terms", settings.TERMS_URL),
+        privacy=_doc_link(loc, "menu.consent.privacy", settings.PRIVACY_URL),
+    )
+    return text, k.kb(
+        [
+            k.btn(loc, "menu.btn.decline", "m:no", "cancel", "danger"),
+            k.btn(loc, "menu.btn.agree", "m:agree", "ok", "success"),
+        ]
     )
 
 

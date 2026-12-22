@@ -143,6 +143,21 @@ async def start_flow(message: Message, user, state: FSMContext, bot: Bot) -> Non
     await _show(message, user, state, bot, None, edit=False)
 
 
+async def _drop_reply_keyboard(message: Message) -> None:
+    """Клиент держит клавиатуру, пока её не уберут сообщением (например, после смены
+    базы настройка уже «выключена», а кнопки внизу остались). Сбой не мешает `/start`."""
+    _rk_carriers.pop(message.chat.id, None)
+    try:
+        sent = await message.answer(
+            ".", reply_markup=ReplyKeyboardRemove(), disable_notification=True
+        )
+        await message.bot.delete_message(
+            chat_id=message.chat.id, message_id=sent.message_id
+        )
+    except Exception:
+        log_suppressed("app/features/menu/bot.py:drop_keyboard", benign=True)
+
+
 @router.message(CommandStart(), F.chat.type == "private")
 async def cmd_start(
     message: Message, command: CommandObject, state: FSMContext, bot: Bot
@@ -163,6 +178,8 @@ async def cmd_start(
         except Exception:
             log_suppressed("app/features/menu/bot.py:delete_start", benign=True)
     await state.update_data(pending=arg.screen if arg else None)
+    if not await service.reply_keyboard_enabled(user.id):
+        await _drop_reply_keyboard(message)
     await _show(message, user, state, bot, None, edit=False)
 
 

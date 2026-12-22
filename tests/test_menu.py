@@ -10,6 +10,7 @@ import pytest
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.base import StorageKey
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import ReplyKeyboardRemove
 
 from app.features.menu import bot as menu_bot
 from app.features.menu import queries, screens, service, start_args
@@ -360,7 +361,7 @@ async def test_next_step_chain(database, monkeypatch):
 
 async def test_first_run_goes_language_consent_menu(database):
     message, state = await start()
-    assert "Choose language" in message.last["text"]
+    assert "Choose your language" in message.last["text"]
     assert message.last["parse_mode"] == "html"
 
     call = await press(message, "m:lang:en", state)
@@ -731,3 +732,71 @@ def test_menu_logic_layers_do_not_import_aiogram():
             module = getattr(node, "module", None) or ""
             names = [a.name for a in getattr(node, "names", [])]
             assert "aiogram" not in module and "aiogram" not in names, name
+
+
+# --- 2, 3. язык и согласие -----------------------------------------------------------
+
+
+async def test_first_run_language_looks_like_settings(database):
+    message, _ = await start()
+    text = message.last["text"]
+    assert "<b>Выберите язык</b>" in text
+    assert "Choose your language" in text and "Оберіть мову" in text
+    assert " / " not in text
+
+
+async def test_consent_has_links_in_text_and_one_button_row(database, monkeypatch):
+    monkeypatch.setattr(settings, "TERMS_URL", "https://t.example/terms")
+    monkeypatch.setattr(settings, "PRIVACY_URL", "https://t.example/privacy")
+    for locale in ("ru", "en", "uk"):
+        text, markup = screens.consent(screens.Ctx(USER, locale, "helperbot"))
+        assert 'href="https://t.example/terms"' in text
+        assert 'href="https://t.example/privacy"' in text
+        (row,) = markup.inline_keyboard
+        assert [b.callback_data for b in row] == ["m:no", "m:agree"]
+        assert "{" not in text
+
+
+async def test_consent_without_urls_has_no_links(database, monkeypatch):
+    monkeypatch.setattr(settings, "TERMS_URL", "")
+    text, _ = screens.consent(screens.Ctx(USER, "ru", "helperbot"))
+    assert "href" not in text and "Условиями использования" in text
+
+
+# --- 4. reply-клавиатура -------------------------------------------------------------
+
+
+def _removals(message: FakeMessage):
+    return [
+        m
+        for m in message.sent
+        if isinstance(m.get("reply_markup"), ReplyKeyboardRemove)
+    ]
+
+
+async def test_start_removes_disabled_reply_keyboard(database):
+    await onboard()
+    message, _ = await start()
+    assert len(_removals(message)) == 1
+    assert message.removed  # служебное сообщение сразу удалено
+
+
+async def test_start_keeps_enabled_reply_keyboard(database):
+    await onboard()
+    await service.toggle_reply_keyboard(USER)
+    message, _ = await start()
+    assert _removals(message) == []
+
+
+async def test_start_survives_failed_keyboard_removal(database, monkeypatch):
+    await set_locale(USER, "ru")
+    message = FakeMessage(USER)
+    original = message.answer
+
+    async def answer(text, **kw):
+        if isinstance(kw.get("reply_markup"), ReplyKeyboardRemove):
+            raise RuntimeError("Telegram down")
+        return await original(text, **kw)
+
+    message.answer = answer
+    await menu_bot._drop_reply_keyboard(message)

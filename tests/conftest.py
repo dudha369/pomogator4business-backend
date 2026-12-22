@@ -90,6 +90,8 @@ class FakeBot:
         self.emoji_calls = []  # списки id, о которых спрашивали Telegram
         self.sticker_sets = {}  # имя набора -> список стикеров для get_sticker_set
         self.set_calls = []  # имена наборов, о которых спрашивали Telegram
+        self.owned_gifts = [[]]  # страницы get_business_account_gifts: id подарков
+        self.gift_pages_asked = 0
         self._next_id = 1000
 
     async def send_rich_message(self, **kwargs):
@@ -126,6 +128,19 @@ class FakeBot:
     async def send_document(self, **kwargs):
         self._check("send_document", kwargs)
         self.documents.append(kwargs)
+
+    async def get_business_account_gifts(
+        self, business_connection_id, offset="", limit=100
+    ):
+        page = int(offset or 0)
+        self.gift_pages_asked += 1
+        more = page + 1 < len(self.owned_gifts)
+        return types.SimpleNamespace(
+            gifts=[
+                types.SimpleNamespace(owned_gift_id=i) for i in self.owned_gifts[page]
+            ],
+            next_offset=str(page + 1) if more else None,
+        )
 
     async def get_custom_emoji_stickers(self, custom_emoji_ids):
         self.emoji_calls.append(list(custom_emoji_ids))

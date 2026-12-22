@@ -13,7 +13,6 @@ from config import settings
 BURST_WINDOW = 300  # секунд, за которые считаем «всплеск»
 BURST_PAUSE = 900  # после объявления всплеска обычные оповещения молчат
 CRITICAL_REPEAT = 600  # критичная ошибка: повтор не чаще
-ACK_SECONDS = 86400
 MUTE_SECONDS = 86400
 
 
@@ -45,15 +44,15 @@ def decide(
     count: int,
     notified_count: int,
     notified_at: int | None,
-    acked_at: int | None,
     muted_until: int | None,
     now: int,
     repeat_seconds: int,
 ) -> str | None:
     """Нужно ли оповещать об этом отпечатке сейчас (чистая функция).
 
-    Новый — сразу. Повтор — не чаще `repeat_seconds`, не при «Понятно» (сутки) и не при
-    «Заглушить». Критичные не глушатся, но повторяются не чаще CRITICAL_REPEAT."""
+    Новый — сразу. Повтор — не чаще `repeat_seconds` и не при «Заглушить на сутки».
+    «Понятно» отдельного правила не имеет: оно лишь начинает этот интервал заново
+    (`acknowledge`). Критичные не глушатся, но повторяются не чаще CRITICAL_REPEAT."""
     if notified_at is None:
         return "new"
     if count <= notified_count:
@@ -62,8 +61,6 @@ def decide(
     if critical:
         return "repeat" if since >= CRITICAL_REPEAT else None
     if muted_until and muted_until > now:
-        return None
-    if acked_at and now - acked_at < ACK_SECONDS:
         return None
     return "repeat" if since >= repeat_seconds else None
 
@@ -158,7 +155,6 @@ async def process(items: list[Item], now: int | None = None) -> list[Decision]:
             count=row.count,
             notified_count=row.notified_count,
             notified_at=row.notified_at,
-            acked_at=row.acked_at,
             muted_until=row.muted_until,
             now=now,
             repeat_seconds=settings.OPS_REPEAT_MINUTES * 60,
@@ -173,7 +169,12 @@ async def mark_notified(row: ErrorEvent, now: int) -> None:
 
 
 async def acknowledge(event_id: int, now: int) -> bool:
-    return bool(await ErrorEvent.filter(id=event_id).update(acked_at=now))
+    """Прочитано: уже случившееся учтено, следующий повтор — по обычному интервалу."""
+    return bool(
+        await ErrorEvent.filter(id=event_id).update(
+            acked_at=now, notified_at=now, notified_count=F("count")
+        )
+    )
 
 
 async def mute(event_id: int, now: int) -> bool:
