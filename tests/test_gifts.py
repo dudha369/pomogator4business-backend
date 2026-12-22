@@ -27,19 +27,27 @@ from app.features.gifts.models import GiftEventShape
 from app.features.history.snapshot import GIFT_KINDS
 from app.platform.emoji import strip_tags
 from config import settings
+from db.models.connection import upsert_connection
 from db.models.module_settings import disable_module
 from tests.conftest import on_business_message
 from tests.gift_fixtures import regular_payload, tgs, unique_payload
 
-from .conftest import CONNECTION_ID, deleted_event, make_message
+from .conftest import CONNECTION_ID, OWNER_ID, deleted_event, make_message
 
 CHAT = 7
+
+
+async def _set_rights(rights: dict):
+    await upsert_connection(
+        CONNECTION_ID, OWNER_ID, OWNER_ID, True, rights_json=json.dumps(rights)
+    )
 
 
 @pytest.fixture
 async def ready(connection, api_bot, monkeypatch):
     monkeypatch.setattr(settings, "ARCHIVE_RICH", False)
     await disable_module(CONNECTION_ID, "scam")
+    await _set_rights({"can_view_gifts_and_stars": True})
     service._videos.clear()
     monkeypatch.setattr(service, "_slot", __import__("asyncio").Semaphore(1))
     return connection
@@ -252,6 +260,7 @@ def _regular(text=None, entities=None, sticker=None):
         entities=entities,
         convert_star_count=12,
         can_be_upgraded=True,
+        owned_gift_id="own-1",
     )
 
 
@@ -381,6 +390,33 @@ async def test_identical_edit_means_exchange_and_notifies_once(ready, bot):
     assert "⭐ 12" in strip_tags(notice["text"])
     (event,) = await get_recent_archive(CONNECTION_ID, 10)
     assert event["edit_kind"] == changes.CONVERTED
+
+
+@pytest.mark.parametrize("pages", [[["own-1"]], [["x"], ["own-1"]]])
+async def test_gift_still_owned_is_not_an_exchange(ready, bot, pages):
+    bot.owned_gifts = pages
+    msg = await _gift_message(bot, _regular())
+    await _edit(bot, msg, gift=_regular())  # скрыли или показали в профиле
+    assert bot.sent == [] and bot.gift_pages_asked == len(pages)
+    assert await get_recent_archive(CONNECTION_ID, 10) == []
+
+
+@pytest.mark.parametrize("case", ["no_right", "failure"])
+async def test_unknown_gift_state_is_reported_neutrally(ready, bot, monkeypatch, case):
+    if case == "no_right":
+        await _set_rights({})
+    else:
+
+        async def boom(**kwargs):
+            raise RuntimeError("down")
+
+        monkeypatch.setattr(bot, "get_business_account_gifts", boom)
+    msg = await _gift_message(bot, _regular())
+    await _edit(bot, msg, gift=_regular())
+    (notice,) = bot.sent
+    assert "Сообщение о подарке изменено" in notice["text"]
+    (event,) = await get_recent_archive(CONNECTION_ID, 10)
+    assert event["edit_kind"] == changes.CHANGED
 
 
 # --------------------- стикер, который Telegram не принимает ----------------------

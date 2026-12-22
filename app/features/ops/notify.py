@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from aiogram.types import InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardMarkup, WebAppInfo
 
 from app.features.admin.roles import admin_ids
 from app.features.ops import service
@@ -20,6 +20,7 @@ from app.features.ops.notice import (
 )
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
+from config import settings
 from db.models.user_locale import get_locale, get_timezone_offset
 
 logger = logging.getLogger("bot.ops")
@@ -123,45 +124,71 @@ async def send_health(
     from app.features.ops import rich
 
     def render(view: View):
-        panel_button = button(
-            view.t("ops.btn.panel"), "settings", callback_data="adm:panel"
-        )
-        markup = InlineKeyboardMarkup(inline_keyboard=[[panel_button]])
+        row = [button(view.t("ops.btn.panel"), "settings", callback_data="adm:panel")]
+        if settings.WEBAPP_URL:
+            url = f"{settings.WEBAPP_URL.rstrip('/')}/admin?tab=health"
+            health_app = WebAppInfo(url=url)
+            row.insert(0, button(view.t("ops.btn.health"), "app", web_app=health_app))
+        markup = InlineKeyboardMarkup(inline_keyboard=[row])
         return rich.build(report, view), markup
 
     return await send_to_admins(render, silent=silent, ids=ids)
 
 
+def handled(row: ErrorEvent, now: int | None = None) -> tuple[str, int] | None:
+    """Что администратор уже сделал с ошибкой: («muted», до) | («acked», когда)."""
+    now = now_ts() if now is None else now
+    if row.severity != 1 and row.muted_until and row.muted_until > now:
+        return "muted", row.muted_until
+    # после нового оповещения notified_at уходит вперёд: отметка «принято» гаснет
+    if row.acked_at and row.acked_at == row.notified_at:
+        return "acked", row.acked_at
+    return None
+
+
 def keyboard(
-    event_id: int, locale: str, *, since: int = 0, details: bool = False
+    event_id: int,
+    locale: str,
+    *,
+    since: int = 0,
+    details: bool = False,
+    critical: bool = False,
+    done: bool = False,
 ) -> InlineKeyboardMarkup:
-    """`since` уезжает в callback: «Свернуть» возвращает тот же вид сообщения."""
+    """`since` уезжает в callback: «Свернуть» возвращает тот же вид сообщения.
+    Критичные не заглушаются; после нажатия (`done`) остаётся только «Подробнее»."""
     action, label, icon = (
         ("less", "ops.btn.less", "minus")
         if details
         else ("info", "ops.btn.info", "info")
     )
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                button(
-                    t(label, locale),
-                    icon,
-                    callback_data=f"ops:{action}:{event_id}:{since}",
-                )
-            ],
-            [
-                button(
-                    t("ops.btn.ok", locale), "ok", callback_data=f"ops:ok:{event_id}"
-                ),
+    rows = [
+        [
+            button(
+                t(label, locale),
+                icon,
+                callback_data=f"ops:{action}:{event_id}:{since}",
+            )
+        ]
+    ]
+    if not done:
+        answers = [
+            button(
+                t("ops.btn.ok", locale),
+                "ok",
+                callback_data=f"ops:ok:{event_id}:{since}",
+            )
+        ]
+        if not critical:
+            answers.append(
                 button(
                     t("ops.btn.mute", locale),
                     "bell_off",
-                    callback_data=f"ops:mute:{event_id}",
-                ),
-            ],
-        ]
-    )
+                    callback_data=f"ops:mute:{event_id}:{since}",
+                )
+            )
+        rows.append(answers)
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def describe_row(row: ErrorEvent, view: View) -> str:
@@ -201,6 +228,11 @@ def render_event(
     if since:
         rows.append(view.row("stats", "new_repeats", str(since)))
     rows.append(view.row("tag", "build", code(row.last_build or "?")))
+    if mark := handled(row):
+        kind, at = mark
+        label = "alerts" if kind == "muted" else "state"
+        icon = "bell_off" if kind == "muted" else "ok"
+        rows.append(view.row(icon, label, view.t(f"ops.v.{kind}", at=view.time(at))))
     if hidden:
         rows.append(view.row("bell_off", "hidden", str(hidden)))
     return panel(
@@ -242,7 +274,10 @@ async def dispatch(decisions: list[service.Decision], burst: bool, now: int) -> 
 
         def render(view: View, row=d.row, since=since, hidden=hidden):
             text = render_event(row, view, since=since, hidden=hidden)
-            return text, keyboard(row.id, view.locale, since=since)
+            markup = keyboard(
+                row.id, view.locale, since=since, critical=row.severity == 1
+            )
+            return text, markup
 
         if await send_to_admins(render):
             th.mark_sent(critical, now)

@@ -345,7 +345,7 @@ async def test_startup_report_has_function_rows_and_separate_db_time(database):
     text = str(build(report, View("ru", 0)))
     assert "Эмодзи-часы:</b> выключен" in text
     assert "Рассылки:</b> работает" in text
-    assert "Ответ БД" in text and " мс" in text
+    assert "работает, " in text and " мс" in text
     assert "в норме" not in text
     assert "Юзербот:</b> не настроен" in text or "Юзербот:</b> нет сессий" in text
 

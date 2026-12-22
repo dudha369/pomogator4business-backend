@@ -10,6 +10,8 @@ from tortoise import Tortoise
 
 from app.features.ops import health, notify, scrub, service, sink, startup
 from app.features.ops.models import ErrorEvent
+from app.features.ops.notice import View
+from app.features.ops.rich import build
 from app.platform import log_context
 from app.platform.logging_config import SecretsFormatter, redact_secrets
 from config import settings
@@ -208,7 +210,6 @@ def test_decide_rules():
         "count": 5,
         "notified_count": 1,
         "notified_at": 0,
-        "acked_at": None,
         "muted_until": None,
         "now": 4000,
         "repeat_seconds": 3600,
@@ -218,9 +219,8 @@ def test_decide_rules():
     assert service.decide(**{**base, "now": 100}) is None  # рано
     assert service.decide(**{**base, "count": 1}) is None  # нет новых
     assert service.decide(**{**base, "muted_until": 9999}) is None
-    assert service.decide(**{**base, "acked_at": 3000}) is None
     # критичная: не глушится, но не чаще 10 минут
-    crit = {**base, "critical": True, "muted_until": 9999, "acked_at": 3999}
+    crit = {**base, "critical": True, "muted_until": 9999}
     assert service.decide(**{**crit, "now": 700}) == "repeat"
     assert service.decide(**{**crit, "now": 300}) is None
 
@@ -443,7 +443,7 @@ async def test_started_is_a_two_column_table_without_noise(
     await startup.report_started(delay=0)
     message = ops_bot.rich_sent[0]["rich_message"]
     kinds = [block.type for block in message.blocks]
-    assert "table" in kinds and "details" not in kinds
+    assert "table" in kinds and "details" in kinds  # полный список свёрнут (задача 50)
     dump = message.model_dump_json()
     assert settings.DB_URL not in dump and settings.BOT_TOKEN not in dump
     for label in ("Сборка", "Миграция", "База данных", "Вебхук", "Шифрование"):
@@ -792,3 +792,109 @@ async def test_check_db_fails_after_all_attempts(database, monkeypatch):
     monkeypatch.setattr(startup, "_DB_ATTEMPT_TIMEOUTS", (1, 1))
     with pytest.raises(startup.DbUnavailable, match="ConnectionError"):
         await startup.check_db()
+
+
+# --- 1. сообщение о запуске ----------------------------------------------------------
+
+
+async def _report(monkeypatch, *, broken: str | None = None):
+    await _set_aerich(f"{startup.repo_version()}_x.py")
+    report = await health.collect()
+    if broken:
+        check = next(c for c in report.checks if c.name == f"feature:{broken}")
+        check.status, check.info = "warn", {"state": "error"}
+    return build(report, View("ru", 0))
+
+
+def _split(panel):
+    head, _, full = str(panel).partition("<blockquote expandable>")
+    return head, full
+
+
+async def test_startup_short_part_has_only_problems(database, monkeypatch):
+    panel = await _report(monkeypatch, broken="linkscan")
+    head, full = _split(panel)
+    assert "Linkscan:</b> ошибка" in head
+    assert "Рассылки" not in head and "Шифрование" in full
+    assert "Функции:</b> работают" in head and " мс" in head
+    assert "Все статусы" in full and "Рассылки:</b> работает" in full
+    kinds = [block.type for block in panel.rich.blocks]
+    assert kinds.count("table") == 1 and "details" in kinds
+
+
+async def test_startup_buttons_open_health_tab(database, ops_bot, monkeypatch):
+    monkeypatch.setattr(settings, "WEBAPP_URL", "https://app.example/")
+    await notify.send_health(await health.collect(), ids=frozenset({ADMIN}))
+    (row,) = ops_bot.rich_sent[0]["reply_markup"].inline_keyboard
+    assert row[0].web_app.url == "https://app.example/admin?tab=health"
+    assert row[1].callback_data == "adm:panel"
+
+
+# --- 5. «Понятно» и «Заглушить» ------------------------------------------------------
+
+
+async def _event(severity: int = 0) -> ErrorEvent:
+    return await ErrorEvent.create(
+        fingerprint=str(severity) * 40,
+        component="bot",
+        kind="K",
+        place="a.py:1 f",
+        severity=severity,
+        count=5,
+        notified_count=2,
+        notified_at=1,
+        first_at=1,
+        last_at=1,
+        sample="S",
+    )
+
+
+async def _press(data: str):
+    from app.features.ops.bot import on_button
+
+    cq, answers, edits = _cq(ADMIN, data)
+    await on_button(cq)
+    return answers, edits
+
+
+def _actions(markup) -> list[str]:
+    return [b.callback_data.split(":")[1] for r in markup.inline_keyboard for b in r]
+
+
+async def test_ack_restarts_usual_interval_and_is_shown(database, ops_bot):
+    row = await _event()
+    _, edits = await _press(f"ops:ok:{row.id}:0")
+    row = await ErrorEvent.get(id=row.id)
+    assert row.notified_count == 5 and row.notified_at == row.acked_at
+    assert row.muted_until is None
+    assert "принято" in edits[0]["rich"].model_dump_json()
+    assert _actions(edits[0]["markup"]) == ["info"]
+    base = {
+        "critical": False,
+        "count": 6,
+        "notified_count": 5,
+        "notified_at": row.notified_at,
+        "muted_until": None,
+        "repeat_seconds": 3600,
+    }
+    assert service.decide(**base, now=row.notified_at + 100) is None
+    assert service.decide(**base, now=row.notified_at + 3600) == "repeat"
+
+
+async def test_mute_is_shown_and_survives_expand(database, ops_bot):
+    row = await _event()
+    _, edits = await _press(f"ops:mute:{row.id}:0")
+    assert "заглушены до" in edits[0]["rich"].model_dump_json()
+    assert _actions(edits[0]["markup"]) == ["info"]
+    _, edits = await _press(f"ops:info:{row.id}:0")
+    assert "заглушены до" in edits[0]["rich"].model_dump_json()
+    assert _actions(edits[0]["markup"]) == ["less"]
+
+
+async def test_critical_error_cannot_be_muted(database, ops_bot):
+    row = await _event(severity=1)
+    keyboard = notify.keyboard(row.id, "ru", critical=True)
+    assert _actions(keyboard) == ["info", "ok"]
+    answers, _ = await _press(f"ops:mute:{row.id}:0")  # старое сообщение
+    assert "не заглушаются" in answers[0]
+    assert (await ErrorEvent.get(id=row.id)).muted_until is None

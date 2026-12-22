@@ -28,6 +28,7 @@ OPTIONAL_RIGHTS = (
     "can_edit_bio",
     "can_edit_profile_photo",
     "can_manage_stories",
+    "can_view_gifts_and_stars",
 )
 
 

@@ -1,10 +1,12 @@
-"""Сообщение о запуске и `/status`: по строке на проверку и на функцию.
+"""Сообщение о запуске и `/status`: короткий итог, полный список — в раскрывающемся блоке.
+
+Сверху только то, что нужно всегда (сборка, миграция, БД) или требует внимания.
 
 Слова статусов — единый словарь `ops.state.*` (работает, выключен, не настроен, нет сессий,
-ошибка, нет данных); время ответа БД — отдельная строка, не часть статуса."""
+ошибка, нет данных)."""
 
 from app.features.admin import flags
-from app.features.ops.features import CHECK_PREFIX, ERROR
+from app.features.ops.features import CHECK_PREFIX, ERROR, NO_DATA, WORKING
 from app.features.ops.notice import Row, View, code, esc, panel
 
 _DOT = {"ok": "ok", "degraded": "warn", "fail": "fail"}
@@ -16,6 +18,10 @@ def _value(check, view: View) -> str:
     """Текст строки по одной проверке."""
     info = {k: esc(v) if v is not None else _DASH for k, v in check.info.items()}
     ok = view.t("ops.state.working")
+    if check.name == "db" and check.status == "ok" and "ms" in info:
+        return view.t("ops.v.db_ok", ms=info["ms"])
+    if check.name == "env":
+        return view.t("ops.v.env_ok")
     table = {
         "db": lambda: (
             ok if check.status == "ok" else view.t("ops.v.error", text=info["kind"])
@@ -39,66 +45,73 @@ def _value(check, view: View) -> str:
 
 
 # проверка → строка: (префикс имени, подпись, значок)
-_ROWS = (
-    ("migrations", "migration", "refresh"),
-    ("db", "db", "save"),
+_ALWAYS = (("migrations", "migration", "refresh"), ("db", "db", "save"))
+_SYSTEM = (
     ("webhook", "webhook", "link"),
     ("vault", "vault", "lock"),
     ("env", "env", "settings"),
 )
 
 
-def _row(report, view: View, prefix: str, label: str, icon: str) -> Row | None:
+def _find(report, prefix: str):
+    """Проверка строки; из нескольких показываем проблемную."""
     found = [c for c in report.checks if c.name.startswith(prefix)]
-    # из нескольких проверок одной строки показываем проблемную
-    check = next((c for c in found if c.status in _PROBLEM), None)
-    check = check or (found[0] if found else None)
+    problem = next((c for c in found if c.status in _PROBLEM), None)
+    return problem or (found[0] if found else None)
+
+
+def _row(report, view: View, prefix: str, label: str, icon: str) -> Row | None:
+    check = _find(report, prefix)
     if check is None:
-        # юзербот не настроен — строки нет; без БД шифрование не проверялось
+        # без БД шифрование не проверялось
         if prefix != "vault":
             return None
         return view.row(icon, label, view.t("ops.state.no_data"))
-    if prefix == "env" and check.status == "ok":
-        return None
     return view.row(
         "warning" if check.status in _PROBLEM else icon, label, _value(check, view)
     )
 
 
-def _ping_row(report, view: View) -> Row | None:
-    """Ответ БД отдельным значением: «26 мс», а не «в норме, 26 мс»."""
-    check = next((c for c in report.checks if c.name == "db"), None)
-    if check is None or check.status != "ok" or check.info.get("ms") is None:
-        return None
-    return view.row("save", "db_ping", view.t("ops.v.ms", ms=esc(check.info["ms"])))
-
-
-def _feature_rows(report, view: View) -> list[Row]:
-    """По строке на переключаемую функцию в порядке реестра; значок — её эмодзи."""
+def _features(report) -> list[tuple]:
+    """(спецификация, состояние) переключаемых функций в порядке реестра."""
     found = {
-        c.name[len(CHECK_PREFIX) :]: c
+        c.name[len(CHECK_PREFIX) :]: str(c.info.get("state"))
         for c in report.checks
         if c.name.startswith(CHECK_PREFIX)
     }
-    rows = []
-    for spec in flags.REGISTRY:
-        check = found.get(spec.name)
-        if check is None:
-            continue
-        state = str(check.info.get("state"))
-        icon = "warning" if state == ERROR else spec.icon
-        rows.append(
-            Row(icon, view.t(f"ops.fn.{spec.name}"), view.t(f"ops.state.{state}"))
+    return [(spec, found[spec.name]) for spec in flags.REGISTRY if spec.name in found]
+
+
+def _feature_row(view: View, spec, state: str) -> Row:
+    icon = "warning" if state == ERROR else spec.icon
+    return Row(icon, view.t(f"ops.fn.{spec.name}"), view.t(f"ops.state.{state}"))
+
+
+def _summary_row(view: View, states: list[str]) -> Row:
+    if all(state == NO_DATA for state in states):
+        value = view.t("ops.state.no_data")
+    else:
+        value = view.t(
+            "ops.v.functions", working=states.count(WORKING), total=len(states)
         )
-    return rows
+    return view.row("functions", "functions", value)
 
 
 def build(report, view: View):
+    features = _features(report)
     rows = [view.row("tag", "build", code(report.build))]
-    for spec in _ROWS:
-        if row := _row(report, view, *spec):
-            rows.append(row)
-        if spec[0] == "db" and (ping := _ping_row(report, view)):
-            rows.append(ping)
-    rows += _feature_rows(report, view)
-    return panel(_DOT[report.status], view.t("ops.title.started"), rows)
+    rows += [row for spec in _ALWAYS if (row := _row(report, view, *spec))]
+    for spec in _SYSTEM:
+        check = _find(report, spec[0])
+        if check is not None and check.status in _PROBLEM:
+            rows.append(_row(report, view, *spec))
+    rows += [_feature_row(view, s, state) for s, state in features if state == ERROR]
+    rows.append(_summary_row(view, [state for _, state in features]))
+    full = [row for spec in _SYSTEM if (row := _row(report, view, *spec))]
+    full += [_feature_row(view, s, state) for s, state in features]
+    return panel(
+        _DOT[report.status],
+        view.t("ops.title.started"),
+        rows,
+        details=(view.t("ops.title.all"), full),
+    )
