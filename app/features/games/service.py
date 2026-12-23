@@ -28,6 +28,9 @@ GAME_DEFAULTS: dict[str, dict] = {
         "player_b_id": None,
         "selected": None,
         "forced_continue": False,
+        "moves": 0,  # завершённые ходы: до двух партию можно отменить без согласия
+        "confirm": None,  # id нажавшего «Сдаться» первый раз
+        "cancel_by": None,  # id предложившего отмену
         "status": "active",
         "message_id": None,
     },
@@ -57,6 +60,8 @@ GAME_DEFAULTS: dict[str, dict] = {
         "flag_mode": False,
         "starter_id": None,
         "phase": "settings",
+        "started_at": None,  # unix первого открытия клетки
+        "opened_by": {},  # str(user_id) -> открыто клеток
         "message_id": None,
     },
     "wordle": {

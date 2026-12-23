@@ -1,6 +1,7 @@
 import json
 import random
 
+from app.features.games.bot.common import again_markup
 from app.features.games.bot.wordle_dictionary import WORDS
 from app.features.games.lock import game_lock, serialized_command
 from app.features.games.service import get_game, save_game
@@ -68,6 +69,32 @@ def _render_board(locale, secret_length, guesses, status, secret):
     return "\n".join(lines)
 
 
+async def _new_game(connection_id, chat_id, secret, starter_id, message_id=None):
+    await save_game(
+        "wordle",
+        connection_id,
+        chat_id,
+        secret=secret,
+        guesses="[]",
+        status="active",
+        message_id=message_id,
+        starter_id=starter_id,
+    )
+
+
+async def replay(call, locale):
+    secret = random.choice(WORDS)
+    message = call.message
+    await _new_game(
+        message.business_connection_id,
+        message.chat.id,
+        secret,
+        call.from_user.id,
+        message.message_id,
+    )
+    return _render_board(locale, len(secret), [], "active", secret), None
+
+
 @command(name="word", module="wordle", owner_only=False)
 @serialized_command
 async def cmd_word(ctx):
@@ -80,19 +107,10 @@ async def cmd_word(ctx):
     else:
         secret = random.choice(WORDS)
 
-    await save_game(
-        "wordle",
-        ctx.connection_id,
-        ctx.chat_id,
-        secret=secret,
-        guesses="[]",
-        status="active",
-        message_id=None,
-        starter_id=ctx.message.from_user.id,
-    )
+    await _new_game(ctx.connection_id, ctx.chat_id, secret, ctx.message.from_user.id)
 
     text = _render_board(ctx.locale, len(secret), [], "active", secret)
-    message_id = await ctx.present(text)
+    message_id = await ctx.present(text, parse_mode="html")
     await save_game("wordle", ctx.connection_id, ctx.chat_id, message_id=message_id)
 
 
@@ -143,6 +161,7 @@ async def _handle_wordle_guess(bot, connection, message, locale, raw_guess):
         bot, connection["connection_id"], message.chat.id, [message.message_id]
     )
 
+    markup = None if status == "active" else again_markup("wordle", locale)
     try:
         if game["message_id"]:
             await bot.edit_message_text(
@@ -150,12 +169,16 @@ async def _handle_wordle_guess(bot, connection, message, locale, raw_guess):
                 chat_id=message.chat.id,
                 message_id=game["message_id"],
                 text=text,
+                reply_markup=markup,
+                parse_mode="html",
             )
         else:
             sent = await bot.send_message(
                 business_connection_id=connection["connection_id"],
                 chat_id=message.chat.id,
                 text=text,
+                reply_markup=markup,
+                parse_mode="html",
             )
             await save_game(
                 "wordle",

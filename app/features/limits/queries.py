@@ -1,4 +1,6 @@
-from tortoise.expressions import F
+from collections import Counter
+
+from tortoise.expressions import F, Q
 
 from app.features.limits.models import (
     CommandOverride,
@@ -26,6 +28,14 @@ async def set_plan(
         defaults={"plan": plan, "source": source, "expires_at": expires_at},
     )
     clear_all()
+
+
+async def active_plan_counts(now: int) -> dict[str, int]:
+    """Сколько действующих тарифов каждого вида (для админ-сводки)."""
+    rows = await OwnerPlan.filter(
+        Q(expires_at=None) | Q(expires_at__gt=now)
+    ).values_list("plan", flat=True)
+    return dict(Counter(rows))
 
 
 async def get_used(owner_id: int, metric: str, period: int) -> int:

@@ -1702,8 +1702,20 @@
           "access": {
             "$ref": "#/components/schemas/AdminAccessOut"
           },
+          "archive_bytes": {
+            "title": "Archive Bytes",
+            "type": "integer"
+          },
+          "archive_entries": {
+            "title": "Archive Entries",
+            "type": "integer"
+          },
           "banned": {
             "title": "Banned",
+            "type": "integer"
+          },
+          "business": {
+            "title": "Business",
             "type": "integer"
           },
           "dau": {
@@ -1735,6 +1747,14 @@
             "title": "New 24H",
             "type": "integer"
           },
+          "paid_max": {
+            "title": "Paid Max",
+            "type": "integer"
+          },
+          "paid_pro": {
+            "title": "Paid Pro",
+            "type": "integer"
+          },
           "users": {
             "title": "Users",
             "type": "integer"
@@ -1751,6 +1771,11 @@
           "wau",
           "mau",
           "banned",
+          "business",
+          "paid_pro",
+          "paid_max",
+          "archive_entries",
+          "archive_bytes",
           "maintenance",
           "access",
           "features"

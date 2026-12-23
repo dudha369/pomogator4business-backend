@@ -36,6 +36,11 @@ class AdminOverviewOut(BaseModel):
     wau: int
     mau: int
     banned: int
+    business: int
+    paid_pro: int
+    paid_max: int
+    archive_entries: int
+    archive_bytes: int
     maintenance: AdminMaintenanceOut | None
     access: AdminAccessOut
     features: list[AdminFeatureOut]

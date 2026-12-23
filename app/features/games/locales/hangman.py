@@ -1,5 +1,5 @@
 RU = {
-    "hangman.title": "🎪 Виселица",
+    "hangman.title": "🎪 <b>Виселица</b>",
     "hangman.guessed": "Использованные буквы: {letters}",
     "hangman.hint": "Ошибок: {mistakes}/{max}. Ходи: .hangman [буква]",
     "hangman.won": "🏆 Угадано!",
@@ -13,7 +13,7 @@ RU = {
 }
 
 EN = {
-    "hangman.title": "🎪 Hangman",
+    "hangman.title": "🎪 <b>Hangman</b>",
     "hangman.guessed": "Letters used: {letters}",
     "hangman.hint": "Mistakes: {mistakes}/{max}. Guess: .hangman [letter]",
     "hangman.won": "🏆 Guessed it!",
@@ -27,7 +27,7 @@ EN = {
 }
 
 UK = {
-    "hangman.title": "🎪 Шибениця",
+    "hangman.title": "🎪 <b>Шибениця</b>",
     "hangman.guessed": "Використані літери: {letters}",
     "hangman.hint": "Помилок: {mistakes}/{max}. Хід: .hangman [літера]",
     "hangman.won": "🏆 Вгадано!",

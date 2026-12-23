@@ -3,7 +3,7 @@ RU = {
     "ttt.header": (
         "[[game]] <b>Крестики-нолики</b>\n\n[[x_anim]] {x_name}\n[[o_anim]] {o_name}"
     ),
-    "ttt.turn": "<b>Ход:</b> {symbol}",
+    "ttt.turn": "<b>Ход:</b> {symbol} {name}",
     "ttt.win": "[[claps]] <b>Победа {symbol} {name}!</b>",
     "ttt.draw": "[[users]] <b>Ничья!</b>",
     "ttt.not_your_game": "Это не ваша игра.",
@@ -25,7 +25,7 @@ EN = {
     "ttt.header": (
         "[[game]] <b>Tic-tac-toe</b>\n\n[[x_anim]] {x_name}\n[[o_anim]] {o_name}"
     ),
-    "ttt.turn": "<b>Turn:</b> {symbol}",
+    "ttt.turn": "<b>Turn:</b> {symbol} {name}",
     "ttt.win": "[[claps]] {symbol} {name} <b>wins!</b>",
     "ttt.draw": "[[users]] <b>Draw!</b>",
     "ttt.not_your_game": "This isn't your game.",
@@ -47,7 +47,7 @@ UK = {
     "ttt.header": (
         "[[game]] <b>Хрестики-нулики</b>\n\n[[x_anim]] {x_name}\n[[o_anim]] {o_name}"
     ),
-    "ttt.turn": "<b>Хід:</b> {symbol}",
+    "ttt.turn": "<b>Хід:</b> {symbol} {name}",
     "ttt.win": "[[claps]] <b>Переміг {symbol} {name}!</b>",
     "ttt.draw": "[[users]] <b>Нічия!</b>",
     "ttt.not_your_game": "Це не ваша гра.",

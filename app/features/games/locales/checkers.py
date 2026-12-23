@@ -1,4 +1,12 @@
 RU = {
+    "chk.btn_cancel": "Отменить",
+    "chk.btn_cancel_agree": "Согласен на отмену",
+    "chk.btn_resign": "Сдаться",
+    "chk.btn_resign_confirm": "Точно сдаться?",
+    "chk.resign_again": "Нажмите ещё раз, чтобы сдаться.",
+    "chk.win_resign": "🏆 Победа: {piece} {name}! Соперник сдался.",
+    "chk.cancelled": "❌ Партия отменена, победителя нет.",
+    "chk.cancel_offer": "{name} предлагает отменить партию.",
     "chk.player": "Игрок",
     "chk.header": "🎮 <b>Шашки</b>\n\n[[man_white]] {w_name}\n[[man_black]] {b_name}",
     "chk.white": "Белые",
@@ -24,6 +32,14 @@ RU = {
 }
 
 EN = {
+    "chk.btn_cancel": "Cancel",
+    "chk.btn_cancel_agree": "Agree to cancel",
+    "chk.btn_resign": "Resign",
+    "chk.btn_resign_confirm": "Really resign?",
+    "chk.resign_again": "Tap again to resign.",
+    "chk.win_resign": "🏆 {piece} {name} wins! The opponent resigned.",
+    "chk.cancelled": "❌ Game cancelled, no winner.",
+    "chk.cancel_offer": "{name} offers to cancel the game.",
     "chk.player": "Player",
     "chk.header": "🎮 <b>Checkers</b>\n\n[[man_white]] {w_name}\n[[man_black]] {b_name}",
     "chk.white": "White",
@@ -49,6 +65,14 @@ EN = {
 }
 
 UK = {
+    "chk.btn_cancel": "Скасувати",
+    "chk.btn_cancel_agree": "Згоден на скасування",
+    "chk.btn_resign": "Здатися",
+    "chk.btn_resign_confirm": "Точно здатися?",
+    "chk.resign_again": "Натисніть ще раз, щоб здатися.",
+    "chk.win_resign": "🏆 Перемога: {piece} {name}! Суперник здався.",
+    "chk.cancelled": "❌ Партію скасовано, переможця немає.",
+    "chk.cancel_offer": "{name} пропонує скасувати партію.",
     "chk.player": "Гравець",
     "chk.header": "🎮 <b>Шашки</b>\n\n[[man_white]] {w_name}\n[[man_black]] {b_name}",
     "chk.white": "Білі",

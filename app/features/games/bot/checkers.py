@@ -1,14 +1,13 @@
 from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
+from app.features.games.bot.common import is_stale, owner_locale
 from app.features.games.lock import serialized_game
 from app.features.games.service import get_game, save_game
 from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.mentions import format_mention, mention, remember
 from app.platform.telegram.registry import command
-from db.models.connection import get_connection
-from db.models.user_locale import get_locale
 
 router = Router(name="chk")
 
@@ -228,42 +227,59 @@ def _challenge_keyboard(locale):
     )
 
 
-def _build_keyboard(board, selected, legal_landings=None, again=None):
-    legal_landings = legal_landings or {}
-    rows = []
-    for r in range(_SIZE):
-        row_buttons = []
-        for c in range(_SIZE):
-            idx = r * _SIZE + c
-            cell = board[idx]
+def _footer_button(locale, key, action, style, icon):
+    return InlineKeyboardButton(
+        text=t(key, locale),
+        callback_data=f"chk:{action}",
+        style=style,
+        icon_custom_emoji_id=icon,
+    )
 
-            if cell == " ":
-                row_buttons.append(
-                    InlineKeyboardButton(text=" ", callback_data="chk:noop")
-                )
-                continue
 
-            kwargs = {"text": _BLANK, "callback_data": f"chk:{idx}"}
-            if idx in legal_landings:
-                kwargs |= {"text": "•", "style": "success"}
-            elif cell in _ICONS:
-                kwargs["icon_custom_emoji_id"] = _ICONS[cell]
-                if selected == idx:
-                    kwargs["style"] = "primary"
-            else:
-                kwargs["text"] = "⠀"
+def _keyboard(game, locale):
+    """Клавиатура целиком выводится из состояния партии."""
+    board, selected = game["board"], game["selected"]
+    landings = {}
+    if selected is not None:
+        landings = (
+            dict(piece_captures(board, selected))
+            if game["forced_continue"]
+            else legal_actions_for(board, selected, game["turn"])
+        )
 
-            row_buttons.append(InlineKeyboardButton(**kwargs))
-        rows.append(row_buttons)
-    if again:  # партия окончена: подпись кнопки реванша
+    # доска повёрнута под ходящего; индексы клеток в callback_data не меняются
+    order = list(range(_SIZE * _SIZE))
+    if game["turn"] == "b":
+        order.reverse()
+
+    cells = []
+    for idx in order:
+        cell = board[idx]
+        if cell == " ":
+            cells.append(InlineKeyboardButton(text=" ", callback_data="chk:noop"))
+            continue
+        kwargs = {"text": _BLANK, "callback_data": f"chk:{idx}"}
+        if idx in landings:
+            kwargs |= {"text": "•", "style": "success"}
+        elif cell in _ICONS:
+            kwargs["icon_custom_emoji_id"] = _ICONS[cell]
+            if selected == idx:
+                kwargs["style"] = "primary"
+        else:
+            kwargs["text"] = "⠀"
+        cells.append(InlineKeyboardButton(**kwargs))
+    rows = [cells[i : i + _SIZE] for i in range(0, len(cells), _SIZE)]
+
+    if game["status"] == "finished":
+        again = ("chk.btn_again", "restart", "primary", E.refresh.id)
+        rows.append([_footer_button(locale, *again)])
+    else:
+        cancel = "chk.btn_cancel_agree" if game["cancel_by"] else "chk.btn_cancel"
+        resign = "chk.btn_resign_confirm" if game["confirm"] else "chk.btn_resign"
         rows.append(
             [
-                InlineKeyboardButton(
-                    text=again,
-                    callback_data="chk:restart",
-                    style="primary",
-                    icon_custom_emoji_id=E.refresh.id,
-                )
+                _footer_button(locale, cancel, "cancel", None, E.cancel.id),
+                _footer_button(locale, resign, "resign", "danger", E.stop.id),
             ]
         )
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -286,17 +302,69 @@ async def _players(bot, game, locale):
     }
 
 
-def _build_text(locale, game, winner, players, forced_continue=False):
+def _build_text(locale, game, players, result, winner):
     header = t("chk.header", locale, w_name=players["w"], b_name=players["b"])
-
     color = winner or game["turn"]
     piece = E.man_white.html if color == "w" else E.man_black.html
-    key = "chk.win" if winner else "chk.turn"
-    status = t(key, locale, piece=piece, name=players[color])
-    if forced_continue and not winner:
-        status += "\n" + t("chk.must_continue", locale)
+
+    if result == "chk.cancelled":
+        status = t(result, locale)
+    else:
+        status = t(result or "chk.turn", locale, piece=piece, name=players[color])
+    if not result:
+        if game["forced_continue"]:
+            status += "\n" + t("chk.must_continue", locale)
+        if offered := game["cancel_by"]:
+            name = players["w" if offered == game["player_w_id"] else "b"]
+            status += "\n" + t("chk.cancel_offer", locale, name=name)
 
     return header + "\n\n" + status
+
+
+async def _show(call, bot, locale, game, result=None, winner=None):
+    """Единственное место, где перерисовывается сообщение партии целиком."""
+    players = await _players(bot, game, locale)
+    await call.message.edit_text(
+        _build_text(locale, game, players, result, winner),
+        reply_markup=_keyboard(game, locale),
+        parse_mode="html",
+    )
+
+
+async def _update(game, **fields):
+    key = ("chk", game["connection_id"], game["chat_id"])
+    await save_game(*key, **fields)
+    return await get_game(*key)
+
+
+async def _on_resign(call, bot, locale, game, color):
+    user_id = call.from_user.id
+    if game["confirm"] != user_id:
+        game = await _update(game, confirm=user_id)
+        await call.message.edit_reply_markup(reply_markup=_keyboard(game, locale))
+        await call.answer(t("chk.resign_again", locale))
+        return
+    game = await _update(
+        game, status="finished", selected=None, confirm=None, cancel_by=None
+    )
+    winner = "b" if color == "w" else "w"
+    await _show(call, bot, locale, game, "chk.win_resign", winner)
+    await call.answer()
+
+
+async def _on_cancel(call, bot, locale, game):
+    """Пока оба не сходили — отмена сразу, дальше только с согласия соперника."""
+    user_id = call.from_user.id
+    offered = game["cancel_by"]
+    if game["moves"] < 2 or (offered and offered != user_id):
+        game = await _update(
+            game, status="finished", selected=None, confirm=None, cancel_by=None
+        )
+        await _show(call, bot, locale, game, "chk.cancelled")
+    else:  # предложить или отозвать своё предложение
+        game = await _update(game, cancel_by=None if offered else user_id, confirm=None)
+        await _show(call, bot, locale, game)
+    await call.answer()
 
 
 @command(name="chk", module="chk", owner_only=False)
@@ -314,6 +382,9 @@ async def cmd_chk(ctx):
         player_b_id=None,
         selected=None,
         forced_continue=False,
+        moves=0,
+        confirm=None,
+        cancel_by=None,
         status="pending",
         message_id=None,
     )
@@ -345,8 +416,9 @@ async def on_chk_callback(call: CallbackQuery, bot: Bot):
         await call.answer()
         return
 
-    connection = await get_connection(business_connection_id)
-    locale = await get_locale(connection["owner_id"]) if connection else "ru"
+    locale = await owner_locale(business_connection_id)
+    if await is_stale(call, game, locale):
+        return
 
     if game["status"] == "finished" and action == "restart":
         remember(call.from_user)
@@ -360,6 +432,9 @@ async def on_chk_callback(call: CallbackQuery, bot: Bot):
             player_b_id=None,
             selected=None,
             forced_continue=False,
+            moves=0,
+            confirm=None,
+            cancel_by=None,
             status="pending",
         )
         user = call.from_user
@@ -394,11 +469,7 @@ async def on_chk_callback(call: CallbackQuery, bot: Bot):
                 status="active",
             )
             game = await get_game("chk", business_connection_id, chat_id)
-            await call.message.edit_text(
-                _build_text(locale, game, None, await _players(bot, game, locale)),
-                reply_markup=_build_keyboard(game["board"], None),
-                parse_mode="html",
-            )
+            await _show(call, bot, locale, game)
             await call.answer()
             return
         await call.answer()
@@ -417,9 +488,19 @@ async def on_chk_callback(call: CallbackQuery, bot: Bot):
         await call.answer(t("chk.not_your_game", locale), show_alert=True)
         return
 
+    if action == "resign":
+        await _on_resign(call, bot, locale, game, color)
+        return
+    if action == "cancel":
+        await _on_cancel(call, bot, locale, game)
+        return
+
     if color != game["turn"]:
         await call.answer(t("chk.not_your_turn", locale), show_alert=True)
         return
+
+    if game["confirm"]:  # ход по доске снимает «Точно сдаться?»
+        game = await _update(game, confirm=None)
 
     idx = int(action)
     board = game["board"]
@@ -456,16 +537,14 @@ async def on_chk_callback(call: CallbackQuery, bot: Bot):
             msg = "chk.must_capture_elsewhere" if must_capture else "chk.no_moves"
             await call.answer(t(msg, locale), show_alert=True)
             return
-        await save_game("chk", business_connection_id, chat_id, selected=idx)
-        await call.message.edit_reply_markup(
-            reply_markup=_build_keyboard(board, idx, actions)
-        )
+        game = await _update(game, selected=idx)
+        await call.message.edit_reply_markup(reply_markup=_keyboard(game, locale))
         await call.answer()
         return
 
     if idx == selected:
-        await save_game("chk", business_connection_id, chat_id, selected=None)
-        await call.message.edit_reply_markup(reply_markup=_build_keyboard(board, None))
+        game = await _update(game, selected=None)
+        await call.message.edit_reply_markup(reply_markup=_keyboard(game, locale))
         await call.answer()
         return
 
@@ -476,10 +555,8 @@ async def on_chk_callback(call: CallbackQuery, bot: Bot):
             msg = "chk.must_capture_elsewhere" if must_capture else "chk.no_moves"
             await call.answer(t(msg, locale), show_alert=True)
             return
-        await save_game("chk", business_connection_id, chat_id, selected=idx)
-        await call.message.edit_reply_markup(
-            reply_markup=_build_keyboard(board, idx, actions)
-        )
+        game = await _update(game, selected=idx)
+        await call.message.edit_reply_markup(reply_markup=_keyboard(game, locale))
         await call.answer()
         return
 
@@ -523,26 +600,11 @@ async def _apply_move(
         if further:
             # Серия продолжается той же шашкой (уже дамкой, если дошла до края) —
             # ход не передаётся, сбитые шашки пока остаются на доске.
-            await save_game(
-                "chk",
-                business_connection_id,
-                chat_id,
-                board=new_board,
-                selected=to_idx,
-                forced_continue=True,
-            )
             game = await get_game("chk", business_connection_id, chat_id)
-            await call.message.edit_text(
-                _build_text(
-                    locale,
-                    game,
-                    None,
-                    await _players(bot, game, locale),
-                    forced_continue=True,
-                ),
-                reply_markup=_build_keyboard(new_board, to_idx, dict(further)),
-                parse_mode="html",
+            game = await _update(
+                game, board=new_board, selected=to_idx, forced_continue=True
             )
+            await _show(call, bot, locale, game)
             await call.answer()
             return
         new_board = finish_series(new_board)
@@ -552,26 +614,17 @@ async def _apply_move(
     if count_pieces(new_board, opponent) == 0 or not has_any_move(new_board, opponent):
         winner = color
 
-    status = "finished" if winner else "active"
-    next_turn = opponent if not winner else color
-
-    await save_game(
-        "chk",
-        business_connection_id,
-        chat_id,
+    game = await get_game("chk", business_connection_id, chat_id)
+    game = await _update(
+        game,
         board=new_board,
-        turn=next_turn,
+        turn=color if winner else opponent,
         selected=None,
         forced_continue=False,
-        status=status,
+        moves=game["moves"] + 1,
+        confirm=None,
+        cancel_by=None,
+        status="finished" if winner else "active",
     )
-    game = await get_game("chk", business_connection_id, chat_id)
-
-    await call.message.edit_text(
-        _build_text(locale, game, winner, await _players(bot, game, locale)),
-        reply_markup=_build_keyboard(
-            new_board, None, again=t("chk.btn_again", locale) if winner else None
-        ),
-        parse_mode="html",
-    )
+    await _show(call, bot, locale, game, "chk.win" if winner else None, winner)
     await call.answer()

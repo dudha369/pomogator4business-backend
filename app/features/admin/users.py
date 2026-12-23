@@ -19,8 +19,10 @@ from app.features.admin.models import (
     UserWarn,
 )
 from app.features.admin.roles import ROOT, role_of, root_ids
+from app.features.limits import queries as limit_queries
 from app.features.menu.models import BotUser
 from app.features.security import service as security_service
+from app.features.stats import platform as platform_stats
 
 PAGE = 30
 
@@ -301,7 +303,14 @@ async def overview() -> dict:
 
     now = time.time()
     bans = await Ban.filter(lifted_at=None).values("until")
+    platform = await platform_stats.breakdown()  # кэш на минуту
+    plans = await limit_queries.active_plan_counts(int(now))
     return {
+        "business": platform["connections"]["business"],
+        "paid_pro": plans.get("pro", 0),
+        "paid_max": plans.get("max", 0),
+        "archive_entries": platform["archive"]["entries"],
+        "archive_bytes": platform["archive"]["media_bytes"],
         "users": await BotUser.all().count(),
         "new_24h": await BotUser.filter(first_seen__gte=start).count(),
         "dau": await active(1),

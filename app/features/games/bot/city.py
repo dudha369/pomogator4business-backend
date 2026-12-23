@@ -1,7 +1,9 @@
 import json
 
+from app.features.games.bot.common import again_markup
 from app.features.games.lock import serialized_command
 from app.features.games.service import get_game, save_game
+from app.platform.i18n import t
 from app.platform.telegram.registry import command
 
 _SKIP_LETTERS = "ЬЪЫЙ"
@@ -9,8 +11,9 @@ _SKIP_LETTERS = "ЬЪЫЙ"
 
 def next_letter(word):
     word = word.upper()
-    if len(word) > 1 and word[-1] in _SKIP_LETTERS:
-        return word[-2]
+    for letter in reversed(word):  # «Грозный»: и Й, и Ы пропускаются
+        if letter.isalpha() and letter not in _SKIP_LETTERS:
+            return letter
     return word[-1]
 
 
@@ -20,6 +23,18 @@ def is_valid_city_text(word):
     return all(ch.isalpha() or ch in " -" for ch in word)
 
 
+async def replay(call, locale):
+    await save_game(
+        "city",
+        call.message.business_connection_id,
+        call.message.chat.id,
+        used_words="[]",
+        next_letter=None,  # первый город — любой
+        status="active",
+    )
+    return t("city.new", locale), None
+
+
 @command(name="city", module="city", owner_only=False)
 @serialized_command
 async def cmd_city(ctx):
@@ -27,7 +42,11 @@ async def cmd_city(ctx):
 
     if raw.lower() == "stop":
         await save_game("city", ctx.connection_id, ctx.chat_id, status="finished")
-        await ctx.reply(ctx.t("city.stopped"))
+        await ctx.reply(
+            ctx.t("city.stopped"),
+            reply_markup=again_markup("city", ctx.locale),
+            parse_mode="html",
+        )
         return
 
     if not is_valid_city_text(raw):
@@ -46,7 +65,10 @@ async def cmd_city(ctx):
             next_letter=next_letter(city),
             status="active",
         )
-        await ctx.reply(ctx.t("city.started", city=city, letter=next_letter(city)))
+        await ctx.reply(
+            ctx.t("city.started", city=city, letter=next_letter(city)),
+            parse_mode="html",
+        )
         return
 
     used = json.loads(game["used_words"])
@@ -55,7 +77,7 @@ async def cmd_city(ctx):
         await ctx.reply(ctx.t("city.already_used", city=city))
         return
 
-    if city[0] != game["next_letter"]:
+    if game["next_letter"] and city[0] != game["next_letter"]:
         await ctx.reply(ctx.t("city.wrong_letter", letter=game["next_letter"]))
         return
 

@@ -1,6 +1,7 @@
 import json
 import random
 
+from app.features.games.bot.common import again_markup
 from app.features.games.bot.wordle_dictionary import WORDS
 from app.features.games.lock import serialized_command
 from app.features.games.service import get_game, save_game
@@ -44,17 +45,28 @@ def _render(locale, game):
     return "\n".join(lines)
 
 
-async def _start(ctx, secret):
+async def _new_game(connection_id, chat_id, secret, message_id=None):
     await save_game(
         "hangman",
-        ctx.connection_id,
-        ctx.chat_id,
+        connection_id,
+        chat_id,
         secret=secret,
         guessed_letters="[]",
         mistakes=0,
         status="active",
-        message_id=None,
+        message_id=message_id,
     )
+
+
+async def replay(call, locale):
+    message = call.message
+    key = (message.business_connection_id, message.chat.id)
+    await _new_game(*key, random.choice(WORDS), message.message_id)
+    return _render(locale, await get_game("hangman", *key)), None
+
+
+async def _start(ctx, secret):
+    await _new_game(ctx.connection_id, ctx.chat_id, secret)
     game = await get_game("hangman", ctx.connection_id, ctx.chat_id)
     text = _render(ctx.locale, game)
 
@@ -90,6 +102,7 @@ async def _handle_guess(ctx, game, letter):
     game = await get_game("hangman", ctx.connection_id, ctx.chat_id)
     text = _render(ctx.locale, game)
 
+    markup = None if status == "active" else again_markup("hangman", ctx.locale)
     await ctx.delete_command_message()
 
     if game["message_id"]:
@@ -99,13 +112,14 @@ async def _handle_guess(ctx, game, letter):
                 chat_id=ctx.chat_id,
                 message_id=game["message_id"],
                 text=text,
+                reply_markup=markup,
                 parse_mode="html",
             )
             return
         except Exception:
             log_suppressed("app/features/games/bot/hangman.py:102", benign=True)
 
-    sent = await ctx.reply(text, parse_mode="html")
+    sent = await ctx.reply(text, reply_markup=markup, parse_mode="html")
     await save_game(
         "hangman", ctx.connection_id, ctx.chat_id, message_id=sent.message_id
     )

@@ -39,16 +39,17 @@ class Call:
             chat=types.SimpleNamespace(id=CHAT),
             message_id=message_id or _LAST["message_id"],
             edit_text=self._edit,
-            edit_reply_markup=self._noop,
+            edit_reply_markup=self._reply_markup,
         )
+        self.markups = []
 
     async def _edit(self, text, reply_markup=None, parse_mode=None, **kw):
         self.edits.append(
             {"text": text, "markup": reply_markup, "parse_mode": parse_mode}
         )
 
-    async def _noop(self, **kw):
-        pass
+    async def _reply_markup(self, reply_markup=None, **kw):
+        self.markups.append(reply_markup)
 
     async def answer(self, text=None, show_alert=False):
         self.answers.append(text)

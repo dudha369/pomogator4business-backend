@@ -1,13 +1,14 @@
 import random
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
+from app.features.games.bot.common import owner_locale
 from app.features.games.lock import serialized_game
 from app.platform.i18n import t
+from app.platform.telegram.mentions import format_mention
 from app.platform.telegram.registry import command
-from db.models.connection import get_connection
-from db.models.user_locale import get_locale
 
 router = Router(name="rps")
 
@@ -29,7 +30,9 @@ def _keyboard():
 
 @command(name="rps", module="rps", owner_only=False)
 async def cmd_rps(ctx):
-    await ctx.present(t("rps.prompt", ctx.locale), reply_markup=_keyboard())
+    await ctx.present(
+        t("rps.prompt", ctx.locale), reply_markup=_keyboard(), parse_mode="html"
+    )
 
 
 @router.callback_query(F.data.startswith("rps:"))
@@ -40,8 +43,7 @@ async def on_rps_callback(call: CallbackQuery):
         await call.answer()
         return
 
-    connection = await get_connection(call.message.business_connection_id)
-    locale = await get_locale(connection["owner_id"]) if connection else "ru"
+    locale = await owner_locale(call.message.business_connection_id)
 
     bot_choice = random.choice(_CHOICES)
 
@@ -52,13 +54,22 @@ async def on_rps_callback(call: CallbackQuery):
     else:
         result = t("rps.lose", locale)
 
+    player = call.from_user
     text = t(
         "rps.result",
         locale,
+        name=format_mention(player.full_name, player.username, player.id),
         player=_EMOJI[choice],
         bot=_EMOJI[bot_choice],
         result=result,
     )
 
-    await call.message.edit_text(text, reply_markup=_keyboard())
+    try:
+        await call.message.edit_text(text, reply_markup=_keyboard(), parse_mode="html")
+    except TelegramBadRequest as error:
+        # тот же выбор и тот же ответ бота: текст не изменился, скажем тостом
+        if "not modified" not in str(error):
+            raise
+        await call.answer(result)
+        return
     await call.answer()

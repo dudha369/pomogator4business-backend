@@ -88,6 +88,86 @@ def parse_timezone(text: str) -> tuple[str, str | int] | None:
     return "offset", total
 
 
+# русские и украинские названия частых городов; латиница берётся из имён зон
+_CITY_ALIASES = {
+    "Europe/Kyiv": (
+        "киев",
+        "київ",
+        "харьков",
+        "харків",
+        "одесса",
+        "одеса",
+        "днепр",
+        "дніпро",
+        "львов",
+        "львів",
+    ),
+    "Europe/Moscow": ("москва", "петербург", "санкт-петербург", "казань"),
+    "Europe/Minsk": ("минск", "мінськ"),
+    "Europe/Samara": ("самара",),
+    "Asia/Yekaterinburg": ("екатеринбург", "єкатеринбург"),
+    "Asia/Omsk": ("омск",),
+    "Asia/Novosibirsk": ("новосибирск", "новосибірськ"),
+    "Asia/Krasnoyarsk": ("красноярск",),
+    "Asia/Irkutsk": ("иркутск",),
+    "Asia/Vladivostok": ("владивосток",),
+    "Asia/Almaty": ("алматы", "алмати", "астана"),
+    "Asia/Tashkent": ("ташкент",),
+    "Asia/Tbilisi": ("тбилиси", "тбілісі"),
+    "Asia/Yerevan": ("ереван", "єреван"),
+    "Asia/Baku": ("баку",),
+    "Asia/Dubai": ("дубай",),
+    "Europe/Istanbul": ("стамбул",),
+    "Europe/Warsaw": ("варшава",),
+    "Europe/Berlin": ("берлин", "берлін"),
+    "Europe/Prague": ("прага",),
+    "Europe/Paris": ("париж",),
+    "Europe/London": ("лондон",),
+    "Europe/Madrid": ("мадрид",),
+    "Europe/Rome": ("рим",),
+    "America/New_York": ("нью-йорк",),
+    "America/Los_Angeles": ("лос-анджелес",),
+}
+_REGIONS = (
+    "Africa/",
+    "America/",
+    "Asia/",
+    "Atlantic/",
+    "Australia/",
+    "Europe/",
+    "Indian/",
+    "Pacific/",
+)
+MAX_MATCHES = 8
+
+
+def search_zones(query: str) -> list[str]:
+    """Зоны по названию города: точное совпадение, иначе по началу названия."""
+    query = " ".join(query.lower().replace("_", " ").split())
+    if len(query) < 3:
+        return []
+    cities = [
+        (name, zone)
+        for zone in sorted(_zones().values())
+        if zone.startswith(_REGIONS)
+        for name in (
+            zone.rsplit("/", 1)[-1].lower().replace("_", " "),
+            *_CITY_ALIASES.get(zone, ()),
+        )
+    ]
+    found = [z for name, z in cities if name == query] or [
+        z for name, z in cities if name.startswith(query)
+    ]
+    return list(dict.fromkeys(found))[:MAX_MATCHES]
+
+
+async def save_zone(owner_id: int, zone: str) -> bool:
+    if _zones().get(zone.lower()) != zone:
+        return False
+    await set_timezone_name(owner_id, zone)
+    return True
+
+
 async def save_timezone(owner_id: int, text: str) -> bool:
     parsed = parse_timezone(text)
     if not parsed:
