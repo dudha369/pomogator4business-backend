@@ -8,14 +8,13 @@ from aiogram.types import (
     LinkPreviewOptions,
 )
 
+from app.features.games.bot.common import is_stale, owner_locale
 from app.features.games.lock import serialized_game
 from app.features.games.service import get_game, save_game
 from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.mentions import format_mention, mention, remember
 from app.platform.telegram.registry import command
-from db.models.connection import get_connection
-from db.models.user_locale import get_locale
 
 router = Router(name="ttt")
 
@@ -135,7 +134,8 @@ def _build_text(locale, game, winner, players):
     elif winner in ("X", "O"):
         status = t("ttt.win", locale, symbol=_SYMBOLS[winner], name=players[winner])
     else:
-        status = t("ttt.turn", locale, symbol=_SYMBOLS[game["turn"]])
+        turn = game["turn"]
+        status = t("ttt.turn", locale, symbol=_SYMBOLS[turn], name=players[turn])
 
     header = t("ttt.header", locale, x_name=players["X"], o_name=players["O"])
     return header + "\n\n" + status
@@ -292,13 +292,13 @@ async def on_ttt_callback(call: CallbackQuery, bot: Bot):
     chat_id = call.message.chat.id
 
     game = await get_game("ttt", conn_id, chat_id)
-    stale = game and game["message_id"] not in (None, call.message.message_id)
-    if not game or stale:
+    if not game:
         await call.answer()
         return
 
-    connection = await get_connection(conn_id)
-    locale = await get_locale(connection["owner_id"]) if connection else "ru"
+    locale = await owner_locale(conn_id)
+    if await is_stale(call, game, locale):
+        return
     ctx = _Ctx(conn_id, chat_id, locale, game)
     status = game["status"]
 

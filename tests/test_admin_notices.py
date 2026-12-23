@@ -305,7 +305,7 @@ async def test_minesweeper_same_setting_does_not_edit_message(connection, bot):
             store.append(kw)
 
         call.message.edit_reply_markup = edit_markup
-        await on_ms_callback(call)
+        await on_ms_callback(call, bot)
         calls.append((call, marker))
     assert all(not marker and call.answers == [None] for call, marker in calls)
     other = Call(f"ms:size:{size + 1 if size < 8 else size - 1}", ANYA, "Аня")
@@ -315,5 +315,5 @@ async def test_minesweeper_same_setting_does_not_edit_message(connection, bot):
         marker.append(kw)
 
     other.message.edit_reply_markup = edit_other
-    await on_ms_callback(other)
+    await on_ms_callback(other, bot)
     assert len(marker) == 1  # настоящая смена по-прежнему правит клавиатуру

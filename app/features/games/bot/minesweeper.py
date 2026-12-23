@@ -1,26 +1,32 @@
 import json
 import random
+import time
+from datetime import UTC, datetime
 
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
+from app.features.games.bot.common import is_stale, owner_locale
 from app.features.games.lock import serialized_game
 from app.features.games.service import get_game, save_game
 from app.platform.emoji import REGISTRY, E
 from app.platform.i18n import t
+from app.platform.telegram.mentions import mention, remember
 from app.platform.telegram.registry import command
-from db.models.connection import get_connection
-from db.models.user_locale import get_locale
 
 router = Router(name="ms")
 
-_AUTO_BOMBS = {6: 6, 8: 9, 9: 12}
+# Telegram не принимает в ряду больше 8 кнопок
+_SIZES = (6, 8)
+_AUTO_BOMBS = {6: 6, 8: 9}
 _BLANK = "\u200b"
 _NUMBER_ICONS = {n: REGISTRY[f"num{n}"].id for n in range(1, 9)}
 
 
 def resolve_bomb_count(size, bomb_mode):
-    return int(bomb_mode) if bomb_mode.isdigit() else _AUTO_BOMBS.get(size, 6)
+    count = int(bomb_mode) if bomb_mode.isdigit() else _AUTO_BOMBS.get(size, 6)
+    # число, выбранное на большом поле, не должно переехать на маленькое
+    return min(count, size**2 // 3)
 
 
 def generate_mines(size, bomb_count, rng=None, keep_clear=None):
@@ -113,7 +119,7 @@ def _settings_keyboard(game, locale):
         [_cell(t("ms.btn_field", locale), "ms:noop")],
         [
             _cell(f"{s}×{s}", f"ms:size:{s}", style="primary" if s == size else None)
-            for s in (6, 8, 9)
+            for s in _SIZES
         ],
         [_cell(t("ms.btn_mines", locale), "ms:noop")],
         [
@@ -159,8 +165,70 @@ def _mode_row(locale, flag_mode):
     ]
 
 
-def _playing_text(locale, size, mines, flagged):
-    return t("ms.playing", locale, size=size, bombs=len(mines), flags=len(flagged))
+def _duration(seconds):
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+async def _text(bot, locale, game, result=None):
+    """Сведения над полем. `result` — ключ итога (партия окончена) или None."""
+    size = game["size"]
+    mines = _set_from_json(game["mines"])
+    opened = len(_revealed_from_str(game["revealed"], size) - mines)
+    fallback = t("games.someone", locale)
+    if game["coop"]:
+        who = t("ms.coop", locale)
+    else:
+        name = await mention(bot, game["starter_id"], fallback)
+        who = t("games.player", locale, name=name)
+
+    lines = [t("ms.header", locale, size=size), who, ""]
+    if result:
+        lines += [t(result, locale), ""]
+    lines.append(
+        t(
+            "ms.progress",
+            locale,
+            opened=opened,
+            total=size * size - len(mines),
+            mines=len(mines),
+            flags=len(_set_from_json(game["flagged"])),
+        )
+    )
+
+    if started := game["started_at"]:
+        if result:
+            seconds = max(int(time.time()) - started, 0)
+            lines.append(t("ms.duration", locale, duration=_duration(seconds)))
+        else:
+            # клиент сам считает «сколько прошло»: править сообщение по таймеру не нужно
+            clock = datetime.fromtimestamp(started, UTC).strftime("%H:%M UTC")
+            ago = f'<tg-time unix="{started}" format="r">{clock}</tg-time>'
+            lines.append(t("ms.started", locale, ago=ago))
+
+    if result and game["coop"]:
+        for user_id, count in game["opened_by"].items():
+            name = await mention(bot, int(user_id), fallback)
+            lines.append(t("ms.score", locale, name=name, count=count))
+    return "\n".join(lines)
+
+
+async def _show(call, bot, locale, game, result=None, exploded=None):
+    """Единственное место, где перерисовывается идущая или оконченная партия."""
+    size = game["size"]
+    await call.message.edit_text(
+        await _text(bot, locale, game, result),
+        reply_markup=_game_keyboard(
+            locale,
+            size,
+            _set_from_json(game["mines"]),
+            _revealed_from_str(game["revealed"], size),
+            _set_from_json(game["flagged"]),
+            exploded,
+            result is not None,
+            game["flag_mode"],
+        ),
+        parse_mode="html",
+    )
 
 
 def _game_keyboard(
@@ -240,7 +308,7 @@ async def cmd_ms(ctx):
 
 @router.callback_query(F.data.startswith("ms:"))
 @serialized_game
-async def on_ms_callback(call: CallbackQuery):
+async def on_ms_callback(call: CallbackQuery, bot: Bot):
     parts = call.data.split(":")
     action = parts[1]
 
@@ -256,19 +324,24 @@ async def on_ms_callback(call: CallbackQuery):
         await call.answer()
         return
 
-    connection = await get_connection(business_connection_id)
-    locale = await get_locale(connection["owner_id"]) if connection else "ru"
+    locale = await owner_locale(business_connection_id)
+    if await is_stale(call, game, locale):
+        return
 
-    if (
-        action in ("size", "bombs", "coop", "start", "stop", "mode", "again")
-        and call.from_user.id != game["starter_id"]
-    ):
+    async def save(**fields):
+        await save_game("ms", business_connection_id, chat_id, **fields)
+        return await get_game("ms", business_connection_id, chat_id)
+
+    is_starter = call.from_user.id == game["starter_id"]
+    owner_only = ["size", "bombs", "coop", "start", "stop", "again"]
+    if not game["coop"]:
+        owner_only += ["mode", "cell"]
+    if action in owner_only and not is_starter:
         await call.answer(t("ms.not_starter", locale), show_alert=True)
         return
 
     if game["phase"] == "finished" and action == "again":
-        await save_game("ms", business_connection_id, chat_id, phase="settings")
-        game = await get_game("ms", business_connection_id, chat_id)
+        game = await save(phase="settings")
         await call.message.edit_text(
             t("ms.settings_title", locale),
             reply_markup=_settings_keyboard(game, locale),
@@ -278,8 +351,9 @@ async def on_ms_callback(call: CallbackQuery):
         return
 
     if game["phase"] == "settings":
+        previous = game
         if action == "size":
-            await save_game("ms", business_connection_id, chat_id, size=int(parts[2]))
+            game = await save(size=int(parts[2]))
         elif action == "bombs":
             mode = parts[2]
             if mode != "auto":
@@ -287,50 +361,29 @@ async def on_ms_callback(call: CallbackQuery):
                 limit = game["size"] ** 2 // 3
                 count += 1 if mode == "inc" else -1
                 mode = str(max(3, min(count, limit)))
-            await save_game("ms", business_connection_id, chat_id, bomb_mode=mode)
+            game = await save(bomb_mode=mode)
         elif action == "coop":
-            await save_game(
-                "ms", business_connection_id, chat_id, coop=0 if game["coop"] else 1
-            )
+            game = await save(coop=not game["coop"])
         elif action == "stop":
             await call.message.edit_text(t("ms.cancelled", locale))
-            await call.answer()
-            return
         elif action == "start":
             size = game["size"]
-            bomb_count = resolve_bomb_count(size, game["bomb_mode"])
-            mines = generate_mines(size, bomb_count)
-            await save_game(
-                "ms",
-                business_connection_id,
-                chat_id,
-                mines=_set_to_json(mines),
+            count = resolve_bomb_count(size, game["bomb_mode"])
+            game = await save(
+                mines=_set_to_json(generate_mines(size, count)),
                 revealed=_revealed_to_str(set(), size),
                 flagged=_set_to_json(set()),
                 flag_mode=False,
                 phase="active",
+                started_at=None,
+                opened_by={},
             )
-            game = await get_game("ms", business_connection_id, chat_id)
-            await call.message.edit_text(
-                _playing_text(locale, size, mines, set()),
-                reply_markup=_game_keyboard(
-                    locale, size, mines, set(), set(), None, False, False
-                ),
-                parse_mode="html",
+            await _show(call, bot, locale, game)
+        # выбрано то же значение: правка даст «not modified»
+        if action in ("size", "bombs", "coop") and game != previous:
+            await call.message.edit_reply_markup(
+                reply_markup=_settings_keyboard(game, locale)
             )
-            await call.answer()
-            return
-        else:
-            await call.answer()
-            return
-
-        previous, game = game, await get_game("ms", business_connection_id, chat_id)
-        if game == previous:  # выбрано то же значение: правка даст «not modified»
-            await call.answer()
-            return
-        await call.message.edit_reply_markup(
-            reply_markup=_settings_keyboard(game, locale)
-        )
         await call.answer()
         return
 
@@ -339,7 +392,7 @@ async def on_ms_callback(call: CallbackQuery):
         return
 
     if action == "stop":
-        await save_game("ms", business_connection_id, chat_id, phase="finished")
+        await save(phase="finished")
         await call.message.edit_text(t("ms.cancelled", locale))
         await call.answer()
         return
@@ -351,24 +404,18 @@ async def on_ms_callback(call: CallbackQuery):
 
     if action == "mode":
         new_mode = parts[2] == "flag"
-        if new_mode == bool(game["flag_mode"]):
-            await call.answer()
-            return
-        await save_game("ms", business_connection_id, chat_id, flag_mode=new_mode)
-        await call.message.edit_reply_markup(
-            reply_markup=_game_keyboard(
-                locale, size, mines, revealed, flagged, None, False, new_mode
+        if new_mode != bool(game["flag_mode"]):
+            await save(flag_mode=new_mode)
+            await call.message.edit_reply_markup(
+                reply_markup=_game_keyboard(
+                    locale, size, mines, revealed, flagged, None, False, new_mode
+                )
             )
-        )
         await call.answer()
         return
 
     if action != "cell":
         await call.answer()
-        return
-
-    if not game["coop"] and call.from_user.id != game["starter_id"]:
-        await call.answer(t("ms.not_starter", locale), show_alert=True)
         return
 
     idx = int(parts[2])
@@ -377,21 +424,8 @@ async def on_ms_callback(call: CallbackQuery):
         return
 
     if game["flag_mode"]:
-        flagged = set(flagged)
-        if idx in flagged:
-            flagged.discard(idx)
-        else:
-            flagged.add(idx)
-        await save_game(
-            "ms", business_connection_id, chat_id, flagged=_set_to_json(flagged)
-        )
-        await call.message.edit_text(
-            _playing_text(locale, size, mines, flagged),
-            reply_markup=_game_keyboard(
-                locale, size, mines, revealed, flagged, None, False, True
-            ),
-            parse_mode="html",
-        )
+        flagged ^= {idx}
+        await _show(call, bot, locale, await save(flagged=_set_to_json(flagged)))
         await call.answer()
         return
 
@@ -403,55 +437,25 @@ async def on_ms_callback(call: CallbackQuery):
     if not revealed:
         # первый ход открывает область: поле пересобирается вокруг этой клетки
         mines = generate_mines(size, len(mines), keep_clear=idx)
-        await save_game(
-            "ms", business_connection_id, chat_id, mines=_set_to_json(mines)
-        )
 
+    remember(call.from_user)
+    before = len(revealed - mines)
     if idx in mines:
         revealed.add(idx)
-        await save_game(
-            "ms",
-            business_connection_id,
-            chat_id,
-            revealed=_revealed_to_str(revealed, size),
-            phase="finished",
-        )
-        await call.message.edit_text(
-            t("ms.lost", locale),
-            parse_mode="html",
-            reply_markup=_game_keyboard(
-                locale, size, mines, revealed, flagged, idx, True, False
-            ),
-        )
-        await call.answer()
-        return
+        result = "ms.lost"
+    else:
+        flood_reveal(size, mines, revealed, flagged, idx)
+        result = "ms.won" if is_win(size, mines, revealed) else None
 
-    flood_reveal(size, mines, revealed, flagged, idx)
-
-    if is_win(size, mines, revealed):
-        await save_game(
-            "ms",
-            business_connection_id,
-            chat_id,
-            revealed=_revealed_to_str(revealed, size),
-            phase="finished",
-        )
-        await call.message.edit_text(
-            t("ms.won", locale),
-            parse_mode="html",
-            reply_markup=_game_keyboard(
-                locale, size, mines, revealed, flagged, None, True, False
-            ),
-        )
-        await call.answer()
-        return
-
-    await save_game(
-        "ms", business_connection_id, chat_id, revealed=_revealed_to_str(revealed, size)
+    opened_by = dict(game["opened_by"])
+    user = str(call.from_user.id)
+    opened_by[user] = opened_by.get(user, 0) + len(revealed - mines) - before
+    game = await save(
+        mines=_set_to_json(mines),
+        revealed=_revealed_to_str(revealed, size),
+        phase="finished" if result else "active",
+        started_at=game["started_at"] or int(time.time()),
+        opened_by=opened_by,
     )
-    await call.message.edit_reply_markup(
-        reply_markup=_game_keyboard(
-            locale, size, mines, revealed, flagged, None, False, game["flag_mode"]
-        )
-    )
+    await _show(call, bot, locale, game, result, idx if result == "ms.lost" else None)
     await call.answer()

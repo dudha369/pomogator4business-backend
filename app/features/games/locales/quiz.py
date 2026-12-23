@@ -1,4 +1,6 @@
 RU = {
+    "quiz.title": "[[game]] <b>Викторина</b>",
+    "quiz.answered": "Отвечает: {name}",
     "quiz.correct": "✅ Верно!",
     "quiz.wrong": "❌ Неверно. Правильный ответ: {answer}",
     # RU
@@ -9,6 +11,8 @@ RU = {
 }
 
 EN = {
+    "quiz.title": "[[game]] <b>Quiz</b>",
+    "quiz.answered": "Answered by: {name}",
     "quiz.correct": "✅ Correct!",
     "quiz.wrong": "❌ Wrong. The correct answer: {answer}",
     "cmdmeta.quiz.title": "Quiz",
@@ -18,6 +22,8 @@ EN = {
 }
 
 UK = {
+    "quiz.title": "[[game]] <b>Вікторина</b>",
+    "quiz.answered": "Відповідає: {name}",
     "quiz.correct": "✅ Правильно!",
     "quiz.wrong": "❌ Неправильно. Правильна відповідь: {answer}",
     "cmdmeta.quiz.title": "Вікторина",

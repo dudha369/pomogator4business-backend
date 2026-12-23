@@ -1,6 +1,6 @@
 RU = {
-    "rps.prompt": "🪨✂️📄 Камень, ножницы или бумага?",
-    "rps.result": "Вы: {player}  Бот: {bot}\n\n{result}",
+    "rps.prompt": "[[game]] <b>Камень, ножницы или бумага?</b>",
+    "rps.result": "[[game]] <b>Камень, ножницы, бумага</b>\n{name}: {player}  Бот: {bot}\n\n{result}",
     "rps.win": "🏆 Вы выиграли!",
     "rps.lose": "😔 Вы проиграли.",
     "rps.draw": "🤝 Ничья!",
@@ -11,8 +11,8 @@ RU = {
 }
 
 EN = {
-    "rps.prompt": "🪨✂️📄 Rock, scissors or paper?",
-    "rps.result": "You: {player}  Bot: {bot}\n\n{result}",
+    "rps.prompt": "[[game]] <b>Rock, scissors or paper?</b>",
+    "rps.result": "[[game]] <b>Rock, paper, scissors</b>\n{name}: {player}  Bot: {bot}\n\n{result}",
     "rps.win": "🏆 You win!",
     "rps.lose": "😔 You lose.",
     "rps.draw": "🤝 Draw!",
@@ -23,8 +23,8 @@ EN = {
 }
 
 UK = {
-    "rps.prompt": "🪨✂️📄 Камінь, ножиці чи папір?",
-    "rps.result": "Ви: {player}  Бот: {bot}\n\n{result}",
+    "rps.prompt": "[[game]] <b>Камінь, ножиці чи папір?</b>",
+    "rps.result": "[[game]] <b>Камінь, ножиці, папір</b>\n{name}: {player}  Бот: {bot}\n\n{result}",
     "rps.win": "🏆 Ви виграли!",
     "rps.lose": "😔 Ви програли.",
     "rps.draw": "🤝 Нічия!",

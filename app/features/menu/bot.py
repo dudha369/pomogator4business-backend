@@ -18,7 +18,14 @@ from aiogram.types import (
 )
 
 from app.features.connection import marks
-from app.features.menu import catalog, media, screens, service, start_args
+from app.features.menu import (
+    catalog,
+    media,
+    screens,
+    screens_settings,
+    service,
+    start_args,
+)
 from app.features.menu import prefs_service as prefs
 from app.features.menu.screens import Ctx
 from app.features.mirror.bot import MirrorState
@@ -218,6 +225,7 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         "set": "set",
         "sl": "set_lang" if arg is None else "set",
         "tz": {None: "set_tz", "man": "set_tz_input"}.get(arg, "set"),
+        "tzz": "set",
         "pf": "set_prefix",
         "ar": "set_archive",
         "ads": "set",
@@ -241,6 +249,8 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         toast = await _toggle_module(user.id, arg)
     elif action == "tz" and arg and arg.isdigit():
         await prefs.save_preset(user.id, int(arg))
+    elif action == "tzz" and arg:
+        await prefs.save_zone(user.id, arg)
     elif action == "ar" and arg:
         await prefs.toggle_archive(user.id, arg)
     elif action == "ads":
@@ -385,8 +395,14 @@ async def on_new_prefix(message: Message, state: FSMContext, bot: Bot):
 async def on_new_timezone(message: Message, state: FSMContext, bot: Bot):
     locale = await get_locale(message.from_user.id)
     if not await prefs.save_timezone(message.from_user.id, message.text):
-        await message.answer(t("menu.tz.invalid", locale), parse_mode="html")
-        return
+        zones = prefs.search_zones(message.text)
+        if len(zones) > 1:
+            text, markup = screens_settings.timezone_matches(locale, zones)
+            await message.answer(text, reply_markup=markup, parse_mode="html")
+            return
+        if not zones or not await prefs.save_zone(message.from_user.id, zones[0]):
+            await message.answer(t("menu.tz.invalid", locale), parse_mode="html")
+            return
     await _show(message, message.from_user, state, bot, "set", edit=False)
 
 

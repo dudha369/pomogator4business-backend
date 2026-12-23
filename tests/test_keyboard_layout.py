@@ -77,8 +77,20 @@ def test_admin_summary_is_rich_with_html_fallback():
     blocks = rich.summary(
         "ru",
         "root",
-        {"users": 2, "new_24h": 1, "dau": 1, "wau": 1, "mau": 1, "banned": 0},
+        {
+            "users": 2,
+            "new_24h": 1,
+            "dau": 1,
+            "wau": 1,
+            "mau": 1,
+            "banned": 0,
+            "business": 1,
+            "paid_pro": 0,
+            "paid_max": 0,
+            "archive_entries": 5,
+            "archive_bytes": 0,
+        },
         {"adm.rich.access": "открыт"},
     ).blocks
-    assert [b.type for b in blocks].count("details") == 2
+    assert [b.type for b in blocks].count("details") == 3  # +бизнес
     assert rich.Panel("<b>x</b>", None) == "<b>x</b>"

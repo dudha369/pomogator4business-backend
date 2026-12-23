@@ -1,5 +1,5 @@
 RU = {
-    "wordle.title": "🔠 Игра Wordle",
+    "wordle.title": "🔠 <b>Wordle</b>",
     "wordle.subtitle": "Угадай слово из {length} букв за 6 попыток:",
     "wordle.legend_green": "🟢 - буква на правильном месте",
     "wordle.legend_blue": "🔵 - буква есть, но в другом месте",
@@ -16,7 +16,7 @@ RU = {
 }
 
 EN = {
-    "wordle.title": "🔠 Wordle",
+    "wordle.title": "🔠 <b>Wordle</b>",
     "wordle.subtitle": "Guess the {length}-letter word in 6 tries:",
     "wordle.legend_green": "🟢 - letter in the correct spot",
     "wordle.legend_blue": "🔵 - letter is in the word, wrong spot",
@@ -33,7 +33,7 @@ EN = {
 }
 
 UK = {
-    "wordle.title": "🔠 Гра Wordle",
+    "wordle.title": "🔠 <b>Wordle</b>",
     "wordle.subtitle": "Вгадай слово з {length} літер за 6 спроб:",
     "wordle.legend_green": "🟢 - літера на правильному місці",
     "wordle.legend_blue": "🔵 - літера є, але в іншому місці",

@@ -2753,8 +2753,14 @@ export interface components {
         /** AdminOverviewOut */
         AdminOverviewOut: {
             access: components["schemas"]["AdminAccessOut"];
+            /** Archive Bytes */
+            archive_bytes: number;
+            /** Archive Entries */
+            archive_entries: number;
             /** Banned */
             banned: number;
+            /** Business */
+            business: number;
             /** Dau */
             dau: number;
             /** Features */
@@ -2764,6 +2770,10 @@ export interface components {
             mau: number;
             /** New 24H */
             new_24h: number;
+            /** Paid Max */
+            paid_max: number;
+            /** Paid Pro */
+            paid_pro: number;
             /** Users */
             users: number;
             /** Wau */

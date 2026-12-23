@@ -117,6 +117,14 @@ async def timezone(ctx: Ctx) -> Screen:
     return text, k.kb(*rows, k.back(loc, "m:set"))
 
 
+def timezone_matches(locale: str, zones: list[str]) -> Screen:
+    rows = [
+        [button(p.preset_label(z), "clock", callback_data=f"m:tzz:{z}")] for z in zones
+    ]
+    rows.append([k.btn(locale, "menu.btn.cancel", "m:tz", "cancel")])
+    return t("menu.tz.choose", locale), k.kb(*rows)
+
+
 def timezone_input(ctx: Ctx) -> Screen:
     return t("menu.tz.input", ctx.locale), k.kb(
         [k.btn(ctx.locale, "menu.btn.cancel", "m:tz", "cancel")]

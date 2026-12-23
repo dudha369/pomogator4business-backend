@@ -3,12 +3,12 @@ import random
 from aiogram import F, Router
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
+from app.features.games.bot.common import again_markup, owner_locale
 from app.features.games.lock import serialized_game
 from app.platform.i18n import t
 from app.platform.telegram.context import CommandContext
+from app.platform.telegram.mentions import format_mention
 from app.platform.telegram.registry import command
-from db.models.connection import get_connection
-from db.models.user_locale import get_locale
 
 router = Router(name="quiz")
 
@@ -59,12 +59,24 @@ def _keyboard(question_index, options):
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-@command(name="quiz", module="quiz", owner_only=False)
-async def cmd_quiz(ctx: CommandContext):
+def _question_text(locale, question, *extra):
+    return "\n\n".join([t("quiz.title", locale), question, *extra])
+
+
+def _new_question(locale):
     index = random.randrange(len(QUESTIONS))
     question, options, _correct = QUESTIONS[index]
+    return _question_text(locale, question), _keyboard(index, options)
 
-    await ctx.present(f"❓ {question}", reply_markup=_keyboard(index, options))
+
+async def replay(call, locale):
+    return _new_question(locale)
+
+
+@command(name="quiz", module="quiz", owner_only=False)
+async def cmd_quiz(ctx: CommandContext):
+    text, keyboard = _new_question(ctx.locale)
+    await ctx.present(text, reply_markup=keyboard, parse_mode="html")
 
 
 @router.callback_query(F.data.startswith("quiz:"))
@@ -79,14 +91,19 @@ async def on_quiz_callback(call: CallbackQuery):
 
     question, options, correct = QUESTIONS[q_index]
 
-    connection = await get_connection(call.message.business_connection_id)
-    locale = await get_locale(connection["owner_id"]) if connection else "ru"
+    locale = await owner_locale(call.message.business_connection_id)
 
     if choice == correct:
         result = t("quiz.correct", locale)
     else:
         result = t("quiz.wrong", locale, answer=options[correct])
 
-    text = f"❓ {question}\n\n{result}"
-    await call.message.edit_text(text)
+    player = call.from_user
+    name = format_mention(player.full_name, player.username, player.id)
+    who = t("quiz.answered", locale, name=name)
+    await call.message.edit_text(
+        _question_text(locale, question, f"{who}\n{result}"),
+        reply_markup=again_markup("quiz", locale),
+        parse_mode="html",
+    )
     await call.answer()

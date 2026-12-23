@@ -51,11 +51,19 @@ def summary(
         line("adm.rich.week", o["wau"]),
         line("adm.rich.month", o["mau"]),
     ]
+    business = [
+        line("adm.rich.bots", o["business"]),
+        line("adm.rich.pro", o["paid_pro"]),
+        line("adm.rich.max", o["paid_max"]),
+        line("adm.rich.entries", o["archive_entries"]),
+        line("adm.rich.media", round(o["archive_bytes"] / 1024 / 1024)),
+    ]
     status = [f"{tr(key)}: <code>{value}</code>" for key, value in states.items()]
     return InputRichMessage(
         blocks=[
             InputRichBlockParagraph(text=html_to_rich(tr("adm.rich.title", role=role))),
             _section(f"{tr('adm.rich.users')} · {o['users']}", people),
+            _section(tr("adm.rich.business"), business),
             _section(tr("adm.rich.states"), status),
         ]
     )

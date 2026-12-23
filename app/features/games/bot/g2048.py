@@ -1,14 +1,14 @@
 import random
 
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
+from app.features.games.bot.common import is_stale, owner_locale
 from app.features.games.lock import serialized_game
 from app.features.games.service import get_game, save_game
 from app.platform.i18n import t
+from app.platform.telegram.mentions import format_mention, mention, remember
 from app.platform.telegram.registry import command
-from db.models.connection import get_connection
-from db.models.user_locale import get_locale
 
 router = Router(name="g2048")
 
@@ -180,17 +180,17 @@ def _keyboard(board, finished):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def _text(locale, score, status):
-    if status == "won":
-        return t("g2048.won", locale, score=score)
-    if status == "lost":
-        return t("g2048.lost", locale, score=score)
-    return t("g2048.score", locale, score=score)
+def _text(locale, score, status, name):
+    key = {"won": "g2048.won", "lost": "g2048.lost"}.get(status, "g2048.score")
+    player = t("games.player", locale, name=name)
+    return t(key, locale, player=player, score=score)
 
 
 @command(name="2048", module="g2048", owner_only=False)
 async def cmd_2048(ctx):
     board = new_board()
+    player = ctx.message.from_user
+    remember(player)
     await save_game(
         "g2048",
         ctx.connection_id,
@@ -202,16 +202,18 @@ async def cmd_2048(ctx):
         message_id=None,
     )
 
-    text = _text(ctx.locale, 0, "active")
-    keyboard = _keyboard(board, False)
-
-    message_id = await ctx.present(text, reply_markup=keyboard)
+    name = format_mention(player.full_name, player.username, player.id)
+    message_id = await ctx.present(
+        _text(ctx.locale, 0, "active", name),
+        reply_markup=_keyboard(board, False),
+        parse_mode="html",
+    )
     await save_game("g2048", ctx.connection_id, ctx.chat_id, message_id=message_id)
 
 
 @router.callback_query(F.data.startswith("g2048:"))
 @serialized_game
-async def on_2048_callback(call: CallbackQuery):
+async def on_2048_callback(call: CallbackQuery, bot: Bot):
     action = call.data.split(":", 1)[1]
     if action == "noop":
         await call.answer()
@@ -225,12 +227,21 @@ async def on_2048_callback(call: CallbackQuery):
         await call.answer()
         return
 
-    connection = await get_connection(business_connection_id)
-    locale = await get_locale(connection["owner_id"]) if connection else "ru"
+    locale = await owner_locale(business_connection_id)
+    if await is_stale(call, game, locale):
+        return
 
     if call.from_user.id != game["player_id"]:
         await call.answer(t("g2048.not_your_game", locale), show_alert=True)
         return
+
+    async def show(score, status, board):
+        name = await mention(bot, game["player_id"], t("games.someone", locale))
+        await call.message.edit_text(
+            _text(locale, score, status, name),
+            reply_markup=_keyboard(board, status != "active"),
+            parse_mode="html",
+        )
 
     if action == "restart":
         board = new_board()
@@ -242,9 +253,7 @@ async def on_2048_callback(call: CallbackQuery):
             score=0,
             status="active",
         )
-        await call.message.edit_text(
-            _text(locale, 0, "active"), reply_markup=_keyboard(board, False)
-        )
+        await show(0, "active", board)
         await call.answer()
         return
 
@@ -281,8 +290,5 @@ async def on_2048_callback(call: CallbackQuery):
         status=status,
     )
 
-    await call.message.edit_text(
-        _text(locale, score, status),
-        reply_markup=_keyboard(new_b, status != "active"),
-    )
+    await show(score, status, new_b)
     await call.answer()
