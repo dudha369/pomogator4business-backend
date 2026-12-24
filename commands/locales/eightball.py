@@ -11,11 +11,12 @@ RU = {
     "eightball.answer_10": "Скорее всего",
     "eightball.answer_11": 'Знаки говорят "да"',
     "eightball.answer_12": "Даже не думай",
-    "eightball.usage": "Формат: .8ball [вопрос]\nПример: .8ball Стоит ли мне это делать?",
+    "eightball.usage": "Формат: <code>{p}8ball [вопрос]</code>\nПример: <code>{p}8ball Стоит ли мне это делать?</code>",
     "cmdmeta.8ball.title": "Магический шар",
     "cmdmeta.8ball.short": "Магический шар",
     "cmdmeta.8ball.long": "Задайте вопрос — шар даст один из 12 случайных ответов в стиле классического Magic 8-ball.",
     "cmdmeta.8ball.usage": ".8ball [вопрос]",
+    "eightball.result": "<blockquote>{question}</blockquote>\n[[eye]] Шар говорит: <b>{answer}</b>",
 }
 
 EN = {
@@ -31,11 +32,12 @@ EN = {
     "eightball.answer_10": "Most likely",
     "eightball.answer_11": "Signs point to yes",
     "eightball.answer_12": "Don't count on it",
-    "eightball.usage": "Format: .8ball [question]\nExample: .8ball Should I do this?",
+    "eightball.usage": "Format: <code>{p}8ball [question]</code>\nExample: <code>{p}8ball Should I do this?</code>",
     "cmdmeta.8ball.title": "Magic 8-ball",
     "cmdmeta.8ball.short": "Magic 8-ball",
     "cmdmeta.8ball.long": "Ask a question — the ball gives one of 12 random answers in the classic Magic 8-ball style.",
     "cmdmeta.8ball.usage": ".8ball [question]",
+    "eightball.result": "<blockquote>{question}</blockquote>\n[[eye]] The ball says: <b>{answer}</b>",
 }
 
 UK = {
@@ -51,9 +53,10 @@ UK = {
     "eightball.answer_10": "Скоріш за все",
     "eightball.answer_11": 'Знаки кажуть "так"',
     "eightball.answer_12": "Навіть не думай",
-    "eightball.usage": "Формат: .8ball [питання]\nПриклад: .8ball Чи варто мені це робити?",
+    "eightball.usage": "Формат: <code>{p}8ball [питання]</code>\nПриклад: <code>{p}8ball Чи варто мені це робити?</code>",
     "cmdmeta.8ball.title": "Магічна куля",
     "cmdmeta.8ball.short": "Магічна куля",
     "cmdmeta.8ball.long": "Поставте питання — куля дасть одну з 12 випадкових відповідей у стилі класичної Magic 8-ball.",
     "cmdmeta.8ball.usage": ".8ball [питання]",
+    "eightball.result": "<blockquote>{question}</blockquote>\n[[eye]] Куля каже: <b>{answer}</b>",
 }

@@ -34,11 +34,11 @@ async def cmd_ping(ctx: CommandContext):
     def ms(value):
         return ctx.t("ping.failed") if value is None else f"{value} ms"
 
-    text = ctx.t(
+    text = ctx.th(
         "ping.result",
         api=ms(health["telegram_ms"]),
         db=ms(health["db_ms"]),
         delivery=delivery_s,
         uptime=format_uptime(health["uptime_seconds"], ctx),
     )
-    await ctx.edit_command_message(text)
+    await ctx.show(text)

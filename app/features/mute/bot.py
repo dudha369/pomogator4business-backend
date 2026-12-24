@@ -22,20 +22,20 @@ async def cmd_mute(ctx: CommandContext):
     if not args:
         if existing:
             await clear_mute(ctx.connection_id, ctx.chat_id)
-            await ctx.edit_command_message(ctx.t("mute.disabled"))
+            await ctx.show(ctx.th("mute.disabled"))
         else:
             await set_timed_mute(ctx.connection_id, ctx.chat_id, until=None)
-            await ctx.edit_command_message(ctx.t("mute.enabled_forever"))
+            await ctx.show(ctx.th("mute.enabled_forever"))
         return
 
     seconds = parse_duration(args)
     if seconds is None or seconds <= 0:
-        await ctx.usage_error(ctx.t("mute.usage"))
+        await ctx.hint("mute.usage")
         return
 
     until = int(time.time()) + seconds
     await set_timed_mute(ctx.connection_id, ctx.chat_id, until=until)
-    await ctx.edit_command_message(ctx.t("mute.enabled_for", time=args))
+    await ctx.show(ctx.th("mute.enabled_for", time=args))
 
 
 @command(name="wmute", module="mute")
@@ -44,11 +44,11 @@ async def cmd_wmute(ctx: CommandContext):
 
     if not args:
         await clear_mute(ctx.connection_id, ctx.chat_id)
-        await ctx.edit_command_message(ctx.t("wmute.disabled"))
+        await ctx.show(ctx.th("wmute.disabled"))
         return
 
     if not args[0].isdigit():
-        await ctx.usage_error(ctx.t("wmute.usage"))
+        await ctx.hint("wmute.usage")
         return
 
     warn_limit = int(args[0])
@@ -56,11 +56,11 @@ async def cmd_wmute(ctx: CommandContext):
     if len(args) > 1:
         warn_duration = parse_duration(args[1])
         if warn_duration is None:
-            await ctx.reply(ctx.t("wmute.invalid_time"))
+            await ctx.hint("wmute.invalid_time")
             return
 
     await set_warn_mute(ctx.connection_id, ctx.chat_id, warn_limit, warn_duration)
-    await ctx.edit_command_message(ctx.t("wmute.enabled_after", count=warn_limit))
+    await ctx.show(ctx.th("wmute.enabled_after", count=warn_limit))
 
 
 async def handle_incoming(bot, connection, message) -> bool:

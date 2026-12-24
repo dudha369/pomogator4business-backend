@@ -54,12 +54,12 @@ def render_quote(avatar_bytes, name, text):
 async def cmd_quote(ctx: CommandContext):
     target = ctx.message.reply_to_message
     if not target:
-        await ctx.usage_error(ctx.t("quote.usage_reply"))
+        await ctx.hint("quote.usage_reply")
         return
 
     text = target.text or target.caption
     if not text:
-        await ctx.reply(ctx.t("quote.no_text"))
+        await ctx.fail("quote.no_text")
         return
 
     name = (

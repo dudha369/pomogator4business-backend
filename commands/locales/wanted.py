@@ -1,5 +1,5 @@
 RU = {
-    "wanted.usage": "Ответьте .wanted [статья] на фото или сообщение собеседника.",
+    "wanted.usage": "Ответьте <code>{p}wanted [статья]</code> на фото или сообщение собеседника.",
     "wanted.default_charge": "ОСОБО ОПАСЕН",
     "cmdmeta.wanted.title": "Постер в розыск",
     "cmdmeta.wanted.short": "Создаёт постер в розыск",
@@ -8,7 +8,7 @@ RU = {
 }
 
 EN = {
-    "wanted.usage": "Reply with .wanted [charge] to a photo or a message from the other person.",
+    "wanted.usage": "Reply with <code>{p}wanted [charge]</code> to a photo or a contact’s message.",
     "wanted.default_charge": "MOST WANTED",
     "cmdmeta.wanted.title": "Wanted poster",
     "cmdmeta.wanted.short": "Creates a wanted poster",
@@ -17,7 +17,7 @@ EN = {
 }
 
 UK = {
-    "wanted.usage": "Дайте відповідь .wanted [стаття] на фото або повідомлення співрозмовника.",
+    "wanted.usage": "Відповідайте <code>{p}wanted [стаття]</code> на фото або повідомлення співрозмовника.",
     "wanted.default_charge": "ОСОБЛИВО НЕБЕЗПЕЧНИЙ",
     "cmdmeta.wanted.title": "Постер розшуку",
     "cmdmeta.wanted.short": "Створює постер розшуку",

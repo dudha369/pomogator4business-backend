@@ -12,7 +12,7 @@ async def cmd_poll(ctx: CommandContext):
     parts = [p.strip() for p in raw.split("|") if p.strip()]
 
     if len(parts) < 3:
-        await ctx.usage_error(ctx.t("poll.usage"))
+        await ctx.hint("poll.usage")
         return
 
     question = parts[0]

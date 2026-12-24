@@ -68,7 +68,7 @@ async def cmd_ascii(ctx: CommandContext):
         image_bytes = await download_user_avatar(ctx.bot, target.from_user.id)
 
     if not image_bytes:
-        await ctx.usage_error(ctx.t("ascii.usage"))
+        await ctx.hint("ascii.usage")
         return
 
     art = await asyncio.to_thread(

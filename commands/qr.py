@@ -22,17 +22,17 @@ def render_qr(text):
 async def cmd_qr(ctx: CommandContext):
     text = ctx.args.strip()
     if not text:
-        await ctx.usage_error(ctx.t("qr.usage"))
+        await ctx.hint("qr.usage")
         return
 
     if len(text) > _MAX_TEXT:
-        await ctx.usage_error(ctx.t("qr.too_long", limit=_MAX_TEXT))
+        await ctx.hint("qr.too_long", limit=_MAX_TEXT)
         return
 
     try:
         result = await asyncio.to_thread(render_qr, text)
     except Exception:  # слишком много данных для QR или сбой рендера
-        await ctx.usage_error(ctx.t("qr.too_long", limit=_MAX_TEXT))
+        await ctx.hint("qr.too_long", limit=_MAX_TEXT)
         return
     await ctx.delete_command_message()
     await ctx.bot.send_photo(

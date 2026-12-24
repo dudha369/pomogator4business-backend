@@ -33,7 +33,7 @@ logger = logging.getLogger("bot.reminders")
 
 async def render_list(bot, connection, items, locale: str) -> str:
     """HTML-текст со списком ждущих чатов (имена — упоминаниями, текст экранирован)."""
-    lines = [t("rem.header", locale)]
+    lines = []
     for item in items[:MAX_LINES]:
         entry = await get_history_entry(
             connection["connection_id"], item["chat_id"], item["message_id"]
@@ -54,7 +54,8 @@ async def render_list(bot, connection, items, locale: str) -> str:
         )
     if len(items) > MAX_LINES:
         lines.append(t("rem.more", locale, count=len(items) - MAX_LINES))
-    return "\n".join(lines)
+    body = "\n".join(lines)
+    return f"{t('rem.header', locale)}\n<blockquote>{body}</blockquote>"
 
 
 # ------------------------------ оркестрация ---------------------------------
@@ -125,7 +126,7 @@ async def cmd_waiting(ctx: CommandContext):
     if ctx.args.strip():
         parsed = parse_filters(ctx.args)
         if parsed is None or parsed.last_seconds is None:
-            await ctx.usage_error(ctx.t("rem.usage"))
+            await ctx.hint("rem.usage")
             return
         min_seconds = parsed.last_seconds
 
@@ -133,7 +134,7 @@ async def cmd_waiting(ctx: CommandContext):
         ctx.connection, min_seconds, int(time.time()), skip_reminded=False
     )
     if not items:
-        await ctx.usage_error(ctx.t("rem.none"))
+        await ctx.note(ctx.th("rem.none"))
         return
     # список — только владельцу в личку: собеседники не должны видеть, кто «ждёт»
     text = await render_list(

@@ -70,7 +70,7 @@ async def cmd_fake(ctx: CommandContext):
             name, text = parts
             handle = "@" + name.lower().replace(" ", "")
         else:
-            await ctx.usage_error(ctx.t("fake.usage_pipe"))
+            await ctx.hint("fake.usage_pipe")
             return
         avatar_bytes = None
     elif target and target.from_user:
@@ -80,11 +80,11 @@ async def cmd_fake(ctx: CommandContext):
         )
         text = raw or (target.text or target.caption or "")
         if not text:
-            await ctx.reply(ctx.t("fake.no_text"))
+            await ctx.fail("fake.no_text")
             return
         avatar_bytes = await download_user_avatar(ctx.bot, target.from_user.id)
     else:
-        await ctx.usage_error(ctx.t("fake.usage_reply"))
+        await ctx.hint("fake.usage_reply")
         return
 
     result = await asyncio.to_thread(

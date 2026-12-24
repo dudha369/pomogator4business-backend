@@ -1,5 +1,5 @@
 RU = {
-    "quote.usage_reply": "Ответьте .quote на нужное сообщение.",
+    "quote.usage_reply": "Ответьте <code>{p}quote</code> на нужное сообщение.",
     "quote.no_text": "В сообщении нет текста для цитаты.",
     "quote.unknown_name": "Неизвестный",
     "cmdmeta.quote.title": "Графическая цитата",
@@ -9,8 +9,8 @@ RU = {
 }
 
 EN = {
-    "quote.usage_reply": "Reply with .quote to the message you want.",
-    "quote.no_text": "There's no text in this message to quote.",
+    "quote.usage_reply": "Reply with <code>{p}quote</code> to the message.",
+    "quote.no_text": "There’s no text in the message to quote.",
     "quote.unknown_name": "Unknown",
     "cmdmeta.quote.title": "Graphic quote",
     "cmdmeta.quote.short": "Creates a graphic quote",
@@ -19,7 +19,7 @@ EN = {
 }
 
 UK = {
-    "quote.usage_reply": "Дайте відповідь .quote на потрібне повідомлення.",
+    "quote.usage_reply": "Відповідайте <code>{p}quote</code> на потрібне повідомлення.",
     "quote.no_text": "У повідомленні немає тексту для цитати.",
     "quote.unknown_name": "Невідомий",
     "cmdmeta.quote.title": "Графічна цитата",

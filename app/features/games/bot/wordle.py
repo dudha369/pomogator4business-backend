@@ -102,7 +102,7 @@ async def cmd_word(ctx):
     if raw:
         secret = "".join(ch for ch in raw if ch.isalpha())
         if len(secret) < 3:
-            await ctx.reply(t("wordle.invalid_word", ctx.locale))
+            await ctx.reply(ctx.th("wordle.invalid_word"), parse_mode="html")
             return
     else:
         secret = random.choice(WORDS)

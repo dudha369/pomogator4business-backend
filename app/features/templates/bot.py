@@ -4,6 +4,8 @@
 Шаблоны создаются в мини-приложении. `.t` без аргумента показывает список
 (только владельцу в личку — собеседник его не увидит)."""
 
+from html import escape
+
 from app.features.autoresponder.service import render
 from app.features.templates.service import get_template, list_templates
 from app.platform.telegram.context import CommandContext
@@ -18,16 +20,18 @@ async def cmd_template(ctx: CommandContext):
     if not name:
         templates = await list_templates(owner_id)
         if not templates:
-            await ctx.usage_error(ctx.t("tpl.empty"))
+            await ctx.note(ctx.th("tpl.empty"))
         else:
-            await ctx.usage_error(
-                ctx.t("tpl.list", names=", ".join(tpl["name"] for tpl in templates))
+            names = "\n".join(
+                f"• <code>{escape(tpl['name'], quote=False)}</code>"
+                for tpl in templates
             )
+            await ctx.note(f"{ctx.th('tpl.list')}\n{names}")
         return
 
     text = await get_template(owner_id, name)
     if text is None:
-        await ctx.usage_error(ctx.t("tpl.not_found", name=name))
+        await ctx.fail("tpl.not_found", name=name)
         return
 
     # владелец пишет в чат с собеседником: message.chat — это собеседник

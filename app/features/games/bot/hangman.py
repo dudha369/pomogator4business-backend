@@ -77,7 +77,7 @@ async def _start(ctx, secret):
 async def _handle_guess(ctx, game, letter):
     guessed = json.loads(game["guessed_letters"])
     if letter in guessed:
-        await ctx.reply(ctx.t("hangman.already_guessed"))
+        await ctx.reply(ctx.th("hangman.already_guessed"), parse_mode="html")
         return
 
     guessed.append(letter)
@@ -138,7 +138,7 @@ async def cmd_hangman(ctx):
     if raw and len(raw) > 1:
         secret = "".join(ch for ch in raw.upper() if ch.isalpha())
         if len(secret) < 3:
-            await ctx.reply(ctx.t("hangman.invalid_word"))
+            await ctx.reply(ctx.th("hangman.invalid_word"), parse_mode="html")
             return
     else:
         secret = random.choice(WORDS)

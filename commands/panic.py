@@ -20,10 +20,7 @@ def _chunks(items, size):
 async def cmd_panic(ctx: CommandContext):
     parts = ctx.args.split()
     if not parts or not parts[0].isdigit():
-        await ctx.bot.send_message(
-            chat_id=ctx.connection["owner_chat_id"],
-            text=ctx.t("panic.usage_dm"),
-        )
+        await ctx.hint("panic.usage_dm")
         return
 
     count = min(int(parts[0]), _MAX_COUNT)

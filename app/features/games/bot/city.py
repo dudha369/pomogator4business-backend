@@ -50,7 +50,7 @@ async def cmd_city(ctx):
         return
 
     if not is_valid_city_text(raw):
-        await ctx.usage_error(ctx.t("city.usage"))
+        await ctx.hint("city.usage")
         return
 
     city = raw.upper()
@@ -74,11 +74,12 @@ async def cmd_city(ctx):
     used = json.loads(game["used_words"])
 
     if city in used:
-        await ctx.reply(ctx.t("city.already_used", city=city))
+        await ctx.reply(ctx.th("city.already_used", city=city), parse_mode="html")
         return
 
     if game["next_letter"] and city[0] != game["next_letter"]:
-        await ctx.reply(ctx.t("city.wrong_letter", letter=game["next_letter"]))
+        text = ctx.th("city.wrong_letter", letter=game["next_letter"])
+        await ctx.reply(text, parse_mode="html")
         return
 
     used.append(city)

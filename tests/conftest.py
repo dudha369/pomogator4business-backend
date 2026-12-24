@@ -14,6 +14,9 @@ os.environ.setdefault("WEBHOOK_SECRET", "test-secret")
 # жёсткое согласие выключено по умолчанию: тесты фич не проходят онбординг;
 # включают его тесты согласия (`tests/test_consent.py`)
 os.environ["CONSENT_GATE"] = "false"
+# адрес мини-приложения из локального .env добавляет кнопки web_app; тесты, которым
+# он нужен, задают его сами
+os.environ["WEBAPP_URL"] = ""
 
 import pytest
 import pytest_asyncio
@@ -280,7 +283,9 @@ def make_message(
         business_connection_id=connection_id,
         text=text,
         caption=caption,
-        chat=types.SimpleNamespace(id=chat_id, type=chat_type, first_name=first_name),
+        chat=types.SimpleNamespace(
+            id=chat_id, type=chat_type, first_name=first_name, full_name=first_name
+        ),
         from_user=types.SimpleNamespace(
             id=from_id,
             first_name=first_name,

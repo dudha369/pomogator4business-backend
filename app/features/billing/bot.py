@@ -21,7 +21,7 @@ from app.features.admin.roles import is_admin, is_staff
 from app.features.billing import prices, referrals, refund, service
 from app.features.billing.invoice import create_link
 from app.features.billing.models import Payment
-from app.features.billing.start import promo_text
+from app.features.billing.start import answer_promo
 from app.features.limits import queries as limit_queries
 from app.platform.i18n import t
 from app.platform.tasks import spawn
@@ -215,11 +215,10 @@ def _back(locale: str, to: str = "m:plan") -> list[InlineKeyboardButton]:
 @router.message(Command("promo"), F.chat.type == "private")
 async def cmd_promo(message: Message, command: CommandObject) -> None:
     if not command.args:
-        await message.answer(
-            t("billing.promo.usage", await get_locale(message.from_user.id))
-        )
+        locale = await get_locale(message.from_user.id)
+        await message.answer(t("billing.promo.usage", locale), parse_mode="html")
         return
-    await message.answer(await promo_text(message.from_user.id, command.args))
+    await answer_promo(message, command.args)
 
 
 @router.callback_query(F.data == "bill:ref")
@@ -280,21 +279,28 @@ async def cmd_refund(message: Message, command: CommandObject) -> None:
     """Возврат платежа: `/refund <charge_id>` (root и admin), подтверждение кнопкой."""
     if not await is_admin(message.from_user.id):
         return
+    locale = await get_locale(message.from_user.id)
     payment = await Payment.get_or_none(charge_id=(command.args or "").strip())
     if payment is None:
-        await message.answer("Платёж не найден. /refund <charge_id>")
+        await message.answer(t("billing.refund.not_found", locale), parse_mode="html")
         return
-    text = (
-        f"Возврат: платёж #{payment.id}, пользователь {payment.owner_id}, "
-        f"{payment.plan}/{payment.period}, {payment.amount} ★, статус {payment.status}."
+    text = t(
+        "billing.refund.card",
+        locale,
+        id=payment.id,
+        user=payment.owner_id,
+        plan=payment.plan,
+        period=payment.period,
+        amount=payment.amount,
+        status=payment.status,
     )
     yes = button(
-        "Вернуть Stars",
-        "star",
-        callback_data=f"bill:rf:{payment.id}",
+        t("billing.refund.btn", locale), "star", callback_data=f"bill:rf:{payment.id}"
     )
     await message.answer(
-        text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[yes]])
+        text,
+        parse_mode="html",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[yes]]),
     )
 
 
@@ -306,4 +312,6 @@ async def on_refund(call: CallbackQuery) -> None:
     result = await refund.refund(
         call.bot, call.from_user.id, int(call.data.split(":")[2])
     )
-    await call.answer(f"Результат: {result}", show_alert=True)
+    locale = await get_locale(call.from_user.id)
+    text = t("billing.refund.result", locale, result=result)
+    await call.answer(text, show_alert=True)

@@ -76,37 +76,36 @@ def _format_report(ctx, stats, sha256):
     harmless = stats.get("harmless", 0)
     undetected = stats.get("undetected", 0)
     total = malicious + suspicious + harmless + undetected
-    verdict = (
-        ctx.t("check.threats_found")
-        if malicious or suspicious
-        else ctx.t("check.no_threats")
+    verdict = ctx.th(
+        "check.threats_found" if malicious or suspicious else "check.no_threats"
     )
-    detections = ctx.t("check.detections", count=malicious + suspicious, total=total)
-    return f"{verdict}\n{detections}\nhttps://www.virustotal.com/gui/file/{sha256}"
+    detections = ctx.th("check.detections", count=malicious + suspicious, total=total)
+    url = f"https://www.virustotal.com/gui/file/{sha256}"
+    return f'{verdict}\n{detections}\n<a href="{url}">{ctx.th("check.report")}</a>'
 
 
 @command(name="check", module="check")
 async def cmd_check(ctx: CommandContext):
     if not settings.VT_API_KEY:
-        await ctx.reply(ctx.t("check.not_configured"))
+        await ctx.fail("check.not_configured")
         return
 
     target = ctx.message.reply_to_message
     if not target:
-        await ctx.usage_error(ctx.t("check.usage"))
+        await ctx.hint("check.usage")
         return
 
     extracted = _extract_file(target)
     if not extracted:
-        await ctx.reply(ctx.t("check.no_file"))
+        await ctx.fail("check.no_file")
         return
 
     file_id, file_size, filename = extracted
     if file_size and file_size > _MAX_SIZE:
-        await ctx.reply(ctx.t("check.too_large"))
+        await ctx.fail("check.too_large")
         return
 
-    await ctx.reply(ctx.t("check.scanning"))
+    await ctx.show(ctx.th("check.scanning"))
 
     data = await _download(ctx.bot, file_id)
     sha256 = hashlib.sha256(data).hexdigest()
@@ -118,12 +117,12 @@ async def cmd_check(ctx: CommandContext):
             analysis_id = await _upload_file(session, data, filename)
             analysis = await _wait_for_analysis(session, analysis_id)
             if not analysis:
-                await ctx.reply(ctx.t("check.timeout"))
+                await ctx.fail("check.timeout")
                 return
             report = await _get_report(session, sha256)
             if not report:
-                await ctx.reply(ctx.t("check.no_report"))
+                await ctx.fail("check.no_report")
                 return
 
     stats = report["data"]["attributes"]["last_analysis_stats"]
-    await ctx.reply(_format_report(ctx, stats, sha256))
+    await ctx.show(_format_report(ctx, stats, sha256))

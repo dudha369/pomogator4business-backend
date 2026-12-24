@@ -1,10 +1,10 @@
 RU = {
-    "city.usage": "Формат: .city [город]\nПример: .city Москва",
+    "city.usage": "Формат: <code>{p}city [город]</code>\nПример: <code>{p}city Москва</code>",
     "city.started": "🏙 <b>Города</b>\n{city}\nСледующий город на букву: {letter}",
     "city.stopped": "🏙 <b>Города</b>\nИгра в города завершена.",
     "city.new": "🏙 <b>Города</b>\nНовая партия. Назовите любой город: <code>.city Москва</code>",
-    "city.already_used": "Город {city} уже был назван.",
-    "city.wrong_letter": "Город должен начинаться на букву {letter}.",
+    "city.already_used": "[[warning]] <b>Уже называли</b>\n{city}",
+    "city.wrong_letter": "[[warning]] <b>Не та буква</b>\nГород должен начинаться на {letter}.",
     "city.accepted": "✅ {city}\nСледующий город на букву: {letter}",
     "cmdmeta.city.title": "Города",
     "cmdmeta.city.short": "Игра в города",
@@ -13,12 +13,12 @@ RU = {
 }
 
 EN = {
-    "city.usage": "Format: .city [city name]\nExample: .city London",
+    "city.usage": "Format: <code>{p}city [city]</code>\nExample: <code>{p}city London</code>",
     "city.started": "🏙 <b>Cities</b>\n{city}\nNext city must start with: {letter}",
     "city.stopped": "🏙 <b>Cities</b>\nCity chain game ended.",
     "city.new": "🏙 <b>Cities</b>\nNew game. Name any city: <code>.city London</code>",
-    "city.already_used": "{city} was already used.",
-    "city.wrong_letter": "The city must start with the letter {letter}.",
+    "city.already_used": "[[warning]] <b>Already named</b>\n{city}",
+    "city.wrong_letter": "[[warning]] <b>Wrong letter</b>\nThe city must start with {letter}.",
     "city.accepted": "✅ {city}\nNext city must start with: {letter}",
     "cmdmeta.city.title": "City chain",
     "cmdmeta.city.short": "City chain game",
@@ -27,12 +27,12 @@ EN = {
 }
 
 UK = {
-    "city.usage": "Формат: .city [місто]\nПриклад: .city Київ",
+    "city.usage": "Формат: <code>{p}city [місто]</code>\nПриклад: <code>{p}city Київ</code>",
     "city.started": "🏙 <b>Міста</b>\n{city}\nНаступне місто на літеру: {letter}",
     "city.stopped": "🏙 <b>Міста</b>\nГру в міста завершено.",
     "city.new": "🏙 <b>Міста</b>\nНова партія. Назвіть будь-яке місто: <code>.city Київ</code>",
-    "city.already_used": "Місто {city} вже було назване.",
-    "city.wrong_letter": "Місто має починатися на літеру {letter}.",
+    "city.already_used": "[[warning]] <b>Вже називали</b>\n{city}",
+    "city.wrong_letter": "[[warning]] <b>Не та літера</b>\nМісто має починатися на {letter}.",
     "city.accepted": "✅ {city}\nНаступне місто на літеру: {letter}",
     "cmdmeta.city.title": "Міста",
     "cmdmeta.city.short": "Гра в міста",

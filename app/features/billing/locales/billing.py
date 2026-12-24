@@ -1,12 +1,12 @@
 """Тексты оплаты (бот)."""
 
 RU = {
-    "billing.promo.ok": "🎁 Промокод применён: тариф «{plan}» до {until}.",
+    "billing.promo.ok": "Тариф «{plan}» действует до {until}.",
     "billing.promo.invalid": "Промокод не найден.",
     "billing.promo.expired": "Срок действия промокода закончился.",
     "billing.promo.used": "Вы уже использовали этот промокод.",
     "billing.promo.exhausted": "Промокод закончился.",
-    "billing.promo.usage": "Отправьте /promo КОД.",
+    "billing.promo.usage": "[[promo]] <b>Промокод</b>\nОтправьте: <code>/promo КОД</code>",
     "billing.trial": "🎁 Вам открыта пробная неделя тарифа Pro. Она закончится {until}; после неё включится бесплатный тариф, а сохранённое останется.",
     "billing.reward": "🎉 Приглашённый вами пользователь подключил бота. Вам добавлено дней Pro: {days}.",
     "billing.notice.1": "⏳ Тариф «{plan}» закончится {until}. Продлить можно в меню «Тариф».",
@@ -38,15 +38,21 @@ RU = {
     "billing.declined.price": "Цена изменилась. Откройте «Тариф» в меню и выберите заново.",
     "billing.declined.owner": "Этот счёт выписан на другой аккаунт.",
     "billing.menu.period": "[[buy]] <b>Тариф {plan}</b>\n<blockquote>День и неделя: разовая покупка. Месяц: подписка, её можно отключить в любой момент, оплаченный срок сохранится.</blockquote>",
+    "billing.promo.title_ok": "[[promo]] <b>Промокод применён</b>",
+    "billing.promo.title_fail": "[[warning]] <b>Промокод не применён</b>",
+    "billing.refund.not_found": "[[warning]] <b>Платёж не найден</b>\n<code>/refund charge_id</code>",
+    "billing.refund.card": "[[wallet]] <b>Возврат платежа #{id}</b>\nПользователь: <code>{user}</code>\nТариф: {plan} / {period}\nСумма: {amount} [[star]]\nСтатус: {status}",
+    "billing.refund.btn": "Вернуть Stars",
+    "billing.refund.result": "Результат: {result}",
 }
 
 EN = {
-    "billing.promo.ok": "🎁 Promo code applied: plan “{plan}” until {until}.",
+    "billing.promo.ok": "Plan “{plan}” is active until {until}.",
     "billing.promo.invalid": "Promo code not found.",
     "billing.promo.expired": "This promo code has expired.",
     "billing.promo.used": "You have already used this promo code.",
     "billing.promo.exhausted": "This promo code has run out.",
-    "billing.promo.usage": "Send /promo CODE.",
+    "billing.promo.usage": "[[promo]] <b>Promo code</b>\nSend: <code>/promo CODE</code>",
     "billing.trial": "🎁 A trial week of the Pro plan is on. It ends {until}; then the free plan applies and everything saved stays.",
     "billing.reward": "🎉 A user you invited connected the bot. Pro days added: {days}.",
     "billing.notice.1": "⏳ Plan “{plan}” ends {until}. You can extend it in the “Plan” menu.",
@@ -78,15 +84,21 @@ EN = {
     "billing.declined.price": "The price has changed. Open “Plan” in the menu and choose again.",
     "billing.declined.owner": "This invoice was issued to another account.",
     "billing.menu.period": "[[buy]] <b>Plan {plan}</b>\n<blockquote>Day and week are one-time purchases. Month is a subscription you can turn off at any time; the paid period stays.</blockquote>",
+    "billing.promo.title_ok": "[[promo]] <b>Promo code applied</b>",
+    "billing.promo.title_fail": "[[warning]] <b>Promo code not applied</b>",
+    "billing.refund.not_found": "[[warning]] <b>Payment not found</b>\n<code>/refund charge_id</code>",
+    "billing.refund.card": "[[wallet]] <b>Refund of payment #{id}</b>\nUser: <code>{user}</code>\nPlan: {plan} / {period}\nAmount: {amount} [[star]]\nStatus: {status}",
+    "billing.refund.btn": "Refund Stars",
+    "billing.refund.result": "Result: {result}",
 }
 
 UK = {
-    "billing.promo.ok": "🎁 Промокод застосовано: тариф «{plan}» до {until}.",
+    "billing.promo.ok": "Тариф «{plan}» діє до {until}.",
     "billing.promo.invalid": "Промокод не знайдено.",
     "billing.promo.expired": "Термін дії промокоду закінчився.",
     "billing.promo.used": "Ви вже використали цей промокод.",
     "billing.promo.exhausted": "Промокод закінчився.",
-    "billing.promo.usage": "Надішліть /promo КОД.",
+    "billing.promo.usage": "[[promo]] <b>Промокод</b>\nНадішліть: <code>/promo КОД</code>",
     "billing.trial": "🎁 Вам відкрито пробний тиждень тарифу Pro. Він закінчиться {until}; після цього діятиме безкоштовний тариф, а збережене залишиться.",
     "billing.reward": "🎉 Запрошений вами користувач підключив бота. Вам додано днів Pro: {days}.",
     "billing.notice.1": "⏳ Тариф «{plan}» закінчиться {until}. Продовжити можна в меню «Тариф».",
@@ -118,4 +130,10 @@ UK = {
     "billing.declined.price": "Ціна змінилася. Відкрийте «Тариф» у меню та оберіть знову.",
     "billing.declined.owner": "Цей рахунок виписано на інший акаунт.",
     "billing.menu.period": "[[buy]] <b>Тариф {plan}</b>\n<blockquote>День і тиждень: разова покупка. Місяць: підписка, її можна вимкнути будь-коли, оплачений термін збережеться.</blockquote>",
+    "billing.promo.title_ok": "[[promo]] <b>Промокод застосовано</b>",
+    "billing.promo.title_fail": "[[warning]] <b>Промокод не застосовано</b>",
+    "billing.refund.not_found": "[[warning]] <b>Платіж не знайдено</b>\n<code>/refund charge_id</code>",
+    "billing.refund.card": "[[wallet]] <b>Повернення платежу #{id}</b>\nКористувач: <code>{user}</code>\nТариф: {plan} / {period}\nСума: {amount} [[star]]\nСтатус: {status}",
+    "billing.refund.btn": "Повернути Stars",
+    "billing.refund.result": "Результат: {result}",
 }
