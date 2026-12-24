@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from app.features.billing import prices, referrals, refund
 from app.features.billing.invoice import create_link
 from app.features.billing.models import BillingState
-from app.features.billing.start import promo_text
+from app.features.billing.start import promo_result
 from app.platform.api.deps import require_user
 from app.platform.api.errors import ApiErrorCode, api_error
 from config import settings
@@ -107,8 +107,8 @@ async def post_invoice(payload: InvoiceIn, user: dict = Depends(require_user)):
 
 @router.post("/billing/promo", response_model=PromoOut)
 async def post_promo(payload: PromoIn, user: dict = Depends(require_user)):
-    text = await promo_text(user["id"], payload.code)
-    return {"ok": text.startswith("🎁"), "message": text}
+    ok, text = await promo_result(user["id"], payload.code)
+    return {"ok": ok, "message": text}
 
 
 @router.post("/billing/subscription/cancel", response_model=OkOut)

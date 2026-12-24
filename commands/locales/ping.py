@@ -1,5 +1,5 @@
 RU = {
-    "ping.result": "🏓 pong\nTelegram API: {api}\nБаза данных: {db}\nДоставка команды: ~{delivery} с\nАптайм: {uptime}",
+    "ping.result": "[[health]] <b>pong · бот работает</b>\n[[link]] Telegram API: <code>{api}</code>\n[[archive]] База данных: <code>{db}</code>\n[[timer]] Доставка команды: ~{delivery} с\n[[clock]] Аптайм: {uptime}",
     "ping.failed": "ошибка",
     "ping.unit_d": "{n} д",
     "ping.unit_h": "{n} ч",
@@ -11,7 +11,7 @@ RU = {
 }
 
 EN = {
-    "ping.result": "🏓 pong\nTelegram API: {api}\nDatabase: {db}\nCommand delivery: ~{delivery} s\nUptime: {uptime}",
+    "ping.result": "[[health]] <b>pong · bot is up</b>\n[[link]] Telegram API: <code>{api}</code>\n[[archive]] Database: <code>{db}</code>\n[[timer]] Command delivery: ~{delivery} s\n[[clock]] Uptime: {uptime}",
     "ping.failed": "error",
     "ping.unit_d": "{n} d",
     "ping.unit_h": "{n} h",
@@ -23,7 +23,7 @@ EN = {
 }
 
 UK = {
-    "ping.result": "🏓 pong\nTelegram API: {api}\nБаза даних: {db}\nДоставка команди: ~{delivery} с\nАптайм: {uptime}",
+    "ping.result": "[[health]] <b>pong · бот працює</b>\n[[link]] Telegram API: <code>{api}</code>\n[[archive]] База даних: <code>{db}</code>\n[[timer]] Доставка команди: ~{delivery} с\n[[clock]] Аптайм: {uptime}",
     "ping.failed": "помилка",
     "ping.unit_d": "{n} д",
     "ping.unit_h": "{n} год",

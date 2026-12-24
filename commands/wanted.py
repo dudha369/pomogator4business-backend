@@ -127,7 +127,7 @@ async def cmd_wanted(ctx: CommandContext):
         name = (user.full_name if user else "UNKNOWN").upper()
 
     if not image_bytes:
-        await ctx.usage_error(ctx.t("wanted.usage"))
+        await ctx.hint("wanted.usage")
         return
 
     result = await asyncio.to_thread(render_wanted, image_bytes, name, charge.upper())

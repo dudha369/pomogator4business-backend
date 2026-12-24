@@ -1,9 +1,9 @@
 RU = {
-    "profile.usage_reply": "Ответьте .profile на сообщение собеседника.",
-    "profile.copied": "Скопировано: {items}. Отменить — .restore",
+    "profile.usage_reply": "Ответьте <code>{p}profile</code> на сообщение собеседника.",
+    "profile.copied": "[[user]] <b>Профиль скопирован</b>\n{items}\nВернуть свой: <code>{p}restore</code>",
     "profile.copy_failed": "Не удалось скопировать профиль собеседника.",
     "profile.no_backup": "Нет сохранённой резервной копии профиля.",
-    "profile.restored": "Восстановлено: {items}.",
+    "profile.restored": "[[user]] <b>Профиль восстановлен</b>\n{items}",
     "profile.restore_failed": "Не удалось восстановить профиль.",
     "profile.item_name": "имя",
     "profile.item_bio": "био",
@@ -19,12 +19,12 @@ RU = {
 }
 
 EN = {
-    "profile.usage_reply": "Reply with .profile to a message from the other person.",
-    "profile.copied": "Copied: {items}. To undo — .restore",
-    "profile.copy_failed": "Couldn't copy the other person's profile.",
-    "profile.no_backup": "No saved profile backup.",
-    "profile.restored": "Restored: {items}.",
-    "profile.restore_failed": "Couldn't restore the profile.",
+    "profile.usage_reply": "Reply with <code>{p}profile</code> to a contact’s message.",
+    "profile.copied": "[[user]] <b>Profile copied</b>\n{items}\nGet yours back: <code>{p}restore</code>",
+    "profile.copy_failed": "Couldn’t copy the contact’s profile.",
+    "profile.no_backup": "There’s no saved profile backup.",
+    "profile.restored": "[[user]] <b>Profile restored</b>\n{items}",
+    "profile.restore_failed": "Couldn’t restore the profile.",
     "profile.item_name": "name",
     "profile.item_bio": "bio",
     "profile.item_avatar": "avatar",
@@ -39,11 +39,11 @@ EN = {
 }
 
 UK = {
-    "profile.usage_reply": "Дайте відповідь .profile на повідомлення співрозмовника.",
-    "profile.copied": "Скопійовано: {items}. Скасувати — .restore",
+    "profile.usage_reply": "Відповідайте <code>{p}profile</code> на повідомлення співрозмовника.",
+    "profile.copied": "[[user]] <b>Профіль скопійовано</b>\n{items}\nПовернути свій: <code>{p}restore</code>",
     "profile.copy_failed": "Не вдалося скопіювати профіль співрозмовника.",
     "profile.no_backup": "Немає збереженої резервної копії профілю.",
-    "profile.restored": "Відновлено: {items}.",
+    "profile.restored": "[[user]] <b>Профіль відновлено</b>\n{items}",
     "profile.restore_failed": "Не вдалося відновити профіль.",
     "profile.item_name": "ім'я",
     "profile.item_bio": "біо",

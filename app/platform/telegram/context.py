@@ -1,6 +1,7 @@
 import json
 import logging
 from dataclasses import dataclass
+from html import escape
 
 from aiogram import Bot
 from aiogram.types import Message, ReplyParameters
@@ -13,6 +14,9 @@ from app.platform.telegram.self_actions import delete_own_messages
 from app.platform.utils import log_suppressed
 
 logger = logging.getLogger("bot.context")
+
+# сколько набранного повторять владельцу вместе с ошибкой
+_TYPED_LIMIT = 1000
 
 
 @dataclass
@@ -37,6 +41,37 @@ class CommandContext:
 
     def t(self, key, **kwargs):
         return t(key, self.locale, **kwargs)
+
+    def th(self, key, **kwargs) -> str:
+        """Текст для parse_mode=html: значения экранируются, {p} — префикс владельца."""
+        kwargs.setdefault("p", self.connection.get("prefix") or ".")
+        safe = {name: escape(str(v), quote=False) for name, v in kwargs.items()}
+        return t(key, self.locale, **safe)
+
+    async def show(self, text: str) -> None:
+        """Результат на месте команды (HTML); не вышло отредактировать — ответом."""
+        await self.present(text, parse_mode="html")
+
+    async def note(self, text: str) -> None:
+        """Карточка владельцу в личку: собеседник её не видит."""
+        await self.usage_error(text, parse_mode="html")
+
+    async def hint(self, key: str, **kwargs) -> None:
+        """Неверный формат команды."""
+        await self._problem("common.usage_title", key, kwargs)
+
+    async def fail(self, key: str, **kwargs) -> None:
+        """Команда не выполнилась."""
+        await self._problem("common.fail_title", key, kwargs)
+
+    async def _problem(self, title: str, key: str, kwargs: dict) -> None:
+        text = f"{self.th(title)}\n{self.th(key, **kwargs)}"
+        # команда сейчас исчезнет из чата: набранное не должно пропасть
+        typed = self.message.text or self.message.caption
+        if self.args.strip() and typed:
+            command = typed[:_TYPED_LIMIT]
+            text += f"\n\n{self.th('common.your_command', command=command)}"
+        await self.note(text)
 
     async def reply(self, text: str, **kwargs):
         if self.dm:

@@ -10,7 +10,7 @@ from app.platform.telegram.registry import command
 async def cmd_tr(ctx: CommandContext):
     parts = ctx.args.split(maxsplit=1)
     if len(parts) < 2:
-        await ctx.usage_error(ctx.t("tr.usage"))
+        await ctx.hint("tr.usage")
         return
 
     lang, text = parts
@@ -20,7 +20,7 @@ async def cmd_tr(ctx: CommandContext):
             lambda: GoogleTranslator(source="auto", target=lang.lower()).translate(text)
         )
     except Exception:
-        await ctx.edit_command_message(ctx.t("tr.failed"))
+        await ctx.fail("tr.failed")
         return
 
     await ctx.edit_command_message(translated, parse_mode=None)

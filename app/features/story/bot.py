@@ -43,7 +43,7 @@ async def _post_all(bot, connection_id, tiles):
 async def cmd_story(ctx: CommandContext):
     target = ctx.message.reply_to_message
     if not target or not target.photo:
-        await ctx.usage_error(ctx.t("story.usage_reply"))
+        await ctx.hint("story.usage_reply")
         return
 
     raw_parts = ctx.args.strip()
@@ -79,5 +79,5 @@ async def cmd_story(ctx: CommandContext):
 )
 async def cmd_storyautopost(ctx: CommandContext):
     enabled = await toggle_autopost(ctx.connection_id)
-    status = ctx.t("story.status_on") if enabled else ctx.t("story.status_off")
-    await ctx.edit_command_message(ctx.t("story.autopost_toggled", status=status))
+    key = "story.autopost_on" if enabled else "story.autopost_off"
+    await ctx.show(ctx.th(key))

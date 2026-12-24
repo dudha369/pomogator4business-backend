@@ -4,7 +4,6 @@ import random
 from app.platform.emoji import E
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.registry import command
-from app.platform.utils import log_suppressed
 
 
 @command(name="flip", module="flip")
@@ -16,15 +15,5 @@ async def cmd_flip(ctx: CommandContext):
 
     await asyncio.sleep(1.5)
 
-    result = random.choice(["ОРЁЛ", "РЕШКА"])
-
-    try:
-        await ctx.edit_command_message(
-            text=f"""
-────────────────────
-{E.coin.html} <b>Результат</b>: Выпал{"а" if result == "РЕШКА" else ""} <b><u>{result}</u></b>! 
-────────────────────""",
-            parse_mode="html",
-        )
-    except Exception:
-        log_suppressed("commands/flip.py:27", benign=True)
+    side = random.choice(("flip.heads", "flip.tails"))
+    await ctx.show(ctx.th("flip.result", side=ctx.t(side)))

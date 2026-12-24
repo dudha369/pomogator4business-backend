@@ -15,6 +15,10 @@ from app.platform.telegram.registry import command
 logger = logging.getLogger("bot.profile")
 
 
+def _bullets(items: list[str]) -> str:
+    return "\n".join(f"• {item}" for item in items)
+
+
 async def _get_bio(bot, user_id):
     try:
         chat_info = await bot.get_chat(user_id)
@@ -34,7 +38,7 @@ async def _get_bio(bot, user_id):
 async def cmd_profile(ctx: CommandContext):
     target = ctx.message.reply_to_message
     if not target or not target.from_user:
-        await ctx.usage_error(ctx.t("profile.usage_reply"))
+        await ctx.hint("profile.usage_reply")
         return
 
     owner_id = ctx.connection["owner_id"]
@@ -95,11 +99,9 @@ async def cmd_profile(ctx: CommandContext):
             logger.warning("Не удалось скопировать аватар", exc_info=True)
 
     if applied:
-        await ctx.edit_command_message(
-            ctx.t("profile.copied", items=", ".join(applied))
-        )
+        await ctx.show(ctx.th("profile.copied", items=_bullets(applied)))
     else:
-        await ctx.edit_command_message(ctx.t("profile.copy_failed"))
+        await ctx.fail("profile.copy_failed")
 
 
 @command(
@@ -110,7 +112,7 @@ async def cmd_profile(ctx: CommandContext):
 async def cmd_restore(ctx: CommandContext):
     backup = await get_profile_backup(ctx.connection_id)
     if not backup:
-        await ctx.reply(ctx.t("profile.no_backup"))
+        await ctx.fail("profile.no_backup")
         return
 
     restored = []
@@ -156,8 +158,6 @@ async def cmd_restore(ctx: CommandContext):
         await delete_profile_backup(ctx.connection_id)
 
     if restored:
-        await ctx.edit_command_message(
-            ctx.t("profile.restored", items=", ".join(restored))
-        )
+        await ctx.show(ctx.th("profile.restored", items=_bullets(restored)))
     else:
-        await ctx.edit_command_message(ctx.t("profile.restore_failed"))
+        await ctx.fail("profile.restore_failed")

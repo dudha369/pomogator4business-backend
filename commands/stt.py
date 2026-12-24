@@ -1,3 +1,5 @@
+from html import escape
+
 from app.platform.stt import transcribe_audio
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.registry import command
@@ -19,25 +21,26 @@ async def cmd_stt(ctx: CommandContext):
     file_id, duration = _extract_target(target) if target else (None, None)
 
     if not file_id:
-        await ctx.usage_error(ctx.t("stt.usage"))
+        await ctx.hint("stt.usage")
         return
 
     if duration and duration > _MAX_DURATION_SECONDS:
-        await ctx.reply(ctx.t("stt.too_long", limit=_MAX_DURATION_SECONDS))
+        await ctx.fail("stt.too_long", limit=_MAX_DURATION_SECONDS)
         return
 
     file = await ctx.bot.get_file(file_id)
     buffer = await ctx.bot.download_file(file.file_path)
     data = buffer.read()
 
-    await ctx.reply(ctx.t("stt.processing"))
+    await ctx.show(ctx.th("stt.processing"))
     text = await transcribe_audio(data, ctx.locale)
 
     if text is None:
-        await ctx.reply(ctx.t("stt.failed"))
+        await ctx.fail("stt.failed")
         return
     if not text:
-        await ctx.reply(ctx.t("stt.empty"))
+        await ctx.fail("stt.empty")
         return
 
-    await ctx.reply(text)
+    quote = f"<blockquote expandable>{escape(text, quote=False)}</blockquote>"
+    await ctx.show(f"{ctx.th('stt.title')}\n{quote}")

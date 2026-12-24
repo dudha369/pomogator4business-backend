@@ -41,7 +41,7 @@ async def cmd_text(ctx: CommandContext):
     text = ctx.args.strip()
 
     if not photo_source or not photo_source.photo or not text:
-        await ctx.usage_error(ctx.t("text.usage"))
+        await ctx.hint("text.usage")
         return
 
     image_bytes = await download_message_photo(ctx.bot, photo_source)

@@ -14,7 +14,7 @@ _MAX_PARTS = 40
 )
 async def cmd_split(ctx: CommandContext):
     if not ctx.args.strip():
-        await ctx.usage_error(ctx.t("split.usage"))
+        await ctx.hint("split.usage")
         return
 
     parts = ctx.args.split()[:_MAX_PARTS] if " " in ctx.args else list(ctx.args)

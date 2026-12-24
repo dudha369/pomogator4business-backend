@@ -76,7 +76,7 @@ def safe_eval(expression):
 async def cmd_calc(ctx: CommandContext):
     expression = ctx.args.strip()
     if not expression:
-        await ctx.usage_error(ctx.t("calc.usage"))
+        await ctx.hint("calc.usage")
         return
 
     try:
@@ -90,10 +90,12 @@ async def cmd_calc(ctx: CommandContext):
         RecursionError,
         MemoryError,
     ):
-        await ctx.reply(ctx.t("calc.error"))
+        await ctx.fail("calc.error")
         return
 
     if isinstance(result, float) and result.is_integer():
         result = int(result)
 
-    await ctx.reply(f"{expression} = {result}", parse_mode=None)
+    await ctx.reply(
+        ctx.th("calc.result", expression=expression, result=result), parse_mode="html"
+    )

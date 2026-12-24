@@ -14,25 +14,24 @@ from app.platform.telegram.registry import command
 async def cmd_readall(ctx: CommandContext):
     flt = parse_filters(ctx.args)
     if flt is None:
-        await ctx.usage_error(ctx.t("readall.usage"))
+        await ctx.hint("readall.usage")
         return
 
     result = await read_chats(ctx.bot, ctx.connection, flt)
     if result["matched"] == 0:
-        await ctx.edit_command_message(ctx.t("readall.nothing"))
+        await ctx.show(ctx.th("readall.nothing"))
     elif result["done"] == 0:
-        await ctx.edit_command_message(ctx.t("readall.failed"))
+        await ctx.fail("readall.failed")
     elif result["failed"]:
-        await ctx.edit_command_message(
-            ctx.t("readall.done_partial", done=result["done"], total=result["matched"])
+        text = ctx.th(
+            "readall.done_partial", done=result["done"], total=result["matched"]
         )
+        await ctx.show(text)
     else:
-        await ctx.edit_command_message(ctx.t("readall.done", done=result["done"]))
+        await ctx.show(ctx.th("readall.done", done=result["done"]))
 
 
 @command(name="fav", aliases=["избранное"], module="readall")
 async def cmd_fav(ctx: CommandContext):
     now_favorite = await toggle_favorite_chat(ctx.connection["owner_id"], ctx.chat_id)
-    await ctx.edit_command_message(
-        ctx.t("fav.added" if now_favorite else "fav.removed")
-    )
+    await ctx.show(ctx.th("fav.added" if now_favorite else "fav.removed"))

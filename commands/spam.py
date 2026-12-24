@@ -21,7 +21,7 @@ _DELAY = 0.35
 async def cmd_spam(ctx: CommandContext):
     parts = ctx.args.split(maxsplit=1)
     if len(parts) < 2 or not parts[0].isdigit():
-        await ctx.usage_error(ctx.t("spam.usage", limit=_LIMIT))
+        await ctx.hint("spam.usage", limit=_LIMIT)
         return
 
     requested = int(parts[0])
@@ -30,7 +30,7 @@ async def cmd_spam(ctx: CommandContext):
         return
 
     if is_spam_active(ctx.connection_id):
-        await ctx.usage_error(ctx.t("spam.already_running"))
+        await ctx.fail("spam.already_running")
         return
 
     count = clamp(requested, _LIMIT)
@@ -40,9 +40,10 @@ async def cmd_spam(ctx: CommandContext):
         try:
             await ctx.bot.send_message(
                 chat_id=ctx.connection["owner_chat_id"],
-                text=ctx.t(
+                text=ctx.th(
                     "spam.clamped", requested=requested, count=count, limit=_LIMIT
                 ),
+                parse_mode="html",
             )
         except Exception:
             log_suppressed("commands/spam.py:46")

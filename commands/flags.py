@@ -12,7 +12,8 @@ async def _toggle(ctx: CommandContext, flag: str, on_key: str, off_key: str):
     )
     # подтверждение — только владельцу в личку, чтобы собеседник не видел
     # служебных сообщений о том, что с ним «не беспокоятся»
-    await ctx.usage_error(ctx.t(on_key if updated[flag] else off_key))
+    key = on_key if updated[flag] else off_key
+    await ctx.note(ctx.th(key, name=ctx.message.chat.full_name))
 
 
 @command(name="noauto", module="autoreply")

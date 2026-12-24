@@ -97,4 +97,4 @@ async def cmd_sw(ctx: CommandContext):
         if ctx.args:
             await ctx.edit_command_message(switch_layout(ctx.args))
         else:
-            await ctx.usage_error(ctx.t("sw.usage"))
+            await ctx.hint("sw.usage")

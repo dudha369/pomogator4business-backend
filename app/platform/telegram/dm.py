@@ -9,10 +9,11 @@
 import logging
 
 from aiogram import Bot, F, Router
-from aiogram.types import Message
+from aiogram.types import InlineKeyboardMarkup, Message
 
 from app.features.limits.bot import gate
 from app.platform.i18n import t
+from app.platform.telegram.buttons import button
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.registry import registry
 from db.models.command_alias import get_command_alias
@@ -46,6 +47,16 @@ def split_command(text: str, prefix: str):
     return alias, (parts[1] if len(parts) > 1 else "")
 
 
+async def _refuse(message: Message, locale: str, key: str, action=None) -> None:
+    """Отказ с заголовком и, если есть куда идти, кнопкой (подпись, иконка, callback)."""
+    markup = None
+    if action:
+        label, icon, data = action
+        go = button(t(label, locale), icon, callback_data=data)
+        markup = InlineKeyboardMarkup(inline_keyboard=[[go]])
+    await message.answer(t(key, locale), parse_mode="html", reply_markup=markup)
+
+
 @router.message(F.chat.type == "private", F.text)
 async def on_dm_command(message: Message, bot: Bot):
     user = message.from_user
@@ -72,15 +83,25 @@ async def on_dm_command(message: Message, bot: Bot):
     if cmd.scope not in ("bot", "both"):
         # подсказываем только для явных /команд, чтобы не отвечать на любой «.текст»
         if message.text.startswith("/"):
-            await message.answer(t("common.chat_only_command", locale))
+            await _refuse(message, locale, "common.chat_only_command")
         return
 
     if not connection or not connection["is_enabled"]:
-        await message.answer(t("common.not_connected", locale))
+        await _refuse(
+            message,
+            locale,
+            "common.not_connected",
+            ("common.btn.connect", "bot", "m:biz"),
+        )
         return
 
     if cmd.module in await list_disabled_modules(connection["connection_id"]):
-        await message.answer(t("common.module_disabled", locale))
+        await _refuse(
+            message,
+            locale,
+            "common.module_disabled",
+            ("menu.btn.functions", "functions", "m:fn"),
+        )
         return
     if not await gate(user.id, cmd.module):
         return

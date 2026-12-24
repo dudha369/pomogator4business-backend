@@ -7,7 +7,7 @@ RU = {
 }
 
 EN = {
-    "pet.no_avatar": "Couldn't get an avatar for the animation.",
+    "pet.no_avatar": "Couldn’t get an avatar for the animation.",
     "cmdmeta.pet.title": "Pat",
     "cmdmeta.pet.short": "Pats an avatar",
     "cmdmeta.pet.long": "Sends a GIF animation patting an avatar — the other person's (as a reply), or your own if there's no reply. Also works as a reply to a photo.",
