@@ -34,6 +34,8 @@ METRICS: dict[str, Metric] = {
     "linkscan_checks_day": Metric("window", "linkscan_checks_day"),
     # группы и каналы в архиве (17.2): проверяется при включении чата
     "archive_groups": Metric("state"),
+    # люди под наблюдением профиля (18)
+    "watched_people": Metric("state"),
     # объём ПОЙМАННОГО (17.3): записи `archive_log` и байты файлов в них. Проверяет
     # `archive.capacity` при каждой записи события
     "archive_entries": Metric("state", "archive_full"),
@@ -50,6 +52,7 @@ DEFAULTS: dict[str, dict[str, int | None]] = {
     "free": {
         "mirrors": 1,
         "linkscan_checks_day": 50,
+        "watched_people": 3,
         "archive_groups": 3,
         "archive_entries": 300,
         "archive_media_bytes": 100 * MB,
@@ -61,6 +64,7 @@ DEFAULTS: dict[str, dict[str, int | None]] = {
     "pro": {
         "mirrors": 1,
         "linkscan_checks_day": 300,
+        "watched_people": 15,
         "archive_groups": 15,
         "archive_entries": 3000,
         "archive_media_bytes": 300 * MB,
@@ -70,6 +74,7 @@ DEFAULTS: dict[str, dict[str, int | None]] = {
     "max": {
         "mirrors": 1,
         "linkscan_checks_day": 1000,
+        "watched_people": 50,
         "archive_groups": 50,
         "archive_entries": 20000,
         "archive_media_bytes": 1024 * MB,

@@ -6,6 +6,8 @@
 `file_id` у юзербота пустой: он привязан к боту. Байты файла юзербот скачивает отдельно
 (часть 2), а бот отправляет их заново."""
 
+from app.features.userbot.ub_types import UbChat, UbStory
+
 _ENTITY_TYPES = {
     "MessageEntityBold": "bold",
     "MessageEntityItalic": "italic",
@@ -154,7 +156,7 @@ def display_name(entity) -> str | None:
 
 def ub_message(message, chat, sender, download=None):
     """Сообщение Telethon -> `UbMessage` (None, если хранить нечего)."""
-    from app.features.userbot.ub_types import UbChat, UbMessage
+    from app.features.userbot.ub_types import UbMessage
 
     snap = build_snapshot(message)
     if snap is None:
@@ -179,5 +181,113 @@ def ub_message(message, chat, sender, download=None):
         sender_id=getattr(sender, "id", None),
         sender_name=display_name(sender) if sender is not None else None,
         sender_username=getattr(sender, "username", None),
+        download=download,
+    )
+
+
+# --- наблюдение за профилем --------------------------------------------------------
+
+
+def ub_chat(chat_id: int, entity) -> UbChat:
+    return UbChat(
+        id=chat_id,
+        kind=chat_kind(entity),
+        title=display_name(entity),
+        username=getattr(entity, "username", None),
+    )
+
+
+def profile(full, user_id: int) -> dict:
+    user = next(u for u in full.users if u.id == user_id)
+    info = full.full_user
+    born = info.birthday
+    channel = next((c for c in full.chats if c.id == info.personal_channel_id), None)
+    name_color, profile_color = user.color, user.profile_color
+    username = user.username or next(
+        (u.username for u in user.usernames or [] if u.active), None
+    )
+    return {
+        "source": "userbot",
+        "name": " ".join(filter(None, (user.first_name, user.last_name))),
+        "username": username,
+        "bio": info.about or None,
+        "birthday": f"{born.day:02}.{born.month:02}"
+        + (f".{born.year}" if born.year else "")
+        if born
+        else None,
+        "channel": {"title": channel.title, "username": channel.username}
+        if channel
+        else None,
+        "photo": str(user.photo.photo_id)
+        if getattr(user.photo, "photo_id", None)
+        else None,
+        "name_color": getattr(name_color, "color", None),
+        "name_emoji": _emoji(name_color),
+        "profile_color": getattr(profile_color, "color", None),
+        "profile_emoji": _emoji(profile_color),
+    }
+
+
+def _emoji(color) -> str | None:
+    found = getattr(color, "background_emoji_id", None)
+    return str(found) if found else None
+
+
+def gifts(result) -> dict:
+    items = {}
+    for saved in result.gifts:
+        gift = saved.gift
+        if type(gift).__name__ == "StarGiftUnique":
+            items[gift.slug] = {"title": f"{gift.title} #{gift.num}", "kind": "unique"}
+        else:
+            alt = next(
+                (a.alt for a in gift.sticker.attributes if getattr(a, "alt", None)),
+                "🎁",
+            )
+            items[f"{gift.id}:{int(saved.date.timestamp())}"] = {
+                "title": gift.title or alt,
+                "kind": "limited" if gift.limited else "regular",
+            }
+    return {"gifts": items, "gift_total": result.count}
+
+
+def collections(result) -> dict:
+    found = getattr(result, "collections", None)
+    if found is None:  # NotModified
+        return {}
+    return {"collections": {c.title: c.gifts_count for c in found}}
+
+
+def music(result) -> dict:
+    documents = getattr(result, "documents", None)
+    if documents is None:
+        return {}
+    items = {}
+    for document in documents:
+        audio = next(
+            (
+                a
+                for a in document.attributes
+                if type(a).__name__ == "DocumentAttributeAudio"
+            ),
+            None,
+        )
+        title = " — ".join(
+            filter(
+                None, (getattr(audio, "performer", None), getattr(audio, "title", None))
+            )
+        )
+        items[str(document.id)] = title or "?"
+    return {"music": items, "music_total": result.count}
+
+
+def story(item, download) -> UbStory:
+    document = getattr(item.media, "document", None)
+    return UbStory(
+        id=item.id,
+        video=document is not None,
+        size=document.size if document else 0,
+        caption=item.caption or None,
+        protected=bool(item.noforwards),
         download=download,
     )

@@ -45,6 +45,7 @@ FEATURES = (
     "userbot",
     "vault",
     "voice_effects",
+    "watch",
 )
 
 

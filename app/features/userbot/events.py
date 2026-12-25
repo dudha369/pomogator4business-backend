@@ -6,6 +6,7 @@ vault и приоритет бизнес-бота работают так же, 
 
 import asyncio
 import logging
+import time
 
 from app.features.archive import service
 from app.features.history import rules
@@ -14,6 +15,11 @@ from app.features.history.ingest import ingest
 from app.features.history.snapshot import FILE_KINDS, entry_snapshot
 from app.features.userbot import burst, notices
 from app.features.userbot.ub_types import UbMessage
+from app.features.watch import access as watch_access
+from app.features.watch import keywords
+from app.features.watch import notices as watch_notices
+from app.features.watch import queries as watch_queries
+from app.features.watch import wake as watch_wake
 from app.platform.sources import userbot_connection_id
 from app.platform.tasks import spawn
 from config import settings
@@ -24,6 +30,7 @@ logger = logging.getLogger("bot.userbot.events")
 _inflight: dict[tuple[str, int, int], asyncio.Task] = {}
 _download_slots: dict[int, asyncio.Semaphore] = {}
 _MAX_PARALLEL_DOWNLOADS = 2
+_PROFILE_DEBOUNCE = 600  # секунд между проверками по событию
 _PENDING_WAIT = 10  # столько удаление ждёт файл, который ещё скачивается
 
 
@@ -46,6 +53,37 @@ class Sink:
 
     async def deleted(self, chat_id: int | None, ids: list[int]) -> None:
         await handle_deleted(self.owner_id, chat_id, ids)
+
+    async def keyword_hit(self, chat_id: int, text: str) -> str | None:
+        """Слово, о котором нужно уведомить. Сообщение никуда не пишется."""
+        config = await watch_queries.keywords(self.owner_id)
+        if not config["words"] or not keywords.covers(config, chat_id):
+            return None
+        word = keywords.match(text, config["words"])
+        if word is None or not await watch_access.allowed(self.owner_id):
+            return None
+        return word if keywords.throttle(self.owner_id, chat_id, word) else None
+
+    async def keyword_found(self, chat, message_id: int, text: str, word: str):
+        from bot_instance import bot
+
+        await watch_notices.send_keyword(
+            bot, self.owner_id, chat, message_id, text, word
+        )
+
+    async def profile_changed(self, user_id: int) -> None:
+        if user_id not in await watch_queries.watched_ids(self.owner_id):
+            return
+        recent = int(time.time()) - _PROFILE_DEBOUNCE
+        if await watch_queries.request_check(self.owner_id, user_id, recent):
+            watch_wake.nudge()
+
+    async def story(self, user_id: int) -> None:
+        if user_id in await watch_queries.watched_ids(self.owner_id):
+            from app.features.watch import runner  # runner импортирует manager
+            from bot_instance import bot
+
+            await runner.check_stories(bot, self.owner_id, user_id)
 
 
 def _with_meta(msg: UbMessage) -> dict:

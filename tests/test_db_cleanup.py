@@ -191,4 +191,5 @@ def test_retention_modules_live_in_features():
         "ops",
         "security",
         "vault",
+        "watch",
     }

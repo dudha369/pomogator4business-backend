@@ -55,6 +55,11 @@ class UserbotManager:
     def is_running(self, owner_id: int) -> bool:
         return owner_id in self.slots
 
+    def client(self, owner_id: int):
+        """Работающий клиент этого процесса или None."""
+        slot = self.slots.get(owner_id)
+        return slot.client if slot else None
+
     def nudge(self) -> None:
         """Сверить БД сейчас, а не через TICK."""
         self._wake.set()

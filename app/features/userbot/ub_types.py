@@ -31,6 +31,18 @@ class UbMessage:
 
 
 @dataclass
+class UbStory:
+    id: int
+    video: bool
+    size: int
+    caption: str | None
+    protected: bool  # автор запретил пересылку: не скачиваем
+    download: Callable[[], Awaitable[bytes | None]] | None = field(
+        default=None, repr=False
+    )
+
+
+@dataclass
 class UbDialog:
     id: int
     kind: str  # private | group | supergroup | channel

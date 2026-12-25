@@ -31,6 +31,13 @@ REGISTRY: tuple[FeatureSpec, ...] = (
     FeatureSpec(
         "userbot", "userbot", "userbot", configured=lambda: settings.USERBOT_CONFIGURED
     ),
+    FeatureSpec("watch", "userbot", "watch"),
+    FeatureSpec(
+        "userbot_stories",
+        "film",
+        None,
+        configured=lambda: settings.USERBOT_CONFIGURED,
+    ),
     FeatureSpec("mirrors", "mirror", "mirror"),
     FeatureSpec("ai", "idea", "ai", configured=lambda: bool(settings.AI_API_KEY)),
     FeatureSpec("games", "game", "games"),  # модули — группа `games` меню

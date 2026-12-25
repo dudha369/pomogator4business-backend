@@ -76,5 +76,19 @@ TABLES: dict[str, Table] = {
             {"session": TEXT},
             "owner_id",
         ),
+        Table(
+            "watched_people",
+            "app.features.watch.models:WatchedPerson",
+            "id",
+            {"state": JSON},
+            "owner_id",
+        ),
+        Table(
+            "profile_changes",
+            "app.features.watch.models:ProfileChange",
+            "id",
+            {"data": JSON},
+            "owner_id",
+        ),
     )
 }

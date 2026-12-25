@@ -17,6 +17,7 @@ from app.features.history.bot import record_history, rescue_replied_media
 from app.features.linkscan.bot import linkscan_step
 from app.features.mute.bot import mute_gate
 from app.features.voice_effects.bot import voice_step
+from app.features.watch.pipeline import watch_step
 from app.platform.log_context import bind
 from app.platform.telegram.dispatch import dispatch_command
 from app.platform.telegram.incoming import load_incoming, owner_journal
@@ -28,6 +29,7 @@ STEPS = (
     rescue_replied_media,
     record_history,
     maintenance_gate,
+    watch_step,
     linkscan_step,
     voice_transcript,
     voice_step,

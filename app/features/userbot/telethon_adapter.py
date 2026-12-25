@@ -8,6 +8,7 @@ import logging
 
 from telethon import TelegramClient, errors, events
 from telethon.sessions import StringSession
+from telethon.tl import functions, types
 
 from app.features.userbot import telethon_snapshot as snapshots
 from app.features.userbot.errors import (
@@ -16,7 +17,7 @@ from app.features.userbot.errors import (
     PasswordNeeded,
     SessionRevoked,
 )
-from app.features.userbot.ub_types import UbDialog
+from app.features.userbot.ub_types import UbDialog, UbStory
 from config import settings
 
 logger = logging.getLogger("bot.userbot.telethon")
@@ -184,6 +185,37 @@ class RunningClient:
 
             return run
 
+        async def on_incoming(event):
+            try:
+                if not (event.is_group or event.is_channel) or not event.raw_text:
+                    return
+                word = await sink.keyword_hit(event.chat_id, event.raw_text)
+                if word:
+                    chat = snapshots.ub_chat(event.chat_id, await event.get_chat())
+                    await sink.keyword_found(
+                        chat, event.message.id, event.raw_text, word
+                    )
+            except Exception as exc:
+                logger.warning("Ключевые слова: %s", type(exc).__name__)
+
+        async def on_story(update):
+            try:
+                if isinstance(update.peer, types.PeerUser):
+                    await sink.story(update.peer.user_id)
+            except Exception as exc:
+                logger.warning("Обработчик истории: %s", type(exc).__name__)
+
+        async def on_user(update):
+            try:
+                await sink.profile_changed(update.user_id)
+            except Exception as exc:
+                logger.warning("Обработчик профиля: %s", type(exc).__name__)
+
+        client.add_event_handler(
+            on_user, events.Raw((types.UpdateUser, types.UpdateUserName))
+        )
+        client.add_event_handler(on_incoming, events.NewMessage(incoming=True))
+        client.add_event_handler(on_story, events.Raw(types.UpdateStory))
         client.add_event_handler(safe(sink.new, build), events.NewMessage())
         client.add_event_handler(safe(sink.edited, build), events.MessageEdited())
 
@@ -216,6 +248,64 @@ class RunningClient:
                 )
             )
         return out
+
+    # --- наблюдение ------------------------------------------------------------
+
+    async def fetch_profile(self, user_id: int) -> dict:
+        """Снимок профиля. Основной запрос обязателен, остальные части — по возможности."""
+        client = self._client
+        try:
+            peer = await client.get_input_entity(user_id)
+            full = await client(functions.users.GetFullUserRequest(peer))
+        except Exception as exc:
+            raise translate(exc) from exc
+        profile = snapshots.profile(full, user_id)
+        parts = (
+            (
+                functions.payments.GetSavedStarGiftsRequest(
+                    peer=peer, offset="", limit=100
+                ),
+                snapshots.gifts,
+            ),
+            (
+                functions.payments.GetStarGiftCollectionsRequest(peer=peer, hash=0),
+                snapshots.collections,
+            ),
+            (
+                functions.users.GetSavedMusicRequest(
+                    id=peer, offset=0, limit=50, hash=0
+                ),
+                snapshots.music,
+            ),
+        )
+        for request, convert in parts:
+            try:
+                profile.update(convert(await client(request)))
+            except errors.FloodWaitError as exc:
+                raise translate(exc) from exc
+            except Exception as exc:
+                logger.info("Часть профиля не получена (%s)", type(exc).__name__)
+        return profile
+
+    async def peer_stories(self, user_id: int) -> list[UbStory]:
+        """Активные истории. `ReadStories` не вызывается: просмотр не отмечается."""
+        client = self._client
+        peer = await client.get_input_entity(user_id)
+        found = await client(functions.stories.GetPeerStoriesRequest(peer))
+        items = found.stories.stories
+        skipped = [s.id for s in items if isinstance(s, types.StoryItemSkipped)]
+        if skipped:
+            full = await client(
+                functions.stories.GetStoriesByIDRequest(peer=peer, id=skipped)
+            )
+            items = [*items, *full.stories]
+
+        def story(item):
+            return snapshots.story(
+                item, lambda: client.download_media(item.media, file=bytes)
+            )
+
+        return [story(i) for i in items if isinstance(i, types.StoryItem)]
 
     async def log_out(self) -> bool:
         """Завершить сеанс на стороне Telegram: строка сессии становится мёртвой."""

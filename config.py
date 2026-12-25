@@ -132,6 +132,10 @@ class Settings(BaseSettings):
     USERBOT_MEDIA_MAX_BYTES: int = 20 * 1024 * 1024
     USERBOT_MEDIA_TIMEOUT: int = 120  # секунд на скачивание одного файла
     # список диалогов для экрана выбора чатов: сколько запрашиваем у Telegram
+    # наблюдение за профилями: лимиты Telegram не опубликованы, опрос редкий
+    WATCH_INTERVAL_HOURS: int = 6
+    WATCH_SPACING_SECONDS: int = 5
+    WATCH_HISTORY_DAYS: int = 90
     USERBOT_DIALOGS_MAX: int = 300
     # массовое удаление: уведомления одного чата копятся BURST_WINDOW секунд;
     # больше BURST_THRESHOLD сообщений — вместо них одна сводка с числом
@@ -281,6 +285,7 @@ TORTOISE_ORM = {
                 "app.features.linkscan.models",
                 "app.features.vault.models",
                 "app.features.userbot.models",
+                "app.features.watch.models",
                 "app.features.limits.models",
                 "app.features.menu.models",
                 "app.features.admin.models",

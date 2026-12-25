@@ -23,6 +23,7 @@ from app.features.scamcheck.bot import router as scamcheck_router
 from app.features.security.bot import router as security_router
 from app.features.ui_stickers.bot import router as ui_stickers_router
 from app.features.userbot.bot import router as userbot_router
+from app.features.watch.bot import router as watch_router
 from app.platform.telegram.dm import router as bot_commands_router
 from app.platform.telegram.emoji_middleware import install_emoji_middleware
 from app.platform.telegram.middleware import UpdateLoggingMiddleware
@@ -72,6 +73,7 @@ def setup_routes() -> Dispatcher:
     dp.include_router(mirror_router)
     dp.include_router(games_router)
     dp.include_router(userbot_router)
+    dp.include_router(watch_router)
     dp.include_router(ui_stickers_router)
     dp.include_router(ai_drafts_router)
     dp.include_router(bot_commands_router)  # последним: см. docstring модуля
