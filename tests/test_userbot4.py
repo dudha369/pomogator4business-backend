@@ -236,7 +236,9 @@ async def test_stories_are_off_by_default(connection, bot):
 
 
 def test_stories_are_never_marked_as_read():
-    source = Path("app/features/userbot/telethon_adapter.py").read_text()
+    source = Path("app/features/userbot/telethon_adapter.py").read_text(
+        encoding="utf-8"
+    )
     assert "ReadStoriesRequest" not in source
     assert "IncrementStoryViews" not in source
 
