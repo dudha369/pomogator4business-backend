@@ -50,6 +50,19 @@
         "title": "AccountOut",
         "type": "object"
       },
+      "AddIn": {
+        "properties": {
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "AddIn",
+        "type": "object"
+      },
       "AdminAccessIn": {
         "properties": {
           "mode": {
@@ -3575,6 +3588,85 @@
         "title": "ApiErrorOut",
         "type": "object"
       },
+      "AppearanceOut": {
+        "properties": {
+          "accent_color_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent Color Id"
+          },
+          "background_custom_emoji_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Custom Emoji Id"
+          },
+          "emoji_status_custom_emoji_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emoji Status Custom Emoji Id"
+          },
+          "profile_accent_color_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Accent Color Id"
+          },
+          "profile_background_custom_emoji_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Background Custom Emoji Id"
+          },
+          "unique_gift_colors": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GiftColors"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "accent_color_id",
+          "background_custom_emoji_id",
+          "profile_accent_color_id",
+          "profile_background_custom_emoji_id",
+          "emoji_status_custom_emoji_id",
+          "unique_gift_colors"
+        ],
+        "title": "AppearanceOut",
+        "type": "object"
+      },
       "ArchiveCounts": {
         "properties": {
           "deleted": {
@@ -5377,6 +5469,78 @@
         "title": "BroadcastTestOut",
         "type": "object"
       },
+      "Candidate": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "username"
+        ],
+        "title": "Candidate",
+        "type": "object"
+      },
+      "Change": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "new": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New"
+          },
+          "old": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "field",
+          "old",
+          "new",
+          "ts"
+        ],
+        "title": "Change",
+        "type": "object"
+      },
       "ChatFlags": {
         "properties": {
           "chat_id": {
@@ -5525,6 +5689,25 @@
           "favorite"
         ],
         "title": "ChatItem",
+        "type": "object"
+      },
+      "ChatRef": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 256,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "ChatRef",
         "type": "object"
       },
       "ChatsOut": {
@@ -6230,6 +6413,73 @@
         "title": "FavoritesOut",
         "type": "object"
       },
+      "Gift": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "regular",
+              "limited",
+              "unique"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind"
+        ],
+        "title": "Gift",
+        "type": "object"
+      },
+      "GiftColors": {
+        "properties": {
+          "dark_theme_main_color": {
+            "title": "Dark Theme Main Color",
+            "type": "integer"
+          },
+          "dark_theme_other_colors": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Dark Theme Other Colors",
+            "type": "array"
+          },
+          "light_theme_main_color": {
+            "title": "Light Theme Main Color",
+            "type": "integer"
+          },
+          "light_theme_other_colors": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Light Theme Other Colors",
+            "type": "array"
+          },
+          "model_custom_emoji_id": {
+            "title": "Model Custom Emoji Id",
+            "type": "string"
+          },
+          "symbol_custom_emoji_id": {
+            "title": "Symbol Custom Emoji Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_custom_emoji_id",
+          "symbol_custom_emoji_id",
+          "light_theme_main_color",
+          "light_theme_other_colors",
+          "dark_theme_main_color",
+          "dark_theme_other_colors"
+        ],
+        "title": "GiftColors",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -6485,6 +6735,50 @@
           "reply_text"
         ],
         "title": "KeywordSaved",
+        "type": "object"
+      },
+      "Keywords": {
+        "properties": {
+          "exclude": {
+            "items": {
+              "$ref": "#/components/schemas/ChatRef"
+            },
+            "maxItems": 200,
+            "title": "Exclude",
+            "type": "array"
+          },
+          "include": {
+            "items": {
+              "$ref": "#/components/schemas/ChatRef"
+            },
+            "maxItems": 200,
+            "title": "Include",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "all",
+              "selected"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "words",
+          "mode",
+          "include",
+          "exclude"
+        ],
+        "title": "Keywords",
         "type": "object"
       },
       "LimitOut": {
@@ -6956,6 +7250,60 @@
         "title": "PasswordIn",
         "type": "object"
       },
+      "Person": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "stories": {
+            "title": "Stories",
+            "type": "boolean"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "username",
+          "stories",
+          "checked_at"
+        ],
+        "title": "Person",
+        "type": "object"
+      },
       "PingOut": {
         "properties": {
           "ok": {
@@ -7046,6 +7394,82 @@
           "prefix"
         ],
         "title": "PrefixUpdate",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "birthday": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthday"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "collections": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Collections",
+            "type": "object"
+          },
+          "gift_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gift Total"
+          },
+          "gifts": {
+            "items": {
+              "$ref": "#/components/schemas/Gift"
+            },
+            "title": "Gifts",
+            "type": "array"
+          },
+          "music": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Music",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bio",
+          "birthday",
+          "gift_total",
+          "gifts",
+          "collections",
+          "music",
+          "changes"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "PromoIn": {
@@ -7670,6 +8094,19 @@
         "title": "StickerName",
         "type": "string"
       },
+      "StoriesIn": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "StoriesIn",
+        "type": "object"
+      },
       "Template": {
         "properties": {
           "name": {
@@ -7959,6 +8396,43 @@
           "chats"
         ],
         "title": "WaitingOut",
+        "type": "object"
+      },
+      "WatchOut": {
+        "properties": {
+          "keywords": {
+            "$ref": "#/components/schemas/Keywords"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "userbot": {
+            "title": "Userbot",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "people",
+          "limit",
+          "userbot",
+          "keywords"
+        ],
+        "title": "WatchOut",
         "type": "object"
       },
       "app__features__admin__schemas__AdminConnectionsOut": {
@@ -14414,6 +14888,45 @@
         "summary": "Get Plan"
       }
     },
+    "/api/profile/appearance": {
+      "get": {
+        "operationId": "get_appearance_api_profile_appearance_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppearanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Appearance"
+      }
+    },
     "/api/readall": {
       "post": {
         "operationId": "read_all_api_readall_post",
@@ -15419,6 +15932,336 @@
           }
         },
         "summary": "Submit Password"
+      }
+    },
+    "/api/watch": {
+      "get": {
+        "operationId": "get_watch_api_watch_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Watch"
+      }
+    },
+    "/api/watch/candidates": {
+      "get": {
+        "operationId": "get_candidates_api_watch_candidates_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Candidate"
+                  },
+                  "title": "Response Get Candidates Api Watch Candidates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Candidates"
+      }
+    },
+    "/api/watch/keywords": {
+      "put": {
+        "operationId": "put_keywords_api_watch_keywords_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Keywords"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Keywords"
+      }
+    },
+    "/api/watch/people": {
+      "post": {
+        "operationId": "add_person_api_watch_people_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Person"
+      }
+    },
+    "/api/watch/people/{user_id}": {
+      "delete": {
+        "operationId": "remove_person_api_watch_people__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Person"
+      },
+      "get": {
+        "operationId": "get_profile_api_watch_people__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Profile"
+      },
+      "patch": {
+        "operationId": "set_stories_api_watch_people__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoriesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Stories"
       }
     }
   }

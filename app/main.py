@@ -26,6 +26,7 @@ from app.features.scheduled.service import run_scheduled_loop
 from app.features.security import signals as security_signals
 from app.features.userbot.manager import manager as userbot_manager
 from app.features.vault import service as vault
+from app.features.watch.runner import run_watch_loop
 from app.platform.api import setup_routers
 from app.platform.api.errors import ApiErrorCode, cors_headers, install_error_handlers
 from app.platform.loader import load_commands
@@ -108,6 +109,7 @@ async def lifespan(app: FastAPI):
         spawn(live_connections.reconcile_all(bot), name="connections_reconcile")
     )
     _background_tasks.append(spawn(userbot_manager.run(), name="userbot"))
+    _background_tasks.append(spawn(run_watch_loop(bot), name="watch"))
     _background_tasks.append(spawn(ops_startup.report_started(), name="ops_started"))
 
     yield

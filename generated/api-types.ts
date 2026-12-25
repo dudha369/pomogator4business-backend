@@ -1833,6 +1833,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Appearance */
+        get: operations["get_appearance_api_profile_appearance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readall": {
         parameters: {
             query?: never;
@@ -2165,6 +2182,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Watch */
+        get: operations["get_watch_api_watch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Candidates */
+        get: operations["get_candidates_api_watch_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/keywords": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Keywords */
+        put: operations["put_keywords_api_watch_keywords_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Person */
+        post: operations["add_person_api_watch_people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watch/people/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_api_watch_people__user_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Person */
+        delete: operations["remove_person_api_watch_people__user_id__delete"];
+        options?: never;
+        head?: never;
+        /** Set Stories */
+        patch: operations["set_stories_api_watch_people__user_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2180,6 +2284,11 @@ export interface components {
             timezone: string | null;
             /** Timezone Offset Minutes */
             timezone_offset_minutes: number;
+        };
+        /** AddIn */
+        AddIn: {
+            /** User Id */
+            user_id: number;
         };
         /** AdminAccessIn */
         AdminAccessIn: {
@@ -3335,6 +3444,20 @@ export interface components {
             /** Until */
             until?: number | null;
         };
+        /** AppearanceOut */
+        AppearanceOut: {
+            /** Accent Color Id */
+            accent_color_id: number | null;
+            /** Background Custom Emoji Id */
+            background_custom_emoji_id: string | null;
+            /** Emoji Status Custom Emoji Id */
+            emoji_status_custom_emoji_id: string | null;
+            /** Profile Accent Color Id */
+            profile_accent_color_id: number | null;
+            /** Profile Background Custom Emoji Id */
+            profile_background_custom_emoji_id: string | null;
+            unique_gift_colors: components["schemas"]["GiftColors"] | null;
+        };
         /** ArchiveCounts */
         ArchiveCounts: {
             /** Deleted */
@@ -3865,6 +3988,26 @@ export interface components {
             /** Outcome */
             outcome: string;
         };
+        /** Candidate */
+        Candidate: {
+            /** Name */
+            name: string;
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string | null;
+        };
+        /** Change */
+        Change: {
+            /** Field */
+            field: string;
+            /** New */
+            new: string | null;
+            /** Old */
+            old: string | null;
+            /** Ts */
+            ts: number;
+        };
         /** ChatFlags */
         ChatFlags: {
             /** Chat Id */
@@ -3909,6 +4052,13 @@ export interface components {
             last_at: number;
             /** Last Incoming At */
             last_incoming_at: number | null;
+        };
+        /** ChatRef */
+        ChatRef: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
         };
         /** ChatsOut */
         ChatsOut: {
@@ -4160,6 +4310,31 @@ export interface components {
             /** Chat Ids */
             chat_ids: number[];
         };
+        /** Gift */
+        Gift: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "regular" | "limited" | "unique";
+            /** Title */
+            title: string;
+        };
+        /** GiftColors */
+        GiftColors: {
+            /** Dark Theme Main Color */
+            dark_theme_main_color: number;
+            /** Dark Theme Other Colors */
+            dark_theme_other_colors: number[];
+            /** Light Theme Main Color */
+            light_theme_main_color: number;
+            /** Light Theme Other Colors */
+            light_theme_other_colors: number[];
+            /** Model Custom Emoji Id */
+            model_custom_emoji_id: string;
+            /** Symbol Custom Emoji Id */
+            symbol_custom_emoji_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4245,6 +4420,20 @@ export interface components {
             keyword: string;
             /** Reply Text */
             reply_text: string;
+        };
+        /** Keywords */
+        Keywords: {
+            /** Exclude */
+            exclude: components["schemas"]["ChatRef"][];
+            /** Include */
+            include: components["schemas"]["ChatRef"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "all" | "selected";
+            /** Words */
+            words: string[];
         };
         /** LimitOut */
         LimitOut: {
@@ -4404,6 +4593,19 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** Person */
+        Person: {
+            /** Checked At */
+            checked_at: number | null;
+            /** Name */
+            name: string | null;
+            /** Stories */
+            stories: boolean;
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string | null;
+        };
         /** PingOut */
         PingOut: {
             /** Ok */
@@ -4435,6 +4637,25 @@ export interface components {
         PrefixUpdate: {
             /** Prefix */
             prefix: string;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /** Bio */
+            bio: string | null;
+            /** Birthday */
+            birthday: string | null;
+            /** Changes */
+            changes: components["schemas"]["Change"][];
+            /** Collections */
+            collections: {
+                [key: string]: number;
+            };
+            /** Gift Total */
+            gift_total: number | null;
+            /** Gifts */
+            gifts: components["schemas"]["Gift"][];
+            /** Music */
+            music: string[];
         };
         /** PromoIn */
         PromoIn: {
@@ -4628,6 +4849,11 @@ export interface components {
          * @enum {string}
          */
         StickerName: "error_forbidden" | "error_crying";
+        /** StoriesIn */
+        StoriesIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
         /** Template */
         Template: {
             /** Name */
@@ -4719,6 +4945,16 @@ export interface components {
         WaitingOut: {
             /** Chats */
             chats: components["schemas"]["WaitingChat"][];
+        };
+        /** WatchOut */
+        WatchOut: {
+            keywords: components["schemas"]["Keywords"];
+            /** Limit */
+            limit: number | null;
+            /** People */
+            people: components["schemas"]["Person"][];
+            /** Userbot */
+            userbot: boolean;
         };
         /** AdminConnectionsOut */
         app__features__admin__schemas__AdminConnectionsOut: {
@@ -9010,6 +9246,37 @@ export interface operations {
             };
         };
     };
+    get_appearance_api_profile_appearance_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppearanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_all_api_readall_post: {
         parameters: {
             query?: never;
@@ -9697,6 +9964,241 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserbotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_watch_api_watch_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_candidates_api_watch_candidates_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Candidate"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_keywords_api_watch_keywords_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Keywords"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_person_api_watch_people_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_api_watch_people__user_id__get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_person_api_watch_people__user_id__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_stories_api_watch_people__user_id__patch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoriesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
                 };
             };
             /** @description Validation Error */

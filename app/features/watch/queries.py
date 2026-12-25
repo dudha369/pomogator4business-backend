@@ -1,0 +1,122 @@
+"""Запросы фичи. `state` и `data` читаются и пишутся ТОЛЬКО здесь (vault)."""
+
+import time
+
+from app.features.vault import service as vault
+from app.features.watch.models import KeywordConfig, ProfileChange, WatchedPerson
+from app.platform.ttl_cache import clear_all, ttl_cache
+
+PEOPLE, CHANGES = "watched_people", "profile_changes"
+EMPTY_KEYWORDS = {"words": [], "mode": "all", "include": [], "exclude": []}
+
+
+async def people(owner_id: int) -> list[dict]:
+    rows = await WatchedPerson.filter(owner_id=owner_id).order_by("id").values()
+    return await vault.open_rows(PEOPLE, owner_id, rows)
+
+
+async def person(owner_id: int, user_id: int) -> dict | None:
+    rows = await WatchedPerson.filter(owner_id=owner_id, user_id=user_id).values()
+    return await vault.open_row(PEOPLE, owner_id, rows[0]) if rows else None
+
+
+@ttl_cache
+async def watched_ids(owner_id: int) -> frozenset[int]:
+    ids = await WatchedPerson.filter(owner_id=owner_id).values_list(
+        "user_id", flat=True
+    )
+    return frozenset(ids)
+
+
+async def add(owner_id: int, user_id: int) -> None:
+    await WatchedPerson.get_or_create(
+        owner_id=owner_id, user_id=user_id, defaults={"created_at": int(time.time())}
+    )
+    clear_all()
+
+
+async def remove(owner_id: int, user_id: int) -> None:
+    await WatchedPerson.filter(owner_id=owner_id, user_id=user_id).delete()
+    await ProfileChange.filter(owner_id=owner_id, user_id=user_id).delete()
+    clear_all()
+
+
+async def set_stories(owner_id: int, user_id: int, enabled: bool) -> bool:
+    return bool(
+        await WatchedPerson.filter(owner_id=owner_id, user_id=user_id).update(
+            stories=enabled, next_check_at=0
+        )
+    )
+
+
+async def next_due() -> dict | None:
+    rows = await WatchedPerson.all().order_by("next_check_at").limit(1).values()
+    return rows[0] if rows else None
+
+
+async def claim(row_id: int, expected: int, next_at: int) -> bool:
+    """Забрать проверку: при деплое два процесса не проверяют одного дважды."""
+    return bool(
+        await WatchedPerson.filter(id=row_id, next_check_at=expected).update(
+            next_check_at=next_at
+        )
+    )
+
+
+async def request_check(owner_id: int, user_id: int, older_than: int | None = None):
+    """Проверить вне очереди. `older_than` — не чаще: события Telegram приходят пачками."""
+    query = WatchedPerson.filter(owner_id=owner_id, user_id=user_id)
+    if older_than is not None:
+        query = query.filter(checked_at__lt=older_than)
+    return await query.update(next_check_at=0)
+
+
+async def claim_story(row_id: int, story_id: int) -> bool:
+    return bool(
+        await WatchedPerson.filter(id=row_id, last_story_id__lt=story_id).update(
+            last_story_id=story_id
+        )
+    )
+
+
+async def save_state(row_id: int, owner_id: int, state: dict, now: int) -> bool:
+    sealed = await vault.seal_values(PEOPLE, owner_id, {"state": state})
+    if sealed is None:
+        return False
+    await WatchedPerson.filter(id=row_id).update(**sealed, checked_at=now)
+    return True
+
+
+async def add_changes(owner_id: int, user_id: int, changes: list, now: int) -> None:
+    for change in changes:
+        sealed = await vault.seal_values(CHANGES, owner_id, {"data": change})
+        if sealed is not None:
+            await ProfileChange.create(
+                owner_id=owner_id, user_id=user_id, ts=now, **sealed
+            )
+
+
+async def changes(owner_id: int, user_id: int, limit: int = 50) -> list[dict]:
+    rows = (
+        await ProfileChange.filter(owner_id=owner_id, user_id=user_id)
+        .order_by("-ts", "-id")
+        .limit(limit)
+        .values("data", "enc_ver", "ts")
+    )
+    rows = await vault.open_rows(CHANGES, owner_id, rows)
+    return [{**r["data"], "ts": r["ts"]} for r in rows if r["data"]]
+
+
+async def purge_changes(before: int) -> int:
+    return await ProfileChange.filter(ts__lt=before).delete()
+
+
+@ttl_cache
+async def keywords(owner_id: int) -> dict:
+    row = await KeywordConfig.filter(owner_id=owner_id).values_list("data", flat=True)
+    return {**EMPTY_KEYWORDS, **(row[0] if row else {})}
+
+
+async def save_keywords(owner_id: int, data: dict) -> None:
+    await KeywordConfig.update_or_create(owner_id=owner_id, defaults={"data": data})
+    clear_all()

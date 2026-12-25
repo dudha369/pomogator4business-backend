@@ -49,7 +49,7 @@ async def _off(name: str, mode: str = "off") -> None:
 def test_registry_is_consistent():
     from app.features.ops.sections import SECTIONS
 
-    assert len(flags.FEATURES) == len(set(flags.FEATURES)) == 14
+    assert len(flags.FEATURES) == len(set(flags.FEATURES)) == 16
     assert {"emoji_clock", "broadcast", "scamcheck", "gift_notices"} <= set(
         flags.FEATURES
     )

@@ -539,3 +539,16 @@ async def trim_history_media(max_bytes, batch=200):
                 media_data=None, media_status="trimmed"
             )
     return freed
+
+
+async def recent_private_chats(connection_id, limit: int) -> list[int]:
+    """id личных чатов подключения, от свежих к старым (для выбора «за кем следить»)."""
+    rows = (
+        await MessageHistory.filter(connection_id=connection_id, chat_id__gt=0)
+        .annotate(last=Max("created_at"))
+        .group_by("chat_id")
+        .order_by("-last")
+        .limit(limit)
+        .values("chat_id", "last")
+    )
+    return [r["chat_id"] for r in rows]

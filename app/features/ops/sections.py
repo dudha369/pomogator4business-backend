@@ -5,7 +5,14 @@ import re
 from app.features import FEATURES
 from app.features.ops import scrub
 
-SECTIONS = frozenset(FEATURES) | {"commands", "platform", "api", "bot", "task"}
+SECTIONS = frozenset(FEATURES) | {
+    "commands",
+    "platform",
+    "api",
+    "bot",
+    "task",
+    "userbot_stories",
+}
 
 # вторая часть имени `bot.<x>`, не совпадающая с названием фичи
 _ALIASES = {
