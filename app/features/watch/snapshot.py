@@ -22,6 +22,15 @@ SIMPLE = (
 )
 
 
+def put(items: dict, key: str, value) -> None:
+    """Два одинаковых подарка в одну секунду не должны склеиться в один."""
+    unique, n = key, 1
+    while unique in items:
+        n += 1
+        unique = f"{key}#{n}"
+    items[unique] = value
+
+
 def diff(old: dict | None, new: dict) -> list[dict]:
     """Изменения `old` → `new`. Без старого снимка (первая проверка) — пусто."""
     if not old:
@@ -55,6 +64,32 @@ def _items(old: dict, new: dict, key: str, total_key: str, name: str) -> list[di
     if removed:
         out.append({"field": f"{name}_removed", "old": removed, "new": None})
     return out
+
+
+MAX_SEEN = 2000
+FRESH_MARGIN = 120  # запас на расхождение часов и длительность проверки
+
+
+def mark_gifts(old: dict | None, new: dict, since: int | None) -> None:
+    """Откуда взялся «добавленный» подарок: new — только что получен, old — получен
+    раньше и лишь сейчас открыт в профиле, returned — уже видели, снова показан.
+    Заодно ведёт список виденных ключей в `new["seen"]`."""
+    if "gifts" not in new:
+        return
+    old = old or {}
+    before = old.get("gifts", {})
+    seen = dict.fromkeys([*old.get("seen", []), *before])
+    for key, item in new["gifts"].items():
+        if key in before:
+            continue
+        date = item.get("date")
+        if key in seen:
+            item["origin"] = "returned"
+        elif since and date and date < since - FRESH_MARGIN:
+            item["origin"] = "old"
+        else:
+            item["origin"] = "new"
+    new["seen"] = list({**seen, **dict.fromkeys(new["gifts"])})[-MAX_SEEN:]
 
 
 def merge(old: dict | None, new: dict) -> dict:

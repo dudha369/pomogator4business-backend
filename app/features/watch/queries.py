@@ -71,6 +71,42 @@ async def request_check(owner_id: int, user_id: int, older_than: int | None = No
     return await query.update(next_check_at=0)
 
 
+async def record_success(row_id: int, now: int, source: str, missed: list) -> None:
+    await WatchedPerson.filter(id=row_id).update(
+        attempted_at=now,
+        source=source,
+        missed=",".join(missed) or None,
+        error=None,
+        fails=0,
+    )
+
+
+async def record_failure(row_id: int, now: int, error: str, fails: int, retry_at: int):
+    await WatchedPerson.filter(id=row_id).update(
+        attempted_at=now, error=error[:128], fails=fails, next_check_at=retry_at
+    )
+
+
+async def row(owner_id: int, user_id: int) -> dict | None:
+    """Строка без расшифровки: расписание и статус проверки."""
+    rows = await WatchedPerson.filter(owner_id=owner_id, user_id=user_id).values(
+        "id",
+        "owner_id",
+        "user_id",
+        "next_check_at",
+        "attempted_at",
+        "fails",
+    )
+    return rows[0] if rows else None
+
+
+async def changes_since(owner_id: int, user_id: int | None, since: int) -> int:
+    query = ProfileChange.filter(owner_id=owner_id, ts__gte=since)
+    if user_id is not None:
+        query = query.filter(user_id=user_id)
+    return await query.count()
+
+
 async def claim_story(row_id: int, story_id: int) -> bool:
     return bool(
         await WatchedPerson.filter(id=row_id, last_story_id__lt=story_id).update(

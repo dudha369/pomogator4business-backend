@@ -99,6 +99,7 @@ async def main(ctx: Ctx) -> Screen:
         # длинные подписи в пару не влезают: по одной
         [k.webapp_button(loc, "menu.btn.archive", "archive", "/archive")],
         [k.webapp_button(loc, "menu.btn.app", "app")],
+        [k.btn(loc, "menu.btn.watch", "wt:hub", "eye")],
         [
             k.btn(loc, "menu.btn.functions", "m:fn", "functions"),
             k.btn(loc, "menu.btn.plan", "m:plan", "plan"),

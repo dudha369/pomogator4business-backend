@@ -16,6 +16,12 @@ class WatchedPerson(Model):
     next_check_at = fields.BigIntField(default=0)
     checked_at = fields.BigIntField(null=True)
     created_at = fields.BigIntField()
+    # итог последней попытки проверки (показываем владельцу): коды, без данных профиля
+    attempted_at = fields.BigIntField(null=True)
+    source = fields.CharField(max_length=8, null=True)  # bot | userbot
+    missed = fields.CharField(max_length=64, null=True)  # profile,gifts,music
+    error = fields.CharField(max_length=128, null=True)  # None — проверка удалась
+    fails = fields.SmallIntField(default=0)
 
     class Meta:
         table = "watched_people"

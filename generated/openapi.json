@@ -5726,6 +5726,30 @@
         "title": "ChatsOut",
         "type": "object"
       },
+      "CheckOut": {
+        "properties": {
+          "result": {
+            "enum": [
+              "ok",
+              "failed",
+              "cooldown",
+              "denied",
+              "missing"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/WatchOut"
+          }
+        },
+        "required": [
+          "result",
+          "state"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
       "CommandAlias": {
         "properties": {
           "alias": {
@@ -6415,6 +6439,17 @@
       },
       "Gift": {
         "properties": {
+          "backdrop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backdrop"
+          },
           "kind": {
             "enum": [
               "regular",
@@ -6424,6 +6459,50 @@
             "title": "Kind",
             "type": "string"
           },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender"
+          },
+          "sender_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Url"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -6431,7 +6510,12 @@
         },
         "required": [
           "title",
-          "kind"
+          "kind",
+          "sender",
+          "sender_url",
+          "text",
+          "model",
+          "backdrop"
         ],
         "title": "Gift",
         "type": "object"
@@ -7252,6 +7336,17 @@
       },
       "Person": {
         "properties": {
+          "attempted_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempted At"
+          },
           "checked_at": {
             "anyOf": [
               {
@@ -7263,6 +7358,24 @@
             ],
             "title": "Checked At"
           },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "missed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missed",
+            "type": "array"
+          },
           "name": {
             "anyOf": [
               {
@@ -7273,6 +7386,17 @@
               }
             ],
             "title": "Name"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           },
           "stories": {
             "title": "Stories",
@@ -7299,7 +7423,11 @@
           "name",
           "username",
           "stories",
-          "checked_at"
+          "checked_at",
+          "attempted_at",
+          "source",
+          "missed",
+          "error"
         ],
         "title": "Person",
         "type": "object"
@@ -8400,6 +8528,10 @@
       },
       "WatchOut": {
         "properties": {
+          "interval_minutes": {
+            "title": "Interval Minutes",
+            "type": "integer"
+          },
           "keywords": {
             "$ref": "#/components/schemas/Keywords"
           },
@@ -8429,6 +8561,7 @@
         "required": [
           "people",
           "limit",
+          "interval_minutes",
           "userbot",
           "keywords"
         ],
@@ -16262,6 +16395,54 @@
           }
         },
         "summary": "Set Stories"
+      }
+    },
+    "/api/watch/people/{user_id}/check": {
+      "post": {
+        "operationId": "check_person_api_watch_people__user_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Telegram-Init-Data",
+            "required": true,
+            "schema": {
+              "title": "X-Telegram-Init-Data",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Person"
       }
     }
   }

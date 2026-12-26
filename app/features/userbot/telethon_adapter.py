@@ -261,31 +261,47 @@ class RunningClient:
             raise translate(exc) from exc
         profile = snapshots.profile(full, user_id)
         parts = (
-            (
-                functions.payments.GetSavedStarGiftsRequest(
-                    peer=peer, offset="", limit=100
-                ),
-                snapshots.gifts,
-            ),
-            (
-                functions.payments.GetStarGiftCollectionsRequest(peer=peer, hash=0),
-                snapshots.collections,
-            ),
-            (
-                functions.users.GetSavedMusicRequest(
-                    id=peer, offset=0, limit=50, hash=0
-                ),
-                snapshots.music,
-            ),
+            ("gifts", lambda: self._gifts(peer)),
+            ("collections", lambda: self._collections(peer)),
+            ("music", lambda: self._music(peer)),
         )
-        for request, convert in parts:
+        missed = []
+        for name, part in parts:
             try:
-                profile.update(convert(await client(request)))
+                profile.update(await part())
             except errors.FloodWaitError as exc:
                 raise translate(exc) from exc
             except Exception as exc:
-                logger.info("Часть профиля не получена (%s)", type(exc).__name__)
-        return profile
+                missed.append(name)
+                logger.info(
+                    "Часть профиля %s не получена (%s)", name, type(exc).__name__
+                )
+        return {**profile, "missed": missed}
+
+    async def _gifts(self, peer) -> dict:
+        items: dict = {}
+        offset, total = "", 0
+        for _ in range(5):
+            page = await self._client(
+                functions.payments.GetSavedStarGiftsRequest(
+                    peer=peer, offset=offset, limit=100
+                )
+            )
+            total = snapshots.gifts(page, items)["gift_total"]
+            offset = getattr(page, "next_offset", None)
+            if not offset:
+                break
+        return {"gifts": items, "gift_total": total}
+
+    async def _collections(self, peer) -> dict:
+        request = functions.payments.GetStarGiftCollectionsRequest(peer=peer, hash=0)
+        return snapshots.collections(await self._client(request))
+
+    async def _music(self, peer) -> dict:
+        request = functions.users.GetSavedMusicRequest(
+            id=peer, offset=0, limit=50, hash=0
+        )
+        return snapshots.music(await self._client(request))
 
     async def peer_stories(self, user_id: int) -> list[UbStory]:
         """Активные истории. `ReadStories` не вызывается: просмотр не отмечается."""

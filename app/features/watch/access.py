@@ -21,6 +21,14 @@ async def people_limit(owner_id: int) -> int | None:
     return await limit_of(owner_id, plan, "watched_people")
 
 
+async def interval(owner_id: int) -> int:
+    """Секунды между проверками по тарифу; у владельца проекта — раз в минуту."""
+    plan = (await plan_of(owner_id))["plan"]
+    limit_for(plan, "watch_interval_minutes")
+    minutes = await limit_of(owner_id, plan, "watch_interval_minutes")
+    return max(minutes or 1, 1) * 60
+
+
 async def within_limit(owner_id: int, user_id: int) -> bool:
     """После понижения тарифа проверяются только первые N добавленных."""
     limit = await people_limit(owner_id)

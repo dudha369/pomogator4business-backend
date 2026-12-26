@@ -91,6 +91,8 @@ def _value(metric: str, limit: int, used: int | None, loc: str) -> str:
     """Строка значения лимита: «2 из 3», «100 МБ», «14 дн.»."""
     if metric.startswith("retention"):
         return t("menu.plan.days", loc, n=limit)
+    if metric.endswith("_minutes"):
+        return t("menu.plan.minutes", loc, n=limit)
     unit = f" {t('limits.unit.mb', loc)}" if metric.endswith("_bytes") else ""
     scale = MB if unit else 1
     cap = f"{limit / scale:g}{unit}"

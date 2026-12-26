@@ -2,7 +2,7 @@
 
 import logging
 
-from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardMarkup
 
 from app.features.admin import flags
 from app.features.archive.bot.keyboards import (
@@ -14,7 +14,7 @@ from app.features.archive.bot.keyboards import (
 from app.features.archive.bot.media_io import send_media
 from app.features.archive.render.classic import build_notice, kind_detail
 from app.features.archive.service import gift_sticker_id
-from app.features.gifts import card, changes, service
+from app.features.gifts import card, changes, present, service
 from app.platform.emoji import E
 from app.platform.i18n import t
 
@@ -34,25 +34,6 @@ def _caption_snap(snap) -> dict:
     }
 
 
-async def _send_card(bot, chat_id, spec, ready, caption, markup) -> None:
-    media = ready.file_id or BufferedInputFile(ready.data, filename="gift.mp4")
-    sent = await bot.send_animation(
-        chat_id=chat_id,
-        animation=media,
-        caption=caption,
-        parse_mode="html",
-        width=card.WIDTH,
-        height=card.HEIGHT,
-        duration=max(round(ready.duration), 1) if ready.duration else None,
-        reply_markup=markup,
-    )
-    if ready.data is not None and getattr(sent, "animation", None):
-        try:
-            await service.remember(bot, spec, sent.animation.file_id)
-        except Exception:
-            logger.exception("Не удалось запомнить file_id карточки подарка")
-
-
 async def _try_card(bot, chat_id, locale, mention, sender, snap, spec, header, own):
     caption = build_notice(
         locale, mention, _caption_snap(snap), limit=CAPTION_LIMIT, header_key=header
@@ -62,7 +43,9 @@ async def _try_card(bot, chat_id, locale, mention, sender, snap, spec, header, o
         if ready is None:
             return False
         await send_with_sender_keyboard(
-            lambda markup: _send_card(bot, chat_id, spec, ready, caption, markup),
+            lambda markup: present.send_ready(
+                bot, chat_id, spec, ready, caption, markup
+            ),
             locale,
             sender,
             snap,
