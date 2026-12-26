@@ -314,7 +314,8 @@ def test_telethon_profile_and_gifts_conversion():
 
     gift = ns(gift=StarGiftUnique(), date=datetime.now(UTC))
     found = telethon_snapshot.gifts(ns(gifts=[gift], count=1))
-    assert found["gifts"] == {"Cap-1": {"title": "Cap #1", "kind": "unique"}}
+    assert found["gifts"]["Cap-1"]["title"] == "Cap #1"
+    assert found["gifts"]["Cap-1"]["kind"] == "unique"
 
 
 # --- API ----------------------------------------------------------------------

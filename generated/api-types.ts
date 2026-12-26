@@ -2269,6 +2269,23 @@ export interface paths {
         patch: operations["set_stories_api_watch_people__user_id__patch"];
         trace?: never;
     };
+    "/api/watch/people/{user_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Person */
+        post: operations["check_person_api_watch_people__user_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4065,6 +4082,15 @@ export interface components {
             /** Chats */
             chats: components["schemas"]["ChatItem"][];
         };
+        /** CheckOut */
+        CheckOut: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "ok" | "failed" | "cooldown" | "denied" | "missing";
+            state: components["schemas"]["WatchOut"];
+        };
         /** CommandAlias */
         CommandAlias: {
             /** Alias */
@@ -4312,11 +4338,21 @@ export interface components {
         };
         /** Gift */
         Gift: {
+            /** Backdrop */
+            backdrop: string | null;
             /**
              * Kind
              * @enum {string}
              */
             kind: "regular" | "limited" | "unique";
+            /** Model */
+            model: string | null;
+            /** Sender */
+            sender: string | null;
+            /** Sender Url */
+            sender_url: string | null;
+            /** Text */
+            text: string | null;
             /** Title */
             title: string;
         };
@@ -4595,10 +4631,18 @@ export interface components {
         };
         /** Person */
         Person: {
+            /** Attempted At */
+            attempted_at: number | null;
             /** Checked At */
             checked_at: number | null;
+            /** Error */
+            error: string | null;
+            /** Missed */
+            missed: string[];
             /** Name */
             name: string | null;
+            /** Source */
+            source: string | null;
             /** Stories */
             stories: boolean;
             /** User Id */
@@ -4948,6 +4992,8 @@ export interface components {
         };
         /** WatchOut */
         WatchOut: {
+            /** Interval Minutes */
+            interval_minutes: number;
             keywords: components["schemas"]["Keywords"];
             /** Limit */
             limit: number | null;
@@ -10199,6 +10245,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_person_api_watch_people__user_id__check_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Telegram-Init-Data": string;
+            };
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOut"];
                 };
             };
             /** @description Validation Error */

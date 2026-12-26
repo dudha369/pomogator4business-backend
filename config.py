@@ -133,8 +133,8 @@ class Settings(BaseSettings):
     USERBOT_MEDIA_TIMEOUT: int = 120  # секунд на скачивание одного файла
     # список диалогов для экрана выбора чатов: сколько запрашиваем у Telegram
     # наблюдение за профилями: лимиты Telegram не опубликованы, опрос редкий
-    WATCH_INTERVAL_HOURS: int = 6
-    WATCH_SPACING_SECONDS: int = 5
+    # интервал проверки профиля — метрика тарифа `watch_interval_minutes`
+    WATCH_SPACING_SECONDS: int = 1
     WATCH_HISTORY_DAYS: int = 90
     USERBOT_DIALOGS_MAX: int = 300
     # массовое удаление: уведомления одного чата копятся BURST_WINDOW секунд;

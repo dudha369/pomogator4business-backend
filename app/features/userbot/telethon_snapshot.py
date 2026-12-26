@@ -7,6 +7,7 @@
 (часть 2), а бот отправляет их заново."""
 
 from app.features.userbot.ub_types import UbChat, UbStory
+from app.features.watch.snapshot import put
 
 _ENTITY_TYPES = {
     "MessageEntityBold": "bold",
@@ -233,21 +234,68 @@ def _emoji(color) -> str | None:
     return str(found) if found else None
 
 
-def gifts(result) -> dict:
-    items = {}
+def _sender(result, peer) -> dict | None:
+    user_id = getattr(peer, "user_id", None)
+    user = next(
+        (u for u in getattr(result, "users", None) or [] if u.id == user_id), None
+    )
+    if user is None:
+        return None
+    name = " ".join(filter(None, (user.first_name, user.last_name)))
+    return {"id": user.id, "name": name, "username": user.username}
+
+
+def _attribute(gift, kind: str) -> str | None:
+    return next(
+        (
+            a.name
+            for a in getattr(gift, "attributes", None) or []
+            if type(a).__name__ == kind
+        ),
+        None,
+    )
+
+
+def _stamp(saved) -> int | None:
+    date = getattr(saved, "date", None)
+    return int(date.timestamp()) if date else None
+
+
+def gifts(result, items: dict | None = None) -> dict:
+    """`items` — накопленное с прошлых страниц."""
+    items = {} if items is None else items
     for saved in result.gifts:
         gift = saved.gift
+        sender = _sender(result, getattr(saved, "from_id", None))
         if type(gift).__name__ == "StarGiftUnique":
-            items[gift.slug] = {"title": f"{gift.title} #{gift.num}", "kind": "unique"}
+            put(
+                items,
+                gift.slug,
+                {
+                    "title": f"{gift.title} #{gift.num}",
+                    "kind": "unique",
+                    "from": sender,
+                    "date": _stamp(saved),
+                    "model": _attribute(gift, "StarGiftAttributeModel"),
+                    "backdrop": _attribute(gift, "StarGiftAttributeBackdrop"),
+                },
+            )
         else:
             alt = next(
                 (a.alt for a in gift.sticker.attributes if getattr(a, "alt", None)),
                 "🎁",
             )
-            items[f"{gift.id}:{int(saved.date.timestamp())}"] = {
-                "title": gift.title or alt,
-                "kind": "limited" if gift.limited else "regular",
-            }
+            put(
+                items,
+                f"{gift.id}:{int(saved.date.timestamp())}",
+                {
+                    "title": gift.title or alt,
+                    "kind": "limited" if gift.limited else "regular",
+                    "from": sender,
+                    "date": _stamp(saved),
+                    "text": getattr(getattr(saved, "message", None), "text", None),
+                },
+            )
     return {"gifts": items, "gift_total": result.count}
 
 

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.features.history import service as history
 from app.features.userbot.manager import manager
-from app.features.watch import access, keywords, queries, wake
+from app.features.watch import access, keywords, queries, runner, wake
 from app.platform.api.deps import require_user
 from bot_instance import bot
 from db.models.connection import get_connection_by_owner
@@ -24,6 +24,10 @@ class Person(BaseModel):
     username: str | None
     stories: bool
     checked_at: int | None
+    attempted_at: int | None
+    source: str | None
+    missed: list[str]
+    error: str | None
 
 
 class ChatRef(BaseModel):
@@ -41,6 +45,7 @@ class Keywords(BaseModel):
 class WatchOut(BaseModel):
     people: list[Person]
     limit: int | None
+    interval_minutes: int
     userbot: bool  # клиент юзербота работает: доступны истории и ключевые слова
     keywords: Keywords
 
@@ -61,6 +66,16 @@ class Change(BaseModel):
 class Gift(BaseModel):
     title: str
     kind: Literal["regular", "limited", "unique"]
+    sender: str | None
+    sender_url: str | None
+    text: str | None
+    model: str | None
+    backdrop: str | None
+
+
+class CheckOut(BaseModel):
+    result: Literal["ok", "failed", "cooldown", "denied", "missing"]
+    state: WatchOut
 
 
 class ProfileOut(BaseModel):
@@ -90,10 +105,15 @@ async def _state(owner_id: int) -> dict:
                 "username": (p["state"] or {}).get("username"),
                 "stories": p["stories"],
                 "checked_at": p["checked_at"],
+                "attempted_at": p["attempted_at"],
+                "source": p["source"],
+                "missed": p["missed"].split(",") if p["missed"] else [],
+                "error": p["error"],
             }
             for p in await queries.people(owner_id)
         ],
         "limit": await access.people_limit(owner_id),
+        "interval_minutes": await access.interval(owner_id) // 60,
         "userbot": manager.client(owner_id) is not None,
         "keywords": await queries.keywords(owner_id),
     }
@@ -190,7 +210,7 @@ async def get_profile(user_id: int, user: dict = Depends(require_user)):
         "bio": state.get("bio"),
         "birthday": state.get("birthday"),
         "gift_total": state.get("gift_total"),
-        "gifts": list(state.get("gifts", {}).values()),
+        "gifts": [_gift(g) for g in state.get("gifts", {}).values()],
         "collections": state.get("collections", {}),
         "music": list(state.get("music", {}).values()),
         "changes": [
@@ -198,6 +218,31 @@ async def get_profile(user_id: int, user: dict = Depends(require_user)):
             for c in await queries.changes(user["id"], user_id)
         ],
     }
+
+
+def _url(person: dict | None) -> str | None:
+    if person and person.get("username"):
+        return f"https://t.me/{person['username']}"
+    return None
+
+
+def _gift(item: dict) -> dict:
+    """Снимки до задачи 52 не знают дарителя и подписи."""
+    return {
+        "title": item["title"],
+        "kind": item["kind"],
+        "sender": (item.get("from") or {}).get("name"),
+        "sender_url": _url(item.get("from")),
+        "text": item.get("text"),
+        "model": item.get("model"),
+        "backdrop": item.get("backdrop"),
+    }
+
+
+@router.post("/watch/people/{user_id}/check", response_model=CheckOut)
+async def check_person(user_id: int, user: dict = Depends(require_user)):
+    result = await runner.check_now(bot, user["id"], user_id)
+    return {"result": result, "state": await _state(user["id"])}
 
 
 def _plain(value) -> str | None:

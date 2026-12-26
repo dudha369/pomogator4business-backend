@@ -30,7 +30,7 @@ logger = logging.getLogger("bot.userbot.events")
 _inflight: dict[tuple[str, int, int], asyncio.Task] = {}
 _download_slots: dict[int, asyncio.Semaphore] = {}
 _MAX_PARALLEL_DOWNLOADS = 2
-_PROFILE_DEBOUNCE = 600  # секунд между проверками по событию
+_PROFILE_DEBOUNCE = 15  # секунд между проверками по событию
 _PENDING_WAIT = 10  # столько удаление ждёт файл, который ещё скачивается
 
 
