@@ -12,14 +12,14 @@ from PIL import Image, ImageDraw, ImageFont
 from app.features.gifts import lottie
 from config import ROOT_DIR
 
-WIDTH, HEIGHT = 1080, 654  # пропорции карточки подарка самого Telegram
+WIDTH, HEIGHT = 1080, 580
 MODEL_SIZE = 370
 MODEL_CENTER = (WIDTH // 2, 232)
 SYMBOL_SIZE = 56
-TITLE_Y, CAPTION_Y = 515, 582  # базовые линии надписей
+TITLE_Y, CAPTION_Y = 482, 544  # базовые линии надписей
 FONTS = ROOT_DIR / "assets" / "fonts"
 STARS_ICON = ROOT_DIR / "assets" / "gifts" / "stars.tgs"  # значок Telegram Stars
-VERSION = 2  # вид карточки: входит в ключ кэша
+VERSION = 3  # вид карточки: входит в ключ кэша
 
 # обычный подарок без своих цветов: фон подбирается по самому подарку
 _NEUTRAL = ((0x3A, 0x47, 0x63), (0x1A, 0x21, 0x31), (0xFF, 0xFF, 0xFF))
@@ -257,21 +257,21 @@ def background(
         _centered(draw, TITLE_Y, [(spec.title, font, strong), (number, font, soft)])
         _caption_row(draw, spec, CAPTION_Y)
     elif spec.stars:
-        _price(layer, draw, spec, TITLE_Y + 20)
+        _price(layer, draw, spec, TITLE_Y + 8)
     canvas.alpha_composite(layer)
     return canvas
 
 
 def _price(layer, draw, spec: CardSpec, y: int) -> None:
     """Значок Telegram Stars и цена по центру."""
-    label, font = str(spec.stars), _font(78)
+    label, font = str(spec.stars), _font(52)
     width = draw.textlength(label, font=font)
-    icon = _stars_icon(76)
-    icon_width = icon.width + 18 if icon else 0
+    icon = _stars_icon(50)
+    icon_width = icon.width + 12 if icon else 0
     left = int(WIDTH / 2 - (icon_width + width) / 2)
     if icon:
         tinted = _tint(icon, spec.text, 1.0)
-        layer.alpha_composite(tinted, (left, y - 28 - icon.height // 2))
+        layer.alpha_composite(tinted, (left, y - 19 - icon.height // 2))
     draw.text((left + icon_width, y), label, font=font, fill=(*spec.text, 255),
               anchor="ls")  # fmt: skip
 
@@ -294,11 +294,3 @@ def _caption_row(draw, spec: CardSpec, y: int) -> None:
         )
         draw.text((x + 15, y - 2), pill, font=small, fill=(*spec.text, 215),
                   anchor="ls")  # fmt: skip
-
-
-def compose_frame(base: Image.Image, model: Image.Image) -> Image.Image:
-    """Кадр: неподвижная часть (RGB) + текущий кадр модели."""
-    frame = base.copy()
-    corner = (MODEL_CENTER[0] - MODEL_SIZE // 2, MODEL_CENTER[1] - MODEL_SIZE // 2)
-    frame.paste(model, corner, model)
-    return frame

@@ -93,21 +93,20 @@ async def main(ctx: Ctx) -> Screen:
     row_services = [k.status_button(loc, "mirror", st.mirror.state, "m:mirror")]
     if st.userbot:
         row_services.append(k.status_button(loc, "userbot", st.userbot.state, "m:ub"))
-    # ряды чередуются: две кнопки, одна, две, одна
     return text, k.kb(
-        row_services,
         [k.status_button(loc, "biz", st.business.state, "m:biz")],
-        [
-            k.btn(loc, "menu.btn.functions", "m:fn", "functions"),
-            k.btn(loc, "menu.btn.plan", "m:plan", "plan"),
-        ],
+        row_services,
         # длинные подписи в пару не влезают: по одной
         [k.webapp_button(loc, "menu.btn.archive", "archive", "/archive")],
-        [
-            k.btn(loc, "menu.btn.settings", "m:set", "settings"),
-            k.btn(loc, "menu.btn.guide", "m:tut", "guide"),
-        ],
         [k.webapp_button(loc, "menu.btn.app", "app")],
+        [
+            k.btn(loc, "menu.btn.guide", "m:tut", "guide"),
+            k.btn(loc, "menu.btn.plan", "m:plan", "plan"),
+        ],
+        [
+            k.btn(loc, "menu.btn.functions", "m:fn", "functions"),
+            k.btn(loc, "menu.btn.settings", "m:set", "settings"),
+        ],
     )
 
 

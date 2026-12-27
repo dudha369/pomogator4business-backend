@@ -20,7 +20,8 @@ logger = logging.getLogger("bot.gifts")
 CARD_VERSION = (
     "1"  # поднять при смене вида карточки: старые file_id перестанут подходить
 )
-_videos = BlobCache(max_entries=40)  # (mp4, длительность строкой)
+# байты живут в памяти недолго: после первой отправки повторы идут по `file_id`
+_videos = BlobCache(max_entries=8, ttl_found=600)  # (mp4, длительность строкой)
 _slot = asyncio.Semaphore(1)
 
 
@@ -58,6 +59,17 @@ async def _render(bot, spec: card.CardSpec, deadline: float):
     return await asyncio.to_thread(video.render, spec, model, symbol, deadline=deadline)
 
 
+async def cached(bot, spec: card.CardSpec) -> Ready | None:
+    """Уже готовая карточка без отрисовки, иначе None."""
+    if not settings.GIFT_VIDEO:
+        return None
+    key = _key(spec)
+    if file_id := await asset_queries.get_asset(_bot_id(bot), key, CARD_VERSION):
+        return Ready(file_id=file_id)
+    hit, blob = _videos.get(key)
+    return Ready(data=blob[0], duration=float(blob[1])) if hit and blob else None
+
+
 async def ready(bot, spec: card.CardSpec) -> Ready | None:
     """Карточка для отправки или None (выключено, не вышло, не успели)."""
     if not settings.GIFT_VIDEO:
@@ -71,8 +83,9 @@ async def ready(bot, spec: card.CardSpec) -> Ready | None:
         return Ready(data=blob[0], duration=float(blob[1])) if blob else None
     limit = settings.GIFT_VIDEO_TIMEOUT
     try:
-        async with asyncio.timeout(limit + 5):  # очередь тоже входит в срок
-            async with _slot:
+        # ждём очередь вне срока: иначе подарок в очереди считался бы неудачным
+        async with _slot:
+            async with asyncio.timeout(limit + 5):
                 result = await _render(bot, spec, time.monotonic() + limit)
     except Exception:
         logger.exception("Карточка подарка не собралась")

@@ -184,11 +184,6 @@ async def cmd_start(
             await message.delete()
         except Exception:
             log_suppressed("app/features/menu/bot.py:delete_start", benign=True)
-    if command.args and command.args.startswith("g_"):  # подарок из сводки
-        from app.features.watch.bot import open_gift  # лениво: watch зовёт menu
-
-        await open_gift(message, bot, command.args)
-        return
     await state.update_data(pending=arg.screen if arg else None)
     if not await service.reply_keyboard_enabled(user.id):
         await _drop_reply_keyboard(message)
@@ -287,8 +282,8 @@ async def _toggle_module(user_id: int, module: str) -> str:
 
 _RK_SCREENS = {
     "menu.rk.menu": "main",
-    "menu.rk.fn": "fn",
     "menu.rk.plan": "plan",
+    "menu.rk.fn": "fn",
     "menu.rk.set": "set",
 }
 _RK_ICONS = {"main": "home", "fn": "functions", "plan": "plan", "set": "settings"}

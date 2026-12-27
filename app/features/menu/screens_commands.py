@@ -31,7 +31,7 @@ async def groups(ctx: Ctx) -> Screen:
         for g in catalog.GROUP_ORDER
         if g in overview
     ]
-    buttons.insert(1, k.btn(loc, "menu.btn.watch", "wt:hub", "eye"))
+    buttons.append(k.btn(loc, "menu.btn.watch", "wt:hub", "eye"))
     return t("menu.fn.title", loc), k.kb(*zigzag(buttons), k.back(loc))
 
 

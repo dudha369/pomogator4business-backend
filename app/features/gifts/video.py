@@ -7,7 +7,7 @@ from pathlib import Path
 
 from app.features.gifts import card, lottie
 
-FPS = 30
+FPS = 24
 MAX_SECONDS = 3.0
 
 
@@ -32,17 +32,25 @@ def render(
             symbol_image = symbol.frame_at(0, 128)
     first = model.frame_at(0, card.MODEL_SIZE)
     base = card.background(spec, symbol_image, first).convert("RGB")
+    size = f"{card.MODEL_SIZE}x{card.MODEL_SIZE}"
+    x, y = (c - card.MODEL_SIZE // 2 for c in card.MODEL_CENTER)
+    # фон читается один раз, по трубе идёт только область подарка: в разы меньше работы
+    graph = (
+        f"[0]format=yuv420p,loop=loop=-1:size=1,fps={FPS}[bg];"
+        f"[bg][1]overlay={x}:{y}:shortest=1"
+    )
 
     seconds = min(model.seconds, MAX_SECONDS)
     count = max(int(seconds * FPS), 1)
     with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "card.mp4"
+        out, still = Path(tmp) / "card.mp4", Path(tmp) / "base.png"
+        base.save(still, compress_level=1)
         process = subprocess.Popen(
             [
-                "ffmpeg", "-y", "-loglevel", "error",
-                "-f", "rawvideo", "-pix_fmt", "rgb24",
-                "-s", f"{card.WIDTH}x{card.HEIGHT}", "-r", str(FPS), "-i", "-",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+                "ffmpeg", "-y", "-loglevel", "error", "-i", str(still),
+                "-f", "rawvideo", "-pix_fmt", "rgba", "-s", size,
+                "-r", str(FPS), "-i", "-", "-filter_complex", graph,
+                "-c:v", "libx264", "-preset", "superfast", "-crf", "22",
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
                 str(out),
             ],
@@ -55,10 +63,8 @@ def render(
                 if time.monotonic() > deadline:
                     process.kill()
                     return None
-                frame = card.compose_frame(
-                    base, model.frame_at(i / FPS, card.MODEL_SIZE)
-                )
-                process.stdin.write(frame.tobytes())
+                frame = model.frame_at(i / FPS, card.MODEL_SIZE)
+                process.stdin.write(frame.convert("RGBA").tobytes())
             process.stdin.close()
             process.wait(timeout=max(deadline - time.monotonic(), 1))
         except (BrokenPipeError, subprocess.TimeoutExpired):

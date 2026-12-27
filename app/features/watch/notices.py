@@ -1,6 +1,7 @@
 """Уведомления владельцу: изменения профиля, истории, ключевые слова."""
 
 import logging
+import time
 import unicodedata
 from datetime import UTC, datetime
 
@@ -18,6 +19,7 @@ from app.platform.telegram.mentions import format_mention
 from db.models.user_locale import get_locale
 
 MAX_MESSAGES = 10  # за одну проверку; остальное — в сводке
+LATE = 600
 
 logger = logging.getLogger("bot.watch.notices")
 
@@ -51,6 +53,13 @@ def when(timestamp: int, fmt: str = "d") -> str:
     return f'<tg-time unix="{int(timestamp)}" format="{fmt}">{fallback}</tg-time>'
 
 
+def gift_emoji_id(item: dict) -> str | None:
+    """Премиум-эмодзи самого подарка, если он у него есть."""
+    gift = (item.get("media") or {}).get("gift") or {}
+    sticker = gift.get("sticker") or (gift.get("model") or {}).get("sticker") or {}
+    return sticker.get("custom_emoji_id")
+
+
 def gift_icon(item: dict) -> str:
     """Эмодзи самого подарка: премиум, если он у подарка есть (NFT и временные тоже)."""
     gift = (item.get("media") or {}).get("gift") or {}
@@ -74,8 +83,13 @@ def gift_head(title: str, who: str, item: dict, locale: str) -> str:
             else t("watch.gift.anonymous", locale)
         )
         lines.append(t("watch.gift.from", locale, name=name))
-    if item.get("date"):
-        lines.append(t("watch.gift.date", locale, date=when(item["date"])))
+    date, seen = item.get("date"), item.get("seen_at")
+    if date:
+        lines.append(t("watch.gift.date", locale, date=when(date)))
+    if seen and title == "gift_removed":
+        lines.append(t("watch.gift.gone_at", locale, date=when(seen, "dt")))
+    elif seen and date and seen - date > LATE:  # заметили сильно позже подарка
+        lines.append(t("watch.gift.seen_at", locale, date=when(seen, "dt")))
     return "\n".join(line for line in lines if line is not None)
 
 
@@ -95,6 +109,7 @@ async def send_gift(bot, chat_id, locale, title, who, item, markup) -> None:
         gift_head(title, who, item, locale),
         gift_quote(item),
         markup,
+        placeholder=f"{gift_icon(item)} {t('watch.gift.drawing', locale)}",
     )
 
 
@@ -175,15 +190,17 @@ def _items(changes: list) -> list[tuple[dict, object, object]]:
 
 
 async def _send_one(bot, chat_id, locale, who, markup, change, value, file_id):
-    field = change["field"]
+    # «photo» — записи до появления списка фото
+    field = {"photo": "photo_main"}.get(change["field"], change["field"])
     if field.startswith("gift_"):
         title = field
         if field == "gift_added":
             title = f"gift_{value.get('origin', 'new')}"
+        value = {"seen_at": change.get("ts"), **value}
         await send_gift(bot, chat_id, locale, title, who, value, markup)
         return
     text = _head(field, who, locale)
-    if field.startswith("photo_"):
+    if field.startswith("photo_") and change["field"] != "photo":
         await bot.send_photo(
             chat_id=chat_id,
             photo=value,
@@ -210,11 +227,21 @@ async def _send_one(bot, chat_id, locale, who, markup, change, value, file_id):
     )
 
 
+async def send_entry(
+    bot, chat_id, locale, who, markup, change: dict, index: int
+) -> None:
+    """Одна запись сводки тем же видом, что и уведомление."""
+    entries = _items([change])
+    _, value, file_id = entries[min(index, len(entries) - 1)]
+    await _send_one(bot, chat_id, locale, who, markup, change, value, file_id)
+
+
 async def send_changes(bot, owner_id: int, user_id: int, state: dict, changes: list):
     locale = await get_locale(owner_id)
     who = mention(state, user_id)
     markup = notice_markup(user_id, locale)
-    items = _items(changes)
+    now = int(time.time())
+    items = _items([{"ts": now, **change} for change in changes])
     for change, value, file_id in items[:MAX_MESSAGES]:
         try:
             await _send_one(bot, owner_id, locale, who, markup, change, value, file_id)

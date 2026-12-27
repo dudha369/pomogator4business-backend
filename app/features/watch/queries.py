@@ -72,6 +72,16 @@ async def request_check(owner_id: int, user_id: int, older_than: int | None = No
     return await query.update(next_check_at=0)
 
 
+async def retry_failed(owner_id: int, user_id: int, older_than: int) -> int:
+    """Человек написал: бот снова мог «увидеть» профиль, не ждём расписания."""
+    return await WatchedPerson.filter(
+        owner_id=owner_id,
+        user_id=user_id,
+        fails__gt=0,
+        attempted_at__lt=older_than,
+    ).update(next_check_at=0)
+
+
 async def record_success(row_id: int, now: int, source: str, missed: list) -> None:
     await WatchedPerson.filter(id=row_id).update(
         attempted_at=now,
