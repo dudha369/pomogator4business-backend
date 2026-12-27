@@ -510,8 +510,8 @@ async def test_reply_keyboard_toggle_in_settings(database):
     assert message.sent[-1]["text"] == "." and not message.removed
     assert [b.text for row in keyboard.keyboard for b in row] == [
         "Меню",
-        "Функционал",
         "Тариф",
+        "Функционал",
         "Настройки",
     ]
     assert keyboard.is_persistent

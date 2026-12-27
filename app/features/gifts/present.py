@@ -14,6 +14,7 @@ from aiogram.types import (
 
 from app.features.archive.render.rich import paragraphs, spacer_block
 from app.features.gifts import card, service
+from config import settings
 
 logger = logging.getLogger("bot.gifts")
 
@@ -69,42 +70,72 @@ def _animation_file_id(sent) -> str | None:
     return None
 
 
+def _blocks(head: str, quote: str | None, middle) -> list:
+    blocks = [*paragraphs(head), spacer_block(), middle]
+    if quote:
+        blocks.append(InputRichBlockBlockQuotation(blocks=paragraphs(quote)))
+    return blocks
+
+
+async def _send_blocks(bot, chat_id, blocks: list, markup):
+    return await bot.send_rich_message(
+        chat_id=chat_id,
+        rich_message=InputRichMessage(blocks=blocks, skip_entity_detection=True),
+        reply_markup=markup,
+    )
+
+
+async def _drop(bot, chat_id, message) -> None:
+    if message is None:
+        return
+    try:
+        await bot.delete_message(chat_id=chat_id, message_id=message.message_id)
+    except Exception:
+        logger.warning("Заглушка подарка не удалена", exc_info=True)
+
+
 async def send_rich(
-    bot, chat_id, payload: dict | None, head: str, quote: str | None, markup
+    bot,
+    chat_id,
+    payload: dict | None,
+    head: str,
+    quote: str | None,
+    markup,
+    placeholder: str | None = None,
 ) -> None:
     """Одним Rich-сообщением: строки заголовка, отступ, карточка, цитата, кнопки.
+
+    Пока карточка рисуется, на её месте `placeholder`; готовое уходит новым
+    сообщением, заглушка удаляется (правка Rich теряет премиум-эмодзи).
     Не вышло (нет карточки, отказ Telegram) — обычный вид из `send`."""
     spec = card.spec_from_payload(payload)
     if spec:
+        waiting = None
         try:
-            ready = await service.ready(bot, spec)
+            ready = await service.cached(bot, spec)
+            if ready is None and placeholder and settings.GIFT_VIDEO:
+                middle = paragraphs(placeholder)[0]
+                waiting = await _send_blocks(
+                    bot, chat_id, _blocks(head, quote, middle), markup
+                )
+            ready = ready or await service.ready(bot, spec)
             if ready is not None:
                 media = ready.file_id or BufferedInputFile(ready.data, "gift.mp4")
-                blocks = [
-                    *paragraphs(head),
-                    spacer_block(),
-                    InputRichBlockAnimation(
-                        animation=InputMediaAnimation(
-                            media=media, width=card.WIDTH, height=card.HEIGHT
-                        )
-                    ),
-                ]
-                if quote:
-                    blocks.append(
-                        InputRichBlockBlockQuotation(blocks=paragraphs(quote))
+                animation = InputRichBlockAnimation(
+                    animation=InputMediaAnimation(
+                        media=media, width=card.WIDTH, height=card.HEIGHT
                     )
-                sent = await bot.send_rich_message(
-                    chat_id=chat_id,
-                    rich_message=InputRichMessage(
-                        blocks=blocks, skip_entity_detection=True
-                    ),
-                    reply_markup=markup,
                 )
+                sent = await _send_blocks(
+                    bot, chat_id, _blocks(head, quote, animation), markup
+                )
+                await _drop(bot, chat_id, waiting)
                 file_id = ready.data is not None and _animation_file_id(sent)
                 if file_id:
                     await service.remember(bot, spec, file_id)
                 return
         except Exception:
             logger.warning("Rich с подарком не отправлен", exc_info=True)
+        await _drop(bot, chat_id, waiting)
     caption = f"{head}\n<blockquote>{quote}</blockquote>" if quote else head
     await send(bot, chat_id, payload, caption, markup)

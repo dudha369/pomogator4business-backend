@@ -1,7 +1,10 @@
 """«Наблюдение» в чате с ботом: `/watch`, экраны `wt:*`, добавление человека
 (контакт, выбор из списка, пересланное сообщение) и ключевые слова."""
 
+import contextlib
+
 from aiogram import Bot, F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -18,7 +21,6 @@ from app.features.menu import keyboards as k
 from app.features.menu import media
 from app.features.menu import service as menu_service
 from app.features.watch import (
-    access,
     keywords,
     notices,
     queries,
@@ -87,29 +89,13 @@ async def _delete(message) -> None:
 async def _present(bot: Bot, message: Message, screen, *, edit: bool = True):
     text, markup = screen
     # Rich и медиа в обычный текст не превращаются: новое сообщение вместо старого
-    replace = edit and (
-        getattr(message, "rich_message", None) or getattr(message, "animation", None)
+    replace = edit and any(
+        getattr(message, kind, None)
+        for kind in ("rich_message", "animation", "photo", "audio")
     )
     await media.present(bot, message, "watch", text, markup, edit=edit and not replace)
     if replace:
         await _delete(message)
-
-
-async def open_gift(message: Message, bot: Bot, arg: str) -> None:
-    """Ссылка из сводки: `/start g_<запись>_<номер>`."""
-    owner_id = message.from_user.id
-    locale = await get_locale(owner_id)
-    parts = arg.split("_")[1:]
-    if len(parts) != 2 or not all(p.isdigit() for p in parts):
-        return
-    if not await access.allowed(owner_id):
-        return
-    found = await screens.linked_gift(owner_id, locale, *map(int, parts))
-    if found is None:
-        await message.answer(t("watch.ui.check.missing", locale))
-        return
-    who, title, item, markup = found
-    await notices.send_gift(bot, owner_id, locale, title, who, item, markup)
 
 
 @router.message(Command("watch"), F.chat.type == "private")
@@ -160,29 +146,26 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
     elif action == "p":
         screen = await screens.card(owner_id, locale, *numbers)
     elif action == "s":
-        me = await bot.me()
-        screen = await screens.summary(
-            owner_id, locale, *numbers, bot_username=me.username
-        )
+        screen = await screens.summary(owner_id, locale, *numbers)
+    elif action == "e":
+        await _show_entry(call, bot, owner_id, locale, *numbers)
+        return
     elif action == "lg":
         found = await screens.lost_gift(owner_id, locale, *numbers)
         if found is None:
             await call.answer(t("watch.ui.toast.no_lost", locale))
             return
-        await call.answer(t("watch.ui.toast.loading", locale))
-        who, item, markup = found
-        await notices.send_gift(
-            bot, owner_id, locale, "gift_removed", who, item, markup
-        )
+        await call.answer()
+        who, change, index, markup = found
         await _delete(call.message)
+        await notices.send_entry(bot, owner_id, locale, who, markup, change, index)
         return
     elif action == "c":
-        await call.answer(t("watch.ui.toast.checking", locale))
         result = await runner.check_now(bot, owner_id, numbers[0])
         screen = await screens.card(owner_id, locale, *numbers)
         await _present(bot, call.message, screen)
-        if result != "ok":
-            await call.message.answer(t(f"watch.ui.check.{result}", locale))
+        with contextlib.suppress(TelegramBadRequest):  # долгая проверка: окно закрыто
+            await call.answer(t(f"watch.ui.check.{result}", locale))
         return
     elif action in ("st", "pa"):
         person = await queries.person(owner_id, numbers[0])
@@ -224,6 +207,25 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
 
     await _present(bot, call.message, screen)
     await call.answer(toast)
+
+
+async def _show_entry(
+    call, bot, owner_id, locale, user_id, back_page, page, change_id, index
+) -> None:
+    """Событие из сводки: тем же видом, что уведомление, с «Назад» к той же странице."""
+    try:
+        found = await screens.entry(owner_id, locale, change_id, index)
+    except LookupError:
+        await call.answer(t("watch.ui.toast.not_saved", locale), show_alert=True)
+        return
+    if found is None:
+        await call.answer(t("watch.ui.check.missing", locale))
+        return
+    await call.answer()
+    who, change = found
+    markup = k.kb(k.back(locale, f"wt:s:{user_id}:{back_page}:{page}"))
+    await _delete(call.message)
+    await notices.send_entry(bot, owner_id, locale, who, markup, change, index)
 
 
 async def _on_notice(call, owner_id, locale, action, numbers) -> None:

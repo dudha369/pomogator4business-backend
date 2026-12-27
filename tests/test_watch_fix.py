@@ -21,6 +21,7 @@ from app.features.watch import (
     access,
     bot_source,
     notices,
+    pipeline,
     queries,
     runner,
     screens,
@@ -354,8 +355,11 @@ async def test_people_are_buttons_with_a_pager(connection):
         await queries.add(OWNER_ID, user_id)
     text, markup = await screens.people_list(OWNER_ID, "ru", 0)
     assert sum(d.startswith("wt:p:") for d in datas(markup)) == screens.PEOPLE_PAGE
-    assert [b.text for b in markup.inline_keyboard[-3]] == ["\u2800", "1/2", "\u2800"]
-    assert datas(markup)[-2:] == ["wt:add", "wt:hub"]
+    assert [b.text for b in markup.inline_keyboard[-2]] == ["\u2800", "1/2", "\u2800"]
+    assert [b.callback_data for b in markup.inline_keyboard[-1]] == [
+        "wt:hub",
+        "wt:add",
+    ]
     _, second = await screens.people_list(OWNER_ID, "ru", 1)
     assert sum(d.startswith("wt:p:") for d in datas(second)) == 1
 
@@ -410,23 +414,44 @@ async def test_every_screen_renders(connection, locale):
         assert "·" not in text
 
 
-async def test_summary_links_to_gift_and_lost_list(connection):
+async def test_summary_is_buttons_with_time_first(connection):
     row = await watched()
     bot = Bot()
     await runner.attempt(bot, row, 60)
     bot.gift_pages = [[gift(2)]]
     await runner.attempt(bot, row, 60)
-    text, _ = await screens.summary(OWNER_ID, "ru", PERSON, 0, bot_username="b")
-    assert "https://t.me/b?start=g_" in text
-    change_id, index = text.split("start=g_")[1].split('"')[0].split("_")
-    who, title, item, _ = await screens.linked_gift(
-        OWNER_ID, "ru", int(change_id), int(index)
-    )
-    assert item["kind"] == "regular" and title.startswith("gift_")
-    assert await screens.linked_gift(OWNER_ID + 1, "ru", int(change_id), 0) is None
-    _, lost, markup = await screens.lost_gift(OWNER_ID, "ru", PERSON, 0, 0)
-    assert lost["media"]["gift"]["sticker"]["file_id"] == "st1"
+    text, markup = await screens.summary(OWNER_ID, "ru", PERSON, 0)
+    assert "start=" not in text
+    events = [
+        b for r in markup.inline_keyboard for b in r if "wt:e:" in r[0].callback_data
+    ]
+    assert len(events) == 2 and events[0].text[2] == "."  # «дд.мм чч:мм …»
+    *_, change_id, index = events[0].callback_data.split(":")
+    who, change = await screens.entry(OWNER_ID, "ru", int(change_id), int(index))
+    assert change["field"].startswith("gift_")
+    assert await screens.entry(OWNER_ID + 1, "ru", int(change_id), 0) is None
+    _, lost, number, markup = await screens.lost_gift(OWNER_ID, "ru", PERSON, 0, 0)
+    assert lost["old"][number]["media"]["gift"]["sticker"]["file_id"] == "st1"
     assert f"wt:p:{PERSON}:0" in datas(markup)
+
+
+async def test_record_saved_without_details_is_not_shown_as_a_gift(connection):
+    await watched()
+    old = {"title": "🌹", "kind": "regular"}  # формат до задачи 52
+    change = {"field": "gift_removed", "old": [old], "new": None}
+    await queries.add_changes(OWNER_ID, PERSON, [change], int(time.time()))
+    assert await screens.lost_gift(OWNER_ID, "ru", PERSON, 0, 0) is None
+    saved = (await queries.changes(OWNER_ID, PERSON, limit=1))[0]
+    with pytest.raises(LookupError):
+        await screens.entry(OWNER_ID, "ru", saved["id"], 0)
+
+
+def test_late_detection_is_shown_next_to_the_gift_date():
+    item = {"title": "🌹", "kind": "regular", "date": 1000, "seen_at": 100_000}
+    assert "Замечен" in notices.gift_head("gift_old", "Ann", item, "ru")
+    fresh = {**item, "seen_at": 1060}
+    assert "Замечен" not in notices.gift_head("gift_new", "Ann", fresh, "ru")
+    assert "Пропал:" in notices.gift_head("gift_removed", "Ann", fresh, "ru")
 
 
 # --- фото, музыка, пауза ----------------------------------------------------------
@@ -465,7 +490,7 @@ async def test_paused_person_is_not_checked(connection):
     await queries.set_paused(OWNER_ID, PERSON, True)
     assert await queries.next_due() is None
     _, markup = await screens.people_list(OWNER_ID, "ru")
-    assert markup.inline_keyboard[0][0].style is None
+    assert markup.inline_keyboard[0][0].style == "primary"
     await queries.set_paused(OWNER_ID, PERSON, False)
     assert (await queries.next_due())["next_check_at"] == 0
 
@@ -626,5 +651,72 @@ async def test_old_photo_records_still_have_a_title(connection):
     await watched()
     change = {"field": "photo", "old": "a", "new": "b"}
     await queries.add_changes(OWNER_ID, PERSON, [change], int(time.time()))
-    text, _ = await screens.summary(OWNER_ID, "ru", PERSON, 0)
-    assert "основное фото" in text and "watch." not in text
+    _, markup = await screens.summary(OWNER_ID, "ru", PERSON, 0)
+    assert markup.inline_keyboard[0][0].text.endswith("основное фото")
+
+
+async def test_message_from_a_hidden_person_retries_at_once(connection):
+    row = await watched()
+    await WatchedPerson.filter(id=row["id"]).update(
+        fails=3, attempted_at=int(time.time()) - 120, next_check_at=10**10
+    )
+    user = types.SimpleNamespace(
+        id=PERSON, first_name="Ann", last_name=None, username=None
+    )
+    await pipeline.note_sender(OWNER_ID, user)
+    assert (await queries.next_due())["next_check_at"] == 0
+
+
+async def test_queued_render_is_not_counted_as_failed(connection, monkeypatch):
+    monkeypatch.setattr(settings, "GIFT_VIDEO_TIMEOUT", -4)  # срок рендера 1 с
+
+    async def slow(bot, spec, deadline):
+        await asyncio.sleep(0.7)
+        return b"mp4", 3.0
+
+    monkeypatch.setattr(service_ready, "_render", slow)
+    specs = [
+        card.spec_from_payload(
+            {
+                "gift": {
+                    "star_count": n,
+                    "sticker": {
+                        "file_id": "s",
+                        "file_unique_id": f"q{n}",
+                        "is_animated": True,
+                    },
+                }
+            }
+        )
+        for n in (1, 2)
+    ]
+    bot = types.SimpleNamespace(id=1)
+    done = await asyncio.gather(*(service_ready.ready(bot, s) for s in specs))
+    assert all(done)
+
+
+async def test_placeholder_is_shown_while_drawing_and_then_removed(
+    connection, monkeypatch
+):
+    sent, deleted = [], []
+
+    async def ready(bot, spec):
+        assert len(sent) == 1  # заглушка уже в чате
+        return service_ready.Ready(file_id="mp4")
+
+    async def send_rich_message(**kwargs):
+        sent.append([block.type for block in kwargs["rich_message"].blocks])
+        return types.SimpleNamespace(message_id=len(sent))
+
+    async def delete_message(chat_id, message_id):
+        deleted.append(message_id)
+
+    monkeypatch.setattr(service_ready, "ready", ready)
+    bot = types.SimpleNamespace(
+        id=1, send_rich_message=send_rich_message, delete_message=delete_message
+    )
+    sticker = {"file_id": "s", "file_unique_id": "ph", "is_animated": True}
+    payload = {"gift": {"star_count": 25, "sticker": sticker}}
+    await present.send_rich(bot, OWNER_ID, payload, "a", None, None, "wait")
+    assert sent[0][-1] == "paragraph" and sent[1][-1] == "animation"
+    assert deleted == [1]

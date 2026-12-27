@@ -1,5 +1,7 @@
 """Смена имени или username видна сразу по сообщению собеседника (без юзербота)."""
 
+import time
+
 from app.features.watch import queries, wake
 
 _seen: dict[tuple[int, int], tuple] = {}
@@ -13,6 +15,8 @@ async def note_sender(owner_id: int, user) -> None:
     _seen[(owner_id, user.id)] = current
     if previous is not None and previous != current:
         await queries.request_check(owner_id, user.id)
+        wake.nudge()
+    elif await queries.retry_failed(owner_id, user.id, int(time.time()) - 60):
         wake.nudge()
 
 
