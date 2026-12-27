@@ -1,15 +1,17 @@
 """Наблюдение: надёжность проверки, частота, подарки, экраны бота (задача 52)."""
 
 import asyncio
+import colorsys
 import itertools
 import logging
+import re
 import time
 import types
 
 import pytest
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.methods import GetChat
-from aiogram.types import MessageOriginHiddenUser
+from aiogram.types import MessageOriginHiddenUser, ReplyKeyboardRemove
 from PIL import Image
 
 from app.features.gifts import card, prerender, present
@@ -292,10 +294,16 @@ async def test_add_person_results(connection, monkeypatch):
 
 class State:
     def __init__(self):
-        self.value = "waiting"
+        self.value, self.data = "waiting", {}
 
     async def set_state(self, value):
         self.value = value
+
+    async def get_data(self):
+        return dict(self.data)
+
+    async def update_data(self, **kwargs):
+        self.data.update(kwargs)
 
 
 def message(**extra):
@@ -305,9 +313,19 @@ def message(**extra):
         answers.append((text, kwargs.get("reply_markup")))
         return types.SimpleNamespace(message_id=len(answers))
 
+    removed = []
+
+    async def delete():
+        removed.append(True)
+
     user = types.SimpleNamespace(id=OWNER_ID)
     return types.SimpleNamespace(
-        from_user=user, answer=answer, answers=answers, **extra
+        from_user=user,
+        answer=answer,
+        answers=answers,
+        delete=delete,
+        removed=removed,
+        **extra,
     )
 
 
@@ -424,7 +442,8 @@ async def test_summary_is_buttons_with_time_first(connection):
     events = [
         b for r in markup.inline_keyboard for b in r if "wt:e:" in r[0].callback_data
     ]
-    assert len(events) == 2 and events[0].text[2] == "."  # «дд.мм чч:мм …»
+    assert len(events) == 2 and events[0].text[2] == ":"  # сегодняшнее — «чч:мм | …»
+    assert " | " in events[0].text
     *_, change_id, index, category = events[0].callback_data.split(":")
     assert category == "0"
     who, change = await screens.entry(OWNER_ID, "ru", int(change_id), int(index))
@@ -596,7 +615,7 @@ async def test_each_change_is_a_separate_message(connection, monkeypatch):
     texts = [m["text"] for m in bot.sent]
     assert len(texts) == 4  # имя, два подарка, один пропавший
     assert "Сменил имя" in texts[0]
-    assert "<b>Было:</b> <u>Ann</u>" in texts[0]
+    assert "<b>Было:</b> <code>Ann</code>" in texts[0]
     assert "Новый подарок" in texts[1] and "for you" in texts[1]
     assert 'href="tg://user?id=5"' in texts[1]
     assert "пропал" in texts[3]
@@ -645,13 +664,21 @@ async def test_removed_photo_is_sent_back(connection):
 # --- карточка подарка и стрелки ---------------------------------------------------
 
 
-def test_card_background_follows_the_gift_colour():
-    red = Image.new("RGBA", (32, 32), (230, 40, 60, 255))
-    center, edge = card.palette(red)
-    assert center[0] > center[1] and center[0] > center[2]
-    assert sum(edge) < sum(center)
-    grey = Image.new("RGBA", (32, 32), (128, 128, 128, 255))
-    assert card.palette(grey) == (card._NEUTRAL[0], card._NEUTRAL[1])
+def test_background_differs_between_gifts_and_contrasts_with_them():
+    pink = Image.new("RGBA", (32, 32), (230, 40, 150, 255))
+    hue = card.dominant_hue(pink)
+    centers = {card.palette(pink, f"gift{n}")[0] for n in range(40)}
+    assert len(centers) > 4  # у разных подарков разные фоны
+    for center in centers:
+        other = colorsys.rgb_to_hsv(*(v / 255 for v in center))[0]
+        assert min(abs(other - hue), 1 - abs(other - hue)) > 0.1
+    assert card.palette(pink, "a") == card.palette(pink, "a")
+
+
+def test_dominant_hue_is_not_an_average_of_two_colours():
+    image = Image.new("RGBA", (48, 48), (230, 40, 150, 255))  # розовый
+    image.paste((240, 210, 20, 255), (0, 0, 48, 12))  # жёлтая лента
+    assert card.dominant_hue(image) > 0.8  # розовый, а не бурый между ними
 
 
 def test_stars_icon_is_the_telegram_one_and_loads():
@@ -669,7 +696,7 @@ async def test_old_photo_records_still_have_a_title(connection):
     change = {"field": "photo", "old": "a", "new": "b"}
     await queries.add_changes(OWNER_ID, PERSON, [change], int(time.time()))
     _, markup = await screens.summary(OWNER_ID, "ru", PERSON, 0)
-    assert markup.inline_keyboard[0][0].text.endswith("основное фото")
+    assert markup.inline_keyboard[0][0].text.endswith("аватар (гл.)")
 
 
 async def test_message_from_a_hidden_person_retries_at_once(connection):
@@ -739,26 +766,62 @@ async def test_placeholder_is_shown_while_drawing_and_then_removed(
     assert deleted == [1]
 
 
-async def test_unique_gift_uses_telegram_preview_and_links_to_it(connection):
+@pytest.mark.parametrize(
+    "title", ["gift_new", "gift_old", "gift_returned", "gift_removed"]
+)
+def test_only_the_word_gift_links_to_the_collectible(title):
+    item = {
+        "title": "Snake Box #1",
+        "kind": "unique",
+        "media": {"gift": {"name": "SnakeBox-1"}},
+    }
+    head = notices.gift_head(title, "Ann", item, "ru").split("\n")[0]
+    assert head.count('<a href="https://t.me/nft/SnakeBox-1">') == 1
+    word = re.search(r'<a href="[^"]+">([^<]+)</a>', head)[1]
+    assert word.lower() == "подарок"
+
+
+async def test_empty_section_is_a_stub_button(connection):
+    await watched()
+    text, markup = await screens.summary(OWNER_ID, "ru", PERSON, 0, cat=2)
+    stub = markup.inline_keyboard[0][0]
+    assert (stub.callback_data, stub.text) == ("wt:noop", "Изменений пока не было.")
+    assert "Изменений" not in text
+
+
+async def test_avatar_change_is_a_rich_message(connection):
     sent = []
 
-    async def send_message(**kwargs):
-        sent.append(kwargs)
+    async def send_rich_message(**kwargs):
+        sent.append([b.type for b in kwargs["rich_message"].blocks])
 
-    item = {
-        "title": "Snake Box #128875",
-        "kind": "unique",
-        "from": None,
-        "date": 1000,
-        "media": {"gift": {"name": "SnakeBox-128875"}},
-    }
-    bot = types.SimpleNamespace(send_message=send_message)
-    await notices.send_gift(bot, OWNER_ID, "ru", "gift_removed", "Ann", item, None)
-    url = "https://t.me/nft/SnakeBox-128875"
-    text = sent[0]["text"]
-    assert sent[0]["link_preview_options"].url == url
-    assert f'<a href="{url}">Подарок пропал из профиля</a>' in text
-    assert "анонимно" not in text and "Snake Box" not in text
+    bot = types.SimpleNamespace(send_rich_message=send_rich_message)
+    change = {"field": "photo_added", "old": None, "new": ["file-a"]}
+    await notices.send_changes(bot, OWNER_ID, PERSON, {"name": "Ann"}, [change])
+    assert sent[0][-1] == "photo"
+
+
+class Chat(Bot):
+    def __init__(self):
+        super().__init__()
+        self.deleted = []
+
+    async def delete_message(self, chat_id, message_id):
+        self.deleted.append(message_id)
+
+
+async def test_cancel_removes_the_question_and_leaves_no_new_messages(connection):
+    bot, state, msg = Chat(), State(), message()
+    state.data["picker"] = 41
+    await watch_bot.on_cancel_add(msg, state, bot)
+    assert bot.deleted == [41] and msg.removed and not msg.answers
+    assert state.value is None and state.data["picker"] is None
+
+
+async def test_cancel_on_a_stale_keyboard_still_removes_it(connection):
+    msg = message()  # после перезапуска вопрос уже неизвестен
+    await watch_bot.on_cancel_add(msg, State(), Chat())
+    assert isinstance(msg.answers[0][1], ReplyKeyboardRemove)
 
 
 def test_empty_value_is_plain_italic_not_a_quote():

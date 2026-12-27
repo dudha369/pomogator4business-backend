@@ -8,7 +8,10 @@ def apply(old, new: dict, changes: list, since) -> None:
     snapshot.mark_gifts(old, new, since)
     for change in changes:
         field = change["field"]
-        if field in ("music_added", "music_removed"):
+        if field == "music_order":
+            files = new.get("music_media", {})
+            change["media"] = [files.get(key) for key in new.get("music", {})]
+        elif field in ("music_added", "music_removed"):
             now, was = new, old
             if field == "music_removed":
                 now, was = old, new

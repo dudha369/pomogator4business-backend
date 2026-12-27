@@ -106,6 +106,7 @@ async def cmd_watch(message: Message, state: FSMContext, bot: Bot):
     user_id = message.from_user.id
     await menu_service.register(user_id)
     await state.set_state(None)
+    await _drop_picker(bot, user_id, state)
     screen = await screens.hub(user_id, await get_locale(user_id))
     await _present(bot, message, screen, edit=False)
 
@@ -151,6 +152,11 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
     numbers = [int(a) for a in args]
     await state.set_state(None)
     toast = None
+    if action == "noop":
+        await call.answer()
+        return
+    if action != "add":
+        await _drop_picker(bot, owner_id, state)  # ушли с выбора человека
 
     if action in ("np", "nd", "ndy", "nk"):  # кнопки под уведомлением
         await _on_notice(call, owner_id, locale, action, numbers)
@@ -187,7 +193,7 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
         screen = await screens.people_list(owner_id, locale, numbers[1])
     elif action == "add":
         await state.set_state(WatchState.waiting_person)
-        await _ask_person(call.message, locale, "watch.ui.add")
+        await _ask_person(bot, call.message, owner_id, state, locale, "watch.ui.add")
         await call.answer()
         return
     elif action == "kw":
@@ -261,33 +267,61 @@ async def _on_notice(call, owner_id, locale, action, numbers) -> None:
     await call.answer(toast)
 
 
-async def _ask_person(message, locale: str, key: str) -> None:
-    """Вопрос или отказ вместе с клавиатурой выбора: можно сразу пробовать снова."""
-    await message.answer(
+async def _drop_picker(bot: Bot, chat_id: int, state: FSMContext) -> bool:
+    """Удаляет вопрос «Кого добавить?»: вместе с ним клиент прячет и клавиатуру."""
+    message_id = (await state.get_data()).get("picker")
+    if not message_id:
+        return False
+    await state.update_data(picker=None)
+    try:
+        await bot.delete_message(chat_id=chat_id, message_id=message_id)
+    except Exception:
+        log_suppressed("watch/bot.py:_drop_picker", benign=True)
+        return False
+    return True
+
+
+async def _ask_person(
+    bot, message, chat_id: int, state: FSMContext, locale: str, key: str
+) -> None:
+    """Вопрос или отказ вместе с клавиатурой выбора; прежний вопрос заменяется."""
+    await _drop_picker(bot, chat_id, state)
+    sent = await message.answer(
         t(key, locale), reply_markup=picker_keyboard(locale), parse_mode="html"
     )
+    await state.update_data(picker=sent.message_id)
+
+
+async def _close_picker(bot: Bot, message, state: FSMContext, locale: str) -> None:
+    """Убрать клавиатуру выбора, не оставляя лишних сообщений."""
+    owner_id = message.from_user.id
+    dropped = await _drop_picker(bot, owner_id, state)
+    if await menu_service.reply_keyboard_enabled(owner_id):
+        # своя клавиатура меню возвращается только вместе с сообщением
+        await message.answer(
+            ".", reply_markup=await _restore_keyboard(owner_id, locale)
+        )
+    elif not dropped:  # вопрос потерян (перезапуск): убираем клавиатуру явно
+        sent = await message.answer(".", reply_markup=ReplyKeyboardRemove())
+        await _delete(sent)
 
 
 async def _add(message: Message, state: FSMContext, bot: Bot, user_id: int):
     owner_id = message.from_user.id
     locale = await get_locale(owner_id)
     result = await service.add_person(bot, owner_id, user_id)
+    await _delete(message)  # присланный контакт или служебное «вы отправили»
     if result in ("self", "not_visible"):
         await state.set_state(WatchState.waiting_person)
-        await _ask_person(message, locale, f"watch.ui.added.{result}")
+        key = f"watch.ui.added.{result}"
+        await _ask_person(bot, message, owner_id, state, locale, key)
         return
     await state.set_state(None)
+    await _close_picker(bot, message, state, locale)
     head = t(f"watch.ui.added.{result}", locale)
-    restore = await _restore_keyboard(owner_id, locale)
     if result == "limit":
-        await message.answer(head, reply_markup=restore, parse_mode="html")
+        await message.answer(head, parse_mode="html")
         return
-    # одним сообщением нельзя и убрать клавиатуру выбора, и дать кнопки карточки:
-    # служебное сообщение меняет клавиатуру и сразу удаляется
-    service_message = await message.answer(
-        head, reply_markup=restore, parse_mode="html"
-    )
-    await _delete(service_message)
     if result == "ok":
         await runner.check_now(bot, owner_id, user_id)  # имя и базовый снимок сразу
     text, markup = await screens.card(owner_id, locale, user_id)
@@ -302,9 +336,11 @@ async def on_picked(message: Message, state: FSMContext, bot: Bot):
 @router.message(F.contact, F.chat.type == "private")
 async def on_contact(message: Message, state: FSMContext, bot: Bot):
     if message.contact.user_id is None:  # номера нет в Telegram
-        locale = await get_locale(message.from_user.id)
+        owner_id = message.from_user.id
+        locale = await get_locale(owner_id)
         await state.set_state(WatchState.waiting_person)
-        await _ask_person(message, locale, "watch.ui.added.no_account")
+        key = "watch.ui.added.no_account"
+        await _ask_person(bot, message, owner_id, state, locale, key)
         return
     await _add(message, state, bot, message.contact.user_id)
 
@@ -315,10 +351,21 @@ async def on_contact(message: Message, state: FSMContext, bot: Bot):
 async def on_forwarded(message: Message, state: FSMContext, bot: Bot):
     origin = message.forward_origin
     if not isinstance(origin, MessageOriginUser) or origin.sender_user.is_bot:
-        locale = await get_locale(message.from_user.id)
-        await _ask_person(message, locale, "watch.ui.added.hidden")
+        owner_id = message.from_user.id
+        locale = await get_locale(owner_id)
+        key = "watch.ui.added.hidden"
+        await _ask_person(bot, message, owner_id, state, locale, key)
         return
     await _add(message, state, bot, origin.sender_user.id)
+
+
+@router.message(F.text.in_(_CANCEL), F.chat.type == "private")
+async def on_cancel_add(message: Message, state: FSMContext, bot: Bot):
+    """В любом состоянии: клавиатура могла остаться на другом устройстве."""
+    locale = await get_locale(message.from_user.id)
+    await state.set_state(None)
+    await _delete(message)
+    await _close_picker(bot, message, state, locale)
 
 
 @router.message(
@@ -327,17 +374,11 @@ async def on_forwarded(message: Message, state: FSMContext, bot: Bot):
     ~F.text.startswith("/"),
     F.chat.type == "private",
 )
-async def on_add_text(message: Message, state: FSMContext):
+async def on_add_text(message: Message, state: FSMContext, bot: Bot):
     owner_id = message.from_user.id
     locale = await get_locale(owner_id)
-    if message.text not in _CANCEL:
-        await _ask_person(message, locale, "watch.ui.add")
-        return
-    await state.set_state(None)
-    await message.answer(
-        t("watch.ui.add_cancelled", locale),
-        reply_markup=await _restore_keyboard(owner_id, locale),
-    )
+    await _delete(message)
+    await _ask_person(bot, message, owner_id, state, locale, "watch.ui.add")
 
 
 @router.message(
