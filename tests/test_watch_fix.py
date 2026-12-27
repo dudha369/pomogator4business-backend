@@ -12,7 +12,7 @@ from aiogram.methods import GetChat
 from aiogram.types import MessageOriginHiddenUser
 from PIL import Image
 
-from app.features.gifts import card, present
+from app.features.gifts import card, prerender, present
 from app.features.gifts import service as service_ready
 from app.features.history.service import save_history
 from app.features.userbot import events
@@ -260,16 +260,14 @@ async def test_all_gift_pages_are_read_and_twins_kept():
     assert len(profile["gifts"]) == 3 and profile["gift_total"] == 3
 
 
-def test_gift_head_links_sender_and_keeps_caption_apart():
+def test_gift_sender_is_a_bare_link_and_anonymous_is_skipped():
     sender = {"id": 5, "name": "Bob <b>", "username": "bob"}
     item = {"title": "🌹", "kind": "regular", "from": sender, "text": "hi <3"}
-    head = notices.gift_head("gift_new", "Ann", item, "ru")
-    assert '<a href="https://t.me/bob">Bob &lt;b&gt;</a>' in head
+    assert notices.gift_sender(item) == '<a href="https://t.me/bob">Bob &lt;b&gt;</a>'
     assert notices.gift_quote(item) == "hi &lt;3"
-    anon = {"title": "x", "kind": "unique", "from": None}
-    assert "анонимно" in notices.gift_head("gift_new", "Ann", anon, "ru")
-    unknown = {"title": "x", "kind": "unique"}  # снимок без дарителя
-    assert "От:" not in notices.gift_head("gift_removed", "Ann", unknown, "ru")
+    assert notices.gift_sender({"from": None}) is None
+    assert notices.gift_sender({}) is None  # снимок без дарителя
+    assert "Профиль:" in notices.gift_head("gift_new", "Ann", item, "ru")
 
 
 def test_invisible_name_falls_back_to_username():
@@ -370,7 +368,8 @@ async def test_card_has_no_userbot_button_and_no_separator(connection):
     text, markup = await screens.card(OWNER_ID, "ru", PERSON)
     assert "m:ub" not in datas(markup) and "·" not in text
     assert '<a href="https://t.me/ann">Ann</a>' in text
-    assert f"wt:s:{PERSON}:0:0" in datas(markup)
+    for category in range(len(screens.CATEGORIES)):
+        assert f"wt:s:{PERSON}:0:0:{category}" in datas(markup)
     assert f"wt:pa:{PERSON}:0" in datas(markup)
 
 
@@ -426,13 +425,15 @@ async def test_summary_is_buttons_with_time_first(connection):
         b for r in markup.inline_keyboard for b in r if "wt:e:" in r[0].callback_data
     ]
     assert len(events) == 2 and events[0].text[2] == "."  # «дд.мм чч:мм …»
-    *_, change_id, index = events[0].callback_data.split(":")
+    *_, change_id, index, category = events[0].callback_data.split(":")
+    assert category == "0"
     who, change = await screens.entry(OWNER_ID, "ru", int(change_id), int(index))
     assert change["field"].startswith("gift_")
     assert await screens.entry(OWNER_ID + 1, "ru", int(change_id), 0) is None
-    _, lost, number, markup = await screens.lost_gift(OWNER_ID, "ru", PERSON, 0, 0)
-    assert lost["old"][number]["media"]["gift"]["sticker"]["file_id"] == "st1"
-    assert f"wt:p:{PERSON}:0" in datas(markup)
+    _, gifts = await screens.summary(OWNER_ID, "ru", PERSON, 0, cat=1)
+    _, music = await screens.summary(OWNER_ID, "ru", PERSON, 0, cat=4)
+    assert sum("wt:e:" in d for d in datas(gifts)) == 2
+    assert not any("wt:e:" in d for d in datas(music))
 
 
 async def test_record_saved_without_details_is_not_shown_as_a_gift(connection):
@@ -440,10 +441,25 @@ async def test_record_saved_without_details_is_not_shown_as_a_gift(connection):
     old = {"title": "🌹", "kind": "regular"}  # формат до задачи 52
     change = {"field": "gift_removed", "old": [old], "new": None}
     await queries.add_changes(OWNER_ID, PERSON, [change], int(time.time()))
-    assert await screens.lost_gift(OWNER_ID, "ru", PERSON, 0, 0) is None
     saved = (await queries.changes(OWNER_ID, PERSON, limit=1))[0]
     with pytest.raises(LookupError):
         await screens.entry(OWNER_ID, "ru", saved["id"], 0)
+
+
+@pytest.mark.parametrize(
+    ("field", "category"),
+    [
+        ("gift_added", "gifts"),
+        ("collections", "gifts"),
+        ("photo_main", "photo"),
+        ("music_order", "music"),
+        ("bio", "profile"),
+        ("name_color", "profile"),
+    ],
+)
+def test_every_change_has_exactly_one_category(field, category):
+    found = [c for c in screens.CATEGORIES[1:] if screens._matches({"field": field}, c)]
+    assert found == [category]
 
 
 def test_late_detection_is_shown_next_to_the_gift_date():
@@ -579,7 +595,8 @@ async def test_each_change_is_a_separate_message(connection, monkeypatch):
     await runner.attempt(bot, row, 60)
     texts = [m["text"] for m in bot.sent]
     assert len(texts) == 4  # имя, два подарка, один пропавший
-    assert "Сменил имя" in texts[0] and "Было: Ann" in texts[0]
+    assert "Сменил имя" in texts[0]
+    assert "<b>Было:</b> <u>Ann</u>" in texts[0]
     assert "Новый подарок" in texts[1] and "for you" in texts[1]
     assert 'href="tg://user?id=5"' in texts[1]
     assert "пропал" in texts[3]
@@ -720,3 +737,67 @@ async def test_placeholder_is_shown_while_drawing_and_then_removed(
     await present.send_rich(bot, OWNER_ID, payload, "a", None, None, "wait")
     assert sent[0][-1] == "paragraph" and sent[1][-1] == "animation"
     assert deleted == [1]
+
+
+async def test_unique_gift_uses_telegram_preview_and_links_to_it(connection):
+    sent = []
+
+    async def send_message(**kwargs):
+        sent.append(kwargs)
+
+    item = {
+        "title": "Snake Box #128875",
+        "kind": "unique",
+        "from": None,
+        "date": 1000,
+        "media": {"gift": {"name": "SnakeBox-128875"}},
+    }
+    bot = types.SimpleNamespace(send_message=send_message)
+    await notices.send_gift(bot, OWNER_ID, "ru", "gift_removed", "Ann", item, None)
+    url = "https://t.me/nft/SnakeBox-128875"
+    text = sent[0]["text"]
+    assert sent[0]["link_preview_options"].url == url
+    assert f'<a href="{url}">Подарок пропал из профиля</a>' in text
+    assert "анонимно" not in text and "Snake Box" not in text
+
+
+def test_empty_value_is_plain_italic_not_a_quote():
+    text = notices.change_text({"field": "bio", "old": None, "new": "Aa"}, "ru")
+    assert "<i>пусто</i>" in text and "скрыто" not in text
+    assert text.count("<blockquote>") == 1
+
+
+async def test_catalog_is_drawn_once(connection, monkeypatch):
+    stored, sent = {}, []
+
+    class Catalog:
+        star_count = 25
+        sticker = types.SimpleNamespace(emoji="🌹")
+
+        def model_dump(self, **kwargs):
+            sticker = {"file_id": "s", "file_unique_id": "c1", "is_animated": True}
+            return {"star_count": 25, "sticker": sticker}
+
+    async def get_available_gifts():
+        return types.SimpleNamespace(gifts=[Catalog()])
+
+    async def send_animation(**kwargs):
+        sent.append(kwargs["caption"])
+        return types.SimpleNamespace(animation=types.SimpleNamespace(file_id="f"))
+
+    async def send_message(chat_id, text):
+        stored["report"] = text
+
+    async def render(bot, spec, deadline):
+        return b"mp4", 3.0
+
+    monkeypatch.setattr(service_ready, "_render", render)
+    bot = types.SimpleNamespace(
+        id=77,
+        get_available_gifts=get_available_gifts,
+        send_animation=send_animation,
+        send_message=send_message,
+    )
+    assert await prerender.catalog(bot, OWNER_ID) == (1, 0)
+    assert await prerender.catalog(bot, OWNER_ID) == (0, 0)
+    assert sent == ["🌹 25"]

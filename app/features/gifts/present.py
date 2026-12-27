@@ -27,8 +27,8 @@ async def send_ready(bot, chat_id, spec, ready, caption, markup) -> None:
         animation=media,
         caption=caption,
         parse_mode="html",
-        width=card.WIDTH,
-        height=card.HEIGHT,
+        width=card.size(spec)[0],
+        height=card.size(spec)[1],
         duration=max(round(ready.duration), 1) if ready.duration else None,
         reply_markup=markup,
     )
@@ -70,10 +70,15 @@ def _animation_file_id(sent) -> str | None:
     return None
 
 
-def _blocks(head: str, quote: str | None, middle) -> list:
-    blocks = [*paragraphs(head), spacer_block(), middle]
+def _blocks(head, above, middle, quote, below) -> list:
+    blocks = [*paragraphs(head), spacer_block()]
+    if above:
+        blocks += paragraphs(above)
+    blocks.append(middle)
     if quote:
         blocks.append(InputRichBlockBlockQuotation(blocks=paragraphs(quote)))
+    if below:
+        blocks += paragraphs(below)
     return blocks
 
 
@@ -102,6 +107,8 @@ async def send_rich(
     quote: str | None,
     markup,
     placeholder: str | None = None,
+    above: str | None = None,
+    below: str | None = None,
 ) -> None:
     """Одним Rich-сообщением: строки заголовка, отступ, карточка, цитата, кнопки.
 
@@ -116,18 +123,20 @@ async def send_rich(
             if ready is None and placeholder and settings.GIFT_VIDEO:
                 middle = paragraphs(placeholder)[0]
                 waiting = await _send_blocks(
-                    bot, chat_id, _blocks(head, quote, middle), markup
+                    bot, chat_id, _blocks(head, above, middle, quote, below), markup
                 )
             ready = ready or await service.ready(bot, spec)
             if ready is not None:
                 media = ready.file_id or BufferedInputFile(ready.data, "gift.mp4")
                 animation = InputRichBlockAnimation(
                     animation=InputMediaAnimation(
-                        media=media, width=card.WIDTH, height=card.HEIGHT
+                        media=media,
+                        width=card.size(spec)[0],
+                        height=card.size(spec)[1],
                     )
                 )
                 sent = await _send_blocks(
-                    bot, chat_id, _blocks(head, quote, animation), markup
+                    bot, chat_id, _blocks(head, above, animation, quote, below), markup
                 )
                 await _drop(bot, chat_id, waiting)
                 file_id = ready.data is not None and _animation_file_id(sent)
@@ -137,5 +146,6 @@ async def send_rich(
         except Exception:
             logger.warning("Rich с подарком не отправлен", exc_info=True)
         await _drop(bot, chat_id, waiting)
-    caption = f"{head}\n<blockquote>{quote}</blockquote>" if quote else head
+    quoted = f"<blockquote>{quote}</blockquote>" if quote else None
+    caption = "\n".join(filter(None, (head, above, quoted, below)))
     await send(bot, chat_id, payload, caption, markup)

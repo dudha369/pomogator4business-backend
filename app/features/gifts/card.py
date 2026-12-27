@@ -12,30 +12,34 @@ from PIL import Image, ImageDraw, ImageFont
 from app.features.gifts import lottie
 from config import ROOT_DIR
 
-WIDTH, HEIGHT = 1080, 580
+# Раскладка снята с карточки коллекционного подарка самого Telegram (1600×968).
+WIDTH, HEIGHT = 1080, 654  # коллекционный
+REGULAR_HEIGHT = 580  # обычный: внизу только цена, лишнее место не держим
 MODEL_SIZE = 370
-MODEL_CENTER = (WIDTH // 2, 232)
-SYMBOL_SIZE = 56
-TITLE_Y, CAPTION_Y = 482, 544  # базовые линии надписей
+MODEL_CENTER = (WIDTH // 2, 240)
+SYMBOL_SIZE = 50
+TITLE_Y, CAPTION_Y = 534, 594  # базовые линии надписей
+PRICE_Y = 490
+TITLE_PT, NUMBER_PT, MODEL_PT, RARITY_PT = 53, 42, 35, 24
 FONTS = ROOT_DIR / "assets" / "fonts"
 STARS_ICON = ROOT_DIR / "assets" / "gifts" / "stars.tgs"  # значок Telegram Stars
-VERSION = 3  # вид карточки: входит в ключ кэша
+VERSION = 4  # вид карточки: входит в ключ кэша
 
 # обычный подарок без своих цветов: фон подбирается по самому подарку
 _NEUTRAL = ((0x3A, 0x47, 0x63), (0x1A, 0x21, 0x31), (0xFF, 0xFF, 0xFF))
 
-# узор вокруг модели, как у коллекционных подарков: (x от центра, y, масштаб, яркость)
+# узор вокруг модели: (x от центра в обе стороны, y); два эллипса, как в Telegram
 _RING = (
-    (0, 36, 0.8, 0.9),
-    (-190, 52, 0.85, 1.0),
-    (-292, 158, 0.9, 0.9),
-    (-236, 290, 1.1, 1.0),
-    (-130, 410, 0.9, 0.7),
-    (-430, 70, 0.75, 0.55),
-    (-458, 248, 0.9, 0.6),
-    (-372, 398, 0.85, 0.5),
-    (-505, 410, 0.65, 0.35),
-    (0, 432, 0.8, 0.45),
+    (0, 68),
+    (-137, 39),
+    (-306, 93),
+    (-171, 171),
+    (-411, 270),
+    (-274, 270),
+    (-171, 368),
+    (-306, 445),
+    (0, 478),
+    (-183, 493),
 )
 
 
@@ -183,16 +187,20 @@ def palette(model: Image.Image) -> tuple[tuple[int, int, int], tuple[int, int, i
     return shade(0.50, 0.62), shade(0.68, 0.27)
 
 
-def _gradient(center, edge) -> Image.Image:
+def size(spec: CardSpec) -> tuple[int, int]:
+    return WIDTH, HEIGHT if spec.kind == "unique" else REGULAR_HEIGHT
+
+
+def _gradient(center, edge, height: int) -> Image.Image:
     """Радиальный градиент с серединой за моделью."""
-    size = (WIDTH * 2, HEIGHT * 2)
+    size = (WIDTH * 2, height * 2)
     mask = Image.radial_gradient("L").resize(size, Image.BICUBIC)
     left, top = size[0] // 2 - MODEL_CENTER[0], size[1] // 2 - MODEL_CENTER[1]
-    mask = mask.crop((left, top, left + WIDTH, top + HEIGHT))
+    mask = mask.crop((left, top, left + WIDTH, top + height))
     mask = mask.point(lambda v: min(int(v * 1.5), 255))
     return Image.composite(
-        Image.new("RGB", (WIDTH, HEIGHT), edge),
-        Image.new("RGB", (WIDTH, HEIGHT), center),
+        Image.new("RGB", (WIDTH, height), edge),
+        Image.new("RGB", (WIDTH, height), center),
         mask,
     ).convert("RGBA")
 
@@ -206,13 +214,15 @@ def _tint(image: Image.Image, color, opacity: float) -> Image.Image:
 
 
 def _pattern(canvas, symbol: Image.Image, color, opacity: float) -> None:
-    for dx, y, scale, strength in _RING:
-        size = int(SYMBOL_SIZE * scale)
-        tile = _tint(
-            symbol.resize((size, size), Image.LANCZOS), color, opacity * strength
-        )
+    tile = _tint(
+        symbol.resize((SYMBOL_SIZE, SYMBOL_SIZE), Image.LANCZOS), color, opacity
+    )
+    half = SYMBOL_SIZE // 2
+    for dx, y in _RING:
+        if y > canvas.height - 160:  # нижние значки не заезжают на надписи и цену
+            continue
         for x in {WIDTH // 2 + dx, WIDTH // 2 - dx}:  # узор симметричен
-            canvas.alpha_composite(tile, (x - size // 2, y - size // 2))
+            canvas.alpha_composite(tile, (x - half, y - half))
 
 
 def _centered(draw, y, parts) -> None:
@@ -241,23 +251,26 @@ def background(
     center, edge = spec.center, spec.edge
     if spec.extra.get("auto") and model is not None:
         center, edge = palette(model)
-    canvas = _gradient(center, edge)
+    canvas = _gradient(center, edge, size(spec)[1])
     if spec.kind == "unique":
         if symbol is not None:
-            _pattern(canvas, symbol, spec.symbol, 0.45)
+            _pattern(canvas, symbol, spec.symbol, 0.36)
     elif (icon := _stars_icon(SYMBOL_SIZE * 4)) is not None:
         _pattern(canvas, icon, spec.text, 0.13)
     layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     strong = (*spec.text, 255)
-    soft = (*spec.text, 165)
+    soft = (*spec.text, 120)  # номер заметно тише названия
     if spec.kind == "unique":
-        number = f" #{spec.number}" if spec.number else ""
-        font = _fit(draw, spec.title + number, 68, WIDTH - 80)
-        _centered(draw, TITLE_Y, [(spec.title, font, strong), (number, font, soft)])
+        # разряды через тонкий пробел, как в Telegram: #11 129
+        digits = f"{spec.number:,}".replace(",", "\u2009") if spec.number else ""
+        number = f" #{digits}" if digits else ""
+        font = _fit(draw, spec.title + number, TITLE_PT, WIDTH - 80)
+        small = _font(font.size * NUMBER_PT // TITLE_PT)
+        _centered(draw, TITLE_Y, [(spec.title, font, strong), (number, small, soft)])
         _caption_row(draw, spec, CAPTION_Y)
     elif spec.stars:
-        _price(layer, draw, spec, TITLE_Y + 8)
+        _price(layer, draw, spec, PRICE_Y)
     canvas.alpha_composite(layer)
     return canvas
 
@@ -278,19 +291,19 @@ def _price(layer, draw, spec: CardSpec, y: int) -> None:
 
 def _caption_row(draw, spec: CardSpec, y: int) -> None:
     """Название модели и плашка с её редкостью."""
-    font, small = _font(40, "Medium"), _font(30, "Medium")
+    font, small = _font(MODEL_PT, "Medium"), _font(RARITY_PT, "Medium")
     name = spec.model_name or ""
     pill = spec.rarity_percent
     name_w = draw.textlength(name, font=font)
-    gap = 18 if name and pill else 0
-    pill_w = draw.textlength(pill, font=small) + 30 if pill else 0
+    gap = 14 if name and pill else 0
+    pill_w = draw.textlength(pill, font=small) + 24 if pill else 0
     x = WIDTH / 2 - (name_w + gap + pill_w) / 2
     if name:
         draw.text((x, y), name, font=font, fill=(*spec.text, 215), anchor="ls")
     if pill:
         x += name_w + gap
         draw.rounded_rectangle(
-            (x, y - 36, x + pill_w, y + 10), radius=23, fill=(*spec.text, 45)
+            (x, y - 29, x + pill_w, y + 7), radius=18, fill=(*spec.text, 40)
         )
-        draw.text((x + 15, y - 2), pill, font=small, fill=(*spec.text, 215),
+        draw.text((x + 12, y - 2), pill, font=small, fill=(*spec.text, 200),
                   anchor="ls")  # fmt: skip

@@ -17,6 +17,7 @@ from aiogram.types import (
     ReplyKeyboardRemove,
 )
 
+from app.features.gifts import prerender
 from app.features.menu import keyboards as k
 from app.features.menu import media
 from app.features.menu import service as menu_service
@@ -30,8 +31,10 @@ from app.features.watch import (
     wake,
 )
 from app.platform.i18n import LOCALES, t
+from app.platform.tasks import spawn
 from app.platform.telegram.buttons import reply_button
 from app.platform.utils import log_suppressed
+from config import settings
 from db.models.user_locale import get_locale
 
 router = Router(name="watch")
@@ -107,6 +110,17 @@ async def cmd_watch(message: Message, state: FSMContext, bot: Bot):
     await _present(bot, message, screen, edit=False)
 
 
+@router.message(
+    Command("giftcards"),
+    F.chat.type == "private",
+    F.from_user.id.in_(settings.ADMIN_USER_IDS),
+)
+async def cmd_giftcards(message: Message, bot: Bot):
+    """Отрисовать все подарки из каталога один раз: дальше они уходят по `file_id`."""
+    await message.answer("Рисую подарки каталога, это займёт несколько минут.")
+    spawn(prerender.catalog(bot, message.chat.id), name="gift_prerender")
+
+
 @router.callback_query(F.data.startswith("wt:kx:"))
 async def on_mute_chat(call: CallbackQuery):
     """«Не из этого чата» под уведомлением о ключевом слове."""
@@ -149,16 +163,6 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
         screen = await screens.summary(owner_id, locale, *numbers)
     elif action == "e":
         await _show_entry(call, bot, owner_id, locale, *numbers)
-        return
-    elif action == "lg":
-        found = await screens.lost_gift(owner_id, locale, *numbers)
-        if found is None:
-            await call.answer(t("watch.ui.toast.no_lost", locale))
-            return
-        await call.answer()
-        who, change, index, markup = found
-        await _delete(call.message)
-        await notices.send_entry(bot, owner_id, locale, who, markup, change, index)
         return
     elif action == "c":
         result = await runner.check_now(bot, owner_id, numbers[0])
@@ -210,7 +214,7 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
 
 
 async def _show_entry(
-    call, bot, owner_id, locale, user_id, back_page, page, change_id, index
+    call, bot, owner_id, locale, user_id, back_page, page, change_id, index, cat=0
 ) -> None:
     """Событие из сводки: тем же видом, что уведомление, с «Назад» к той же странице."""
     try:
@@ -223,7 +227,7 @@ async def _show_entry(
         return
     await call.answer()
     who, change = found
-    markup = k.kb(k.back(locale, f"wt:s:{user_id}:{back_page}:{page}"))
+    markup = k.kb(k.back(locale, f"wt:s:{user_id}:{back_page}:{page}:{cat}"))
     await _delete(call.message)
     await notices.send_entry(bot, owner_id, locale, who, markup, change, index)
 
@@ -243,8 +247,8 @@ async def _on_notice(call, owner_id, locale, action, numbers) -> None:
         yes = f"wt:ndy:{user_id}"
         markup = k.kb(
             [
-                k.btn(locale, "watch.ui.btn.remove_yes", yes, "trash", "danger"),
                 k.btn(locale, "menu.btn.cancel", f"wt:nk:{user_id}", "cancel"),
+                k.btn(locale, "watch.ui.btn.remove_yes", yes, "trash", "danger"),
             ]
         )
     elif action == "ndy":
