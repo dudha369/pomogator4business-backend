@@ -1,12 +1,18 @@
 """Уведомления владельцу: изменения профиля, истории, ключевые слова."""
 
 import logging
+import re
 import time
 import unicodedata
 from datetime import UTC, datetime
 
 from aiogram import html
-from aiogram.types import BufferedInputFile, InlineKeyboardMarkup, MessageEntity
+from aiogram.types import (
+    BufferedInputFile,
+    InlineKeyboardMarkup,
+    LinkPreviewOptions,
+    MessageEntity,
+)
 from aiogram.utils.text_decorations import html_decoration
 
 from app.features.gifts import present
@@ -16,6 +22,7 @@ from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
 from app.platform.telegram.mentions import format_mention
+from config import settings
 from db.models.user_locale import get_locale
 
 MAX_MESSAGES = 10  # за одну проверку; остальное — в сводке
@@ -70,27 +77,43 @@ def gift_icon(item: dict) -> str:
     return E.gift.html if char == "🎁" else html.quote(char)
 
 
+def profile_line(who: str, locale: str) -> str:
+    return t("watch.profile", locale, who=who)
+
+
+def nft_url(item: dict) -> str | None:
+    """Ссылка на коллекционный подарок: по ней Telegram сам рисует его превью."""
+    gift = (item.get("media") or {}).get("gift") or {}
+    name = gift.get("name")
+    return f"https://t.me/nft/{name}" if item["kind"] == "unique" and name else None
+
+
 def gift_head(title: str, who: str, item: dict, locale: str) -> str:
-    """Заголовок, чей профиль, затем (после отступа) от кого и когда."""
-    lines = [t(f"watch.n.{title}", locale), f"{E.user.html} {who}", ""]
-    if item["kind"] == "unique":
-        lines.append(f"<b>{html.quote(item['title'])}</b>")
-    if "from" in item:  # снимки до задачи 52 дарителя не хранили: не выдумываем
-        sender = item["from"]
-        name = (
-            format_mention(sender.get("name"), sender.get("username"), sender["id"])
-            if sender
-            else t("watch.gift.anonymous", locale)
-        )
-        lines.append(t("watch.gift.from", locale, name=name))
+    """Что случилось, чей профиль и когда заметили."""
+    heading = t(f"watch.n.{title}", locale)
+    if url := nft_url(item):
+        heading = re.sub(r"<b>(.*)</b>", rf'<b><a href="{url}">\1</a></b>', heading)
+    lines = [heading, profile_line(who, locale)]
     date, seen = item.get("date"), item.get("seen_at")
-    if date:
-        lines.append(t("watch.gift.date", locale, date=when(date)))
     if seen and title == "gift_removed":
         lines.append(t("watch.gift.gone_at", locale, date=when(seen, "dt")))
     elif seen and date and seen - date > LATE:  # заметили сильно позже подарка
         lines.append(t("watch.gift.seen_at", locale, date=when(seen, "dt")))
-    return "\n".join(line for line in lines if line is not None)
+    return "\n".join(lines)
+
+
+def gift_sender(item: dict) -> str | None:
+    """Только имя-ссылка. Анонимный и неизвестный даритель строки не получают."""
+    sender = item.get("from")
+    if not sender:
+        return None
+    return format_mention(sender.get("name"), sender.get("username"), sender["id"])
+
+
+def gift_date(item: dict, locale: str) -> str | None:
+    if not item.get("date"):
+        return None
+    return t("watch.gift.date", locale, date=when(item["date"]))
 
 
 def gift_quote(item: dict) -> str | None:
@@ -102,14 +125,29 @@ def gift_quote(item: dict) -> str | None:
 
 
 async def send_gift(bot, chat_id, locale, title, who, item, markup) -> None:
+    head = gift_head(title, who, item, locale)
+    sender, date = gift_sender(item), gift_date(item, locale)
+    if (url := nft_url(item)) and settings.GIFT_NFT_PREVIEW:
+        # коллекционный рисует само приложение: мгновенно и как в Telegram
+        text = "\n".join(filter(None, (head, "" if sender else None, sender, date)))
+        await bot.send_message(
+            chat_id=chat_id,
+            text=text,
+            parse_mode="html",
+            link_preview_options=LinkPreviewOptions(url=url, prefer_large_media=True),
+            reply_markup=markup,
+        )
+        return
     await present.send_rich(
         bot,
         chat_id,
         item.get("media"),
-        gift_head(title, who, item, locale),
+        head,
         gift_quote(item),
         markup,
         placeholder=f"{gift_icon(item)} {t('watch.gift.drawing', locale)}",
+        above=sender,
+        below=date,
     )
 
 
@@ -118,28 +156,32 @@ def _emoji(value) -> str:
 
 
 def change_text(change: dict, locale: str) -> str:
-    """Тело уведомления о смене простого поля: было и стало."""
+    """Тело уведомления о смене простого поля: «Было» и «Стало», как в архиве."""
     field, old, new = change["field"], change["old"], change["new"]
     if field == "music_order":
         return "\n".join(f"{n}. {html.quote(x)}" for n, x in enumerate(new, 1))
-    if field in ("name_emoji", "profile_emoji"):
-        shown = [_emoji(v) if v else t("watch.empty", locale) for v in (old, new)]
-    elif field in ("name_color", "profile_color"):
-        shown = [
-            t("watch.empty", locale) if v is None else t("watch.color", locale, n=v)
-            for v in (old, new)
-        ]
-    elif field == "username":
-        shown = [
-            f"@{html.quote(v)}" if v else t("watch.empty", locale) for v in (old, new)
-        ]
-    elif field == "channel":
-        shown = [_channel(v, locale) for v in (old, new)]
-    else:
-        shown = [_value(field, v, locale) for v in (old, new)]
+    return "\n".join(
+        _side(field, key, value, locale) for key, value in (("was", old), ("now", new))
+    )
+
+
+def _side(field: str, key: str, value, locale: str) -> str:
+    label = t(f"watch.{key}", locale)
+    if value in (None, "", {}, []):  # курсивом: видно, что это не текст из профиля
+        return f"{label} <i>{t('watch.empty', locale)}</i>"
     if field in ("bio", "collections"):
-        shown = [f"<blockquote>{v}</blockquote>" for v in shown]
-    return t("watch.was_now", locale, old=shown[0], new=shown[1])
+        return f"{label}\n<blockquote>{_value(field, value, locale)}</blockquote>"
+    if field in ("name_emoji", "profile_emoji"):
+        shown = _emoji(value)
+    elif field in ("name_color", "profile_color"):
+        shown = t("watch.color", locale, n=value)
+    elif field == "username":
+        shown = f"@{html.quote(value)}"
+    elif field == "channel":
+        shown = _channel(value, locale)
+    else:
+        shown = f"<u>{_value(field, value, locale)}</u>"
+    return f"{label} {shown}"
 
 
 def _channel(value: dict | None, locale: str) -> str:
@@ -156,6 +198,7 @@ def notice_markup(user_id: int, locale: str, paused: bool = False):
     pause = button(
         t("watch.ui.btn.resume" if paused else "watch.ui.btn.pause", locale),
         "resume" if paused else "stop",
+        "success" if paused else "primary",
         callback_data=f"wt:np:{user_id}:{int(not paused)}",
     )
     drop = button(
@@ -168,7 +211,7 @@ def notice_markup(user_id: int, locale: str, paused: bool = False):
 
 
 def _head(field: str, who: str, locale: str) -> str:
-    return f"{t(f'watch.n.{field}', locale)}\n{E.user.html} {who}"
+    return f"{t(f'watch.n.{field}', locale)}\n{profile_line(who, locale)}"
 
 
 # поля, где каждый элемент — отдельное сообщение

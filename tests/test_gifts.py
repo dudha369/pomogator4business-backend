@@ -270,7 +270,7 @@ async def test_gift_with_caption_is_sent_as_card(ready, bot, fake_download):
 
     assert bot.sent == []
     ((kind, kw),) = bot.media_sent
-    assert kind == "animation" and kw["width"] == card.WIDTH
+    assert kind == "animation" and kw["width"] == card.WIDTH  # коллекционный и обычный
     assert kw["animation"].filename == "gift.mp4"
     assert "<blockquote" in kw["caption"] and "&lt;рождения&gt;" in kw["caption"]
     rows = kw["reply_markup"].inline_keyboard

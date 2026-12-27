@@ -44,7 +44,7 @@ def pager(page: int, pages: int, data: str) -> list[InlineKeyboardButton]:
     prev, nxt = (page - 1) % pages, (page + 1) % pages
     return [
         button(BLANK, "back", callback_data=f"{data}:{prev}"),
-        button(f"{page + 1}/{pages}", "journal", callback_data=f"{data}:{page}"),
+        button(f"{page + 1}/{pages}", None, callback_data=f"{data}:{page}"),
         button(BLANK, "next", callback_data=f"{data}:{nxt}"),
     ]
 

@@ -9,7 +9,6 @@ from datetime import UTC, datetime, timedelta
 from app.features.menu import keyboards as k
 from app.features.userbot.manager import manager
 from app.features.watch import access, notices, queries
-from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button, page_of, pager, zigzag
 from db.models.user_locale import get_timezone_offset
@@ -136,45 +135,60 @@ async def card(owner_id: int, loc: str, user_id: int, page: int = 0):
         lines += ["", *facts]
 
     ids = f"{user_id}:{page}"
-    changes = await queries.changes(owner_id, user_id, limit=HISTORY)
-    total, lost = len(_entries(changes)), len(_lost(changes))
-    rows = [
-        [
-            _counted(loc, "watch.ui.btn.summary", total, f"wt:s:{ids}:0", "stats"),
-            _counted(loc, "watch.ui.btn.lost", lost, f"wt:lg:{ids}:0", "gift"),
-        ]
-    ]
+    entries = _entries(await queries.changes(owner_id, user_id, limit=HISTORY))
+
+    def section(category: str, icon: str):
+        count = sum(1 for e in entries if _matches(e[0], category))
+        label = t(f"watch.ui.cat.{category}", loc)
+        data = f"wt:s:{ids}:0:{CATEGORIES.index(category)}"
+        return button(
+            f"{label} ({count})" if count else label, icon, callback_data=data
+        )
+
+    paused = person["paused"]
+    refresh = []
+    if not paused:
+        refresh.append(k.btn(loc, "watch.ui.btn.check", f"wt:c:{ids}", "refresh"))
+    if manager.client(owner_id) is not None:
+        on = person["stories"]
+        refresh.append(
+            k.btn(
+                loc,
+                "watch.ui.btn.stories_on" if on else "watch.ui.btn.stories_off",
+                f"wt:st:{ids}",
+                "film",
+                "success" if on else None,
+            )
+        )
     pause = button(
-        t("watch.ui.btn.resume" if person["paused"] else "watch.ui.btn.pause", loc),
-        "resume" if person["paused"] else "stop",
-        "success" if person["paused"] else "primary",
+        t("watch.ui.btn.resume" if paused else "watch.ui.btn.pause", loc),
+        "resume" if paused else "stop",
+        "success" if paused else "primary",
         callback_data=f"wt:pa:{ids}",
     )
     remove = k.btn(loc, "watch.ui.btn.remove", f"wt:del:{ids}", "trash", "danger")
-    if not person["paused"]:
-        rows.append(
-            [k.btn(loc, "watch.ui.btn.check", f"wt:c:{ids}", "refresh", "primary")]
-        )
-    rows.append([pause, remove])
-    if manager.client(owner_id) is not None:
-        on = person["stories"]
-        rows.append(
-            [
-                k.btn(
-                    loc,
-                    "watch.ui.btn.stories_on" if on else "watch.ui.btn.stories_off",
-                    f"wt:st:{ids}",
-                    "film",
-                    "success" if on else None,
-                )
-            ]
-        )
+    rows = [
+        [section("gifts", "gift"), section("photo", "camera")],
+        [section("all", "stats")],
+        [section("profile", "user"), section("music", "music")],
+        *([refresh] if refresh else []),
+        [pause, remove],
+    ]
     return "\n".join(lines), k.kb(*rows, k.back(loc, f"wt:l:{page}"))
 
 
-def _counted(loc: str, key: str, count: int, data: str, icon: str):
-    label = t(key, loc)
-    return button(f"{label} ({count})" if count else label, icon, callback_data=data)
+# порядок задаёт номер категории в callback: новые только в конец
+CATEGORIES = ("all", "gifts", "photo", "profile", "music")
+
+
+def _matches(change: dict, category: str) -> bool:
+    field = change["field"]
+    if category == "all":
+        return True
+    groups = {"gifts": ("gift_", "collections"), "photo": "photo", "music": "music_"}
+    if category == "profile":
+        return not field.startswith(("gift_", "collections", "photo", "music_"))
+    return field.startswith(groups[category])
 
 
 def _entries(changes: list) -> list[tuple[dict, int, object]]:
@@ -194,15 +208,6 @@ def _saved(item: dict) -> bool:
     return "media" in item or "from" in item
 
 
-def _lost(changes: list) -> list[tuple[dict, int]]:
-    """Пропавшие из профиля подарки, свежие первыми: в профиле их уже не увидеть."""
-    return [
-        (change, index)
-        for change, index, item in _entries(changes)
-        if change["field"] == "gift_removed" and _saved(item)
-    ]
-
-
 def _short(change: dict, item, loc: str) -> str:
     field = {"photo": "photo_main"}.get(change["field"], change["field"])
     if item is not None and field == "gift_added":
@@ -210,10 +215,10 @@ def _short(change: dict, item, loc: str) -> str:
     return t(f"watch.short.{field}", loc)
 
 
-def _event(loc: str, offset, change, index, item, page, back_page, user_id):
+def _event(loc: str, offset, change, index, item, page, back_page, user_id, cat):
     """Кнопка события: время слева, значок — сам подарок."""
     at = datetime.fromtimestamp(change["ts"], UTC) + offset
-    data = f"wt:e:{user_id}:{back_page}:{page}:{change['id']}:{index}"
+    data = f"wt:e:{user_id}:{back_page}:{page}:{change['id']}:{index}:{cat}"
     icon = "gift" if item is not None else "info"
     row = button(f"{at:%d.%m %H:%M} {_short(change, item, loc)}", icon,
                  callback_data=data)  # fmt: skip
@@ -223,23 +228,35 @@ def _event(loc: str, offset, change, index, item, page, back_page, user_id):
     )
 
 
-async def summary(owner_id: int, loc: str, user_id: int, back_page: int, page: int = 0):
+async def summary(
+    owner_id: int,
+    loc: str,
+    user_id: int,
+    back_page: int,
+    page: int = 0,
+    cat: int = 0,
+):
     person = await queries.person(owner_id, user_id)
     if person is None:
         return await people_list(owner_id, loc, back_page)
-    entries = _entries(await queries.changes(owner_id, user_id, limit=HISTORY))
+    category = CATEGORIES[cat]
+    changes = await queries.changes(owner_id, user_id, limit=HISTORY)
+    entries = [e for e in _entries(changes) if _matches(e[0], category)]
     shown, page, pages = page_of(entries, page, CHANGES_PAGE)
-    text = t("watch.ui.summary", loc, n=len(entries))
-    text += f"\n{E.user.html} {_mention(person)}"
+    text = t("watch.ui.summary", loc, title=t(f"watch.ui.cat.{category}", loc),
+             n=len(entries))  # fmt: skip
+    text += "\n" + notices.profile_line(_mention(person), loc)
     if not entries:
         text += "\n\n" + t("watch.ui.no_changes", loc)
     offset = timedelta(minutes=await get_timezone_offset(owner_id))
-    rows = [[_event(loc, offset, *entry, page, back_page, user_id)] for entry in shown]
-    return text, k.kb(
-        *rows,
-        pager(page, pages, f"wt:s:{user_id}:{back_page}"),
-        k.back(loc, f"wt:p:{user_id}:{back_page}"),
-    )
+    rows = [
+        [_event(loc, offset, *entry, page, back_page, user_id, cat)] for entry in shown
+    ]
+    pages_row = [
+        b.model_copy(update={"callback_data": f"{b.callback_data}:{cat}"})
+        for b in pager(page, pages, f"wt:s:{user_id}:{back_page}")
+    ]
+    return text, k.kb(*rows, pages_row, k.back(loc, f"wt:p:{user_id}:{back_page}"))
 
 
 async def entry(owner_id: int, loc: str, change_id: int, index: int):
@@ -258,28 +275,16 @@ async def entry(owner_id: int, loc: str, change_id: int, index: int):
     return _mention(person), change
 
 
-async def lost_gift(owner_id: int, loc: str, user_id: int, back_page: int, page: int):
-    """(кто, запись, номер подарка в ней, клавиатура) или None."""
-    person = await queries.person(owner_id, user_id)
-    lost = _lost(await queries.changes(owner_id, user_id, limit=HISTORY))
-    if person is None or not lost:
-        return None
-    shown, page, pages = page_of(lost, page, 1)
-    markup = k.kb(
-        pager(page, pages, f"wt:lg:{user_id}:{back_page}"),
-        k.back(loc, f"wt:p:{user_id}:{back_page}"),
-    )
-    return _mention(person), *shown[0], markup
-
-
 async def confirm_remove(owner_id: int, loc: str, user_id: int, page: int):
     person = await queries.person(owner_id, user_id)
     if person is None:
         return await people_list(owner_id, loc, page)
     data = f"wt:delok:{user_id}:{page}"
     return t("watch.ui.remove_confirm", loc, who=_mention(person)), k.kb(
-        [k.btn(loc, "watch.ui.btn.remove_yes", data, "trash", "danger")],
-        [k.btn(loc, "menu.btn.cancel", f"wt:p:{user_id}:{page}", "cancel")],
+        [
+            k.btn(loc, "menu.btn.cancel", f"wt:p:{user_id}:{page}", "cancel"),
+            k.btn(loc, "watch.ui.btn.remove_yes", data, "trash", "danger"),
+        ]
     )
 
 
