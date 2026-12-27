@@ -33,6 +33,7 @@ from app.platform.loader import load_commands
 from app.platform.logging_config import configure_logging
 from app.platform.retention import run_retention_loop
 from app.platform.tasks import spawn
+from app.platform.webhook import run_webhook_watchdog, set_webhook_retry
 from bot_instance import bot, dp
 from config import TORTOISE_ORM, settings
 
@@ -57,17 +58,12 @@ async def _set_webhook() -> None:
     if not settings.WEBHOOK_URL:
         logger.warning("WEBHOOK_BASE_URL не задан — вебхук не установлен")
         return
-    try:
-        # drop_pending_updates НЕ ставим: на деплое в очереди лежат
-        # deleted_business_messages — суть архива. Повторный set_webhook с тем же
-        # URL очередь не трогает, зато обновляет secret и allowed_updates.
-        await bot.set_webhook(
-            url=settings.WEBHOOK_URL,
-            secret_token=settings.WEBHOOK_SECRET,
-            allowed_updates=_WEBHOOK_ALLOWED_UPDATES,
-        )
-    except Exception:
-        logger.exception("Не удалось установить вебхук %s", settings.WEBHOOK_URL)
+    await set_webhook_retry(
+        bot,
+        url=settings.WEBHOOK_URL,
+        secret=settings.WEBHOOK_SECRET,
+        allowed=_WEBHOOK_ALLOWED_UPDATES,
+    )
 
 
 @asynccontextmanager
@@ -98,6 +94,18 @@ async def lifespan(app: FastAPI):
     _background_tasks.append(spawn(run_scheduled_loop(bot), name="scheduled"))
     _background_tasks.append(spawn(run_broadcasts(bot), name="broadcasts"))
     _background_tasks.append(spawn(run_keepalive(), name="db_keepalive"))
+    if settings.WEBHOOK_URL:
+        _background_tasks.append(
+            spawn(
+                run_webhook_watchdog(
+                    bot,
+                    url=settings.WEBHOOK_URL,
+                    secret=settings.WEBHOOK_SECRET,
+                    allowed=_WEBHOOK_ALLOWED_UPDATES,
+                ),
+                name="webhook_watchdog",
+            )
+        )
     _background_tasks.append(spawn(ops_sink.run_writer(), name="ops_writer"))
     _background_tasks.append(spawn(admin_usage.run_writer(), name="admin_usage"))
     _background_tasks.append(
