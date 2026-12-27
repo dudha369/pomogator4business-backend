@@ -22,6 +22,7 @@ class WatchedPerson(Model):
     missed = fields.CharField(max_length=64, null=True)  # profile,gifts,music
     error = fields.CharField(max_length=128, null=True)  # None — проверка удалась
     fails = fields.SmallIntField(default=0)
+    paused = fields.BooleanField(default=False)
 
     class Meta:
         table = "watched_people"

@@ -7,7 +7,7 @@ from app.features.menu.catalog import esc
 from app.features.menu.screens import Ctx, Screen
 from app.platform.emoji import strip_tags
 from app.platform.i18n import t
-from app.platform.telegram.buttons import button
+from app.platform.telegram.buttons import button, zigzag
 
 LIMIT = 1024
 COLUMNS = 2
@@ -26,11 +26,13 @@ _GROUP_ICON = {
 async def groups(ctx: Ctx) -> Screen:
     loc = ctx.locale
     overview = await catalog.overview(ctx.owner_id)
-    rows = [
-        [k.btn(loc, f"menu.fn.group.{g}", f"m:fg:{g}", _GROUP_ICON[g]) for g in chunk]
-        for chunk in _chunks([g for g in catalog.GROUP_ORDER if g in overview])
+    buttons = [
+        k.btn(loc, f"menu.fn.group.{g}", f"m:fg:{g}", _GROUP_ICON[g])
+        for g in catalog.GROUP_ORDER
+        if g in overview
     ]
-    return t("menu.fn.title", loc), k.kb(*rows, k.back(loc))
+    buttons.insert(1, k.btn(loc, "menu.btn.watch", "wt:hub", "eye"))
+    return t("menu.fn.title", loc), k.kb(*zigzag(buttons), k.back(loc))
 
 
 async def group(ctx: Ctx, name: str) -> Screen:

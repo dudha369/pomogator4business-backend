@@ -14,9 +14,19 @@ from aiogram.types import (
     ReplyKeyboardRemove,
 )
 
+from app.features.menu import keyboards as k
 from app.features.menu import media
 from app.features.menu import service as menu_service
-from app.features.watch import keywords, queries, runner, screens, service
+from app.features.watch import (
+    access,
+    keywords,
+    notices,
+    queries,
+    runner,
+    screens,
+    service,
+    wake,
+)
 from app.platform.i18n import LOCALES, t
 from app.platform.telegram.buttons import reply_button
 from app.platform.utils import log_suppressed
@@ -67,9 +77,39 @@ async def _restore_keyboard(user_id: int, locale: str):
     return ReplyKeyboardRemove()
 
 
+async def _delete(message) -> None:
+    try:
+        await message.delete()
+    except Exception:
+        log_suppressed("watch/bot.py:_delete", benign=True)
+
+
 async def _present(bot: Bot, message: Message, screen, *, edit: bool = True):
     text, markup = screen
-    await media.present(bot, message, "watch", text, markup, edit=edit)
+    # Rich и медиа в обычный текст не превращаются: новое сообщение вместо старого
+    replace = edit and (
+        getattr(message, "rich_message", None) or getattr(message, "animation", None)
+    )
+    await media.present(bot, message, "watch", text, markup, edit=edit and not replace)
+    if replace:
+        await _delete(message)
+
+
+async def open_gift(message: Message, bot: Bot, arg: str) -> None:
+    """Ссылка из сводки: `/start g_<запись>_<номер>`."""
+    owner_id = message.from_user.id
+    locale = await get_locale(owner_id)
+    parts = arg.split("_")[1:]
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        return
+    if not await access.allowed(owner_id):
+        return
+    found = await screens.linked_gift(owner_id, locale, *map(int, parts))
+    if found is None:
+        await message.answer(t("watch.ui.check.missing", locale))
+        return
+    who, title, item, markup = found
+    await notices.send_gift(bot, owner_id, locale, title, who, item, markup)
 
 
 @router.message(Command("watch"), F.chat.type == "private")
@@ -112,19 +152,30 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
     await state.set_state(None)
     toast = None
 
-    if action == "open":  # из уведомления: карточка новым сообщением
-        screen = await screens.card(owner_id, locale, numbers[0])
-        await _present(bot, call.message, screen, edit=False)
-        await call.answer()
+    if action in ("np", "nd", "ndy", "nk"):  # кнопки под уведомлением
+        await _on_notice(call, owner_id, locale, action, numbers)
         return
     if action == "l":
         screen = await screens.people_list(owner_id, locale, numbers[0])
     elif action == "p":
         screen = await screens.card(owner_id, locale, *numbers)
     elif action == "s":
-        screen = await screens.summary(owner_id, locale, *numbers)
-    elif action == "g":
-        screen = await screens.gifts(owner_id, locale, *numbers)
+        me = await bot.me()
+        screen = await screens.summary(
+            owner_id, locale, *numbers, bot_username=me.username
+        )
+    elif action == "lg":
+        found = await screens.lost_gift(owner_id, locale, *numbers)
+        if found is None:
+            await call.answer(t("watch.ui.toast.no_lost", locale))
+            return
+        await call.answer(t("watch.ui.toast.loading", locale))
+        who, item, markup = found
+        await notices.send_gift(
+            bot, owner_id, locale, "gift_removed", who, item, markup
+        )
+        await _delete(call.message)
+        return
     elif action == "c":
         await call.answer(t("watch.ui.toast.checking", locale))
         result = await runner.check_now(bot, owner_id, numbers[0])
@@ -133,10 +184,13 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
         if result != "ok":
             await call.message.answer(t(f"watch.ui.check.{result}", locale))
         return
-    elif action == "st":
+    elif action in ("st", "pa"):
         person = await queries.person(owner_id, numbers[0])
-        if person:
+        if person and action == "st":
             await queries.set_stories(owner_id, numbers[0], not person["stories"])
+        elif person:
+            await queries.set_paused(owner_id, numbers[0], not person["paused"])
+            wake.nudge()
         screen = await screens.card(owner_id, locale, *numbers)
     elif action == "del":
         screen = await screens.confirm_remove(owner_id, locale, *numbers)
@@ -146,11 +200,7 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
         screen = await screens.people_list(owner_id, locale, numbers[1])
     elif action == "add":
         await state.set_state(WatchState.waiting_person)
-        await call.message.answer(
-            t("watch.ui.add", locale),
-            reply_markup=picker_keyboard(locale),
-            parse_mode="html",
-        )
+        await _ask_person(call.message, locale, "watch.ui.add")
         await call.answer()
         return
     elif action == "kw":
@@ -176,22 +226,66 @@ async def on_watch(call: CallbackQuery, state: FSMContext, bot: Bot):
     await call.answer(toast)
 
 
+async def _on_notice(call, owner_id, locale, action, numbers) -> None:
+    """Пауза и «не следить» прямо под уведомлением: меняются только кнопки."""
+    user_id, toast = numbers[0], None
+    markup = notices.notice_markup(user_id, locale)
+    if action == "np":
+        paused = bool(numbers[1])
+        await queries.set_paused(owner_id, user_id, paused)
+        wake.nudge()
+        markup = notices.notice_markup(user_id, locale, paused)
+        key = "watch.ui.toast.paused" if paused else "watch.ui.toast.resumed"
+        toast = t(key, locale)
+    elif action == "nd":  # удаление — вторым нажатием
+        yes = f"wt:ndy:{user_id}"
+        markup = k.kb(
+            [
+                k.btn(locale, "watch.ui.btn.remove_yes", yes, "trash", "danger"),
+                k.btn(locale, "menu.btn.cancel", f"wt:nk:{user_id}", "cancel"),
+            ]
+        )
+    elif action == "ndy":
+        await queries.remove(owner_id, user_id)
+        markup, toast = None, t("watch.ui.toast.removed", locale)
+    try:
+        await call.message.edit_reply_markup(reply_markup=markup)
+    except Exception:
+        log_suppressed("watch/bot.py:_on_notice", benign=True)
+    await call.answer(toast)
+
+
+async def _ask_person(message, locale: str, key: str) -> None:
+    """Вопрос или отказ вместе с клавиатурой выбора: можно сразу пробовать снова."""
+    await message.answer(
+        t(key, locale), reply_markup=picker_keyboard(locale), parse_mode="html"
+    )
+
+
 async def _add(message: Message, state: FSMContext, bot: Bot, user_id: int):
     owner_id = message.from_user.id
     locale = await get_locale(owner_id)
     result = await service.add_person(bot, owner_id, user_id)
-    await state.set_state(None)
-    await message.answer(
-        t(f"watch.ui.added.{result}", locale),
-        reply_markup=await _restore_keyboard(owner_id, locale),
-        parse_mode="html",
-    )
-    if result not in ("ok", "exists"):
+    if result in ("self", "not_visible"):
+        await state.set_state(WatchState.waiting_person)
+        await _ask_person(message, locale, f"watch.ui.added.{result}")
         return
+    await state.set_state(None)
+    head = t(f"watch.ui.added.{result}", locale)
+    restore = await _restore_keyboard(owner_id, locale)
+    if result == "limit":
+        await message.answer(head, reply_markup=restore, parse_mode="html")
+        return
+    # одним сообщением нельзя и убрать клавиатуру выбора, и дать кнопки карточки:
+    # служебное сообщение меняет клавиатуру и сразу удаляется
+    service_message = await message.answer(
+        head, reply_markup=restore, parse_mode="html"
+    )
+    await _delete(service_message)
     if result == "ok":
         await runner.check_now(bot, owner_id, user_id)  # имя и базовый снимок сразу
-    screen = await screens.card(owner_id, locale, user_id)
-    await _present(bot, message, screen, edit=False)
+    text, markup = await screens.card(owner_id, locale, user_id)
+    await _present(bot, message, (f"{head}\n\n{text}", markup), edit=False)
 
 
 @router.message(F.users_shared.request_id == PICK_REQUEST, F.chat.type == "private")
@@ -203,7 +297,8 @@ async def on_picked(message: Message, state: FSMContext, bot: Bot):
 async def on_contact(message: Message, state: FSMContext, bot: Bot):
     if message.contact.user_id is None:  # номера нет в Telegram
         locale = await get_locale(message.from_user.id)
-        await message.answer(t("watch.ui.added.no_account", locale), parse_mode="html")
+        await state.set_state(WatchState.waiting_person)
+        await _ask_person(message, locale, "watch.ui.added.no_account")
         return
     await _add(message, state, bot, message.contact.user_id)
 
@@ -215,7 +310,7 @@ async def on_forwarded(message: Message, state: FSMContext, bot: Bot):
     origin = message.forward_origin
     if not isinstance(origin, MessageOriginUser) or origin.sender_user.is_bot:
         locale = await get_locale(message.from_user.id)
-        await message.answer(t("watch.ui.added.hidden", locale), parse_mode="html")
+        await _ask_person(message, locale, "watch.ui.added.hidden")
         return
     await _add(message, state, bot, origin.sender_user.id)
 
@@ -230,7 +325,7 @@ async def on_add_text(message: Message, state: FSMContext):
     owner_id = message.from_user.id
     locale = await get_locale(owner_id)
     if message.text not in _CANCEL:
-        await message.answer(t("watch.ui.add", locale), parse_mode="html")
+        await _ask_person(message, locale, "watch.ui.add")
         return
     await state.set_state(None)
     await message.answer(

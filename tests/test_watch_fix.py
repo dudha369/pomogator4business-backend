@@ -1,6 +1,7 @@
 """Наблюдение: надёжность проверки, частота, подарки, экраны бота (задача 52)."""
 
 import asyncio
+import itertools
 import logging
 import time
 import types
@@ -9,8 +10,9 @@ import pytest
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.methods import GetChat
 from aiogram.types import MessageOriginHiddenUser
+from PIL import Image
 
-from app.features.gifts import present
+from app.features.gifts import card, present
 from app.features.gifts import service as service_ready
 from app.features.history.service import save_history
 from app.features.userbot import events
@@ -28,7 +30,9 @@ from app.features.watch import (
 from app.features.watch import bot as watch_bot
 from app.features.watch.models import WatchedPerson
 from app.platform.i18n import LOCALES
+from app.platform.telegram.buttons import zigzag
 from config import settings
+from scripts import build_emoji_pack
 from tests.conftest import CONNECTION_ID, OWNER_ID
 
 PERSON = 7
@@ -70,6 +74,7 @@ class Bot:
         self.chat_error, self.send_error = chat_error, send_error
         self.gift_pages = gift_pages or [[gift(1)]]
         self.sent, self.name = [], "Ann"
+        self.photos, self.rich = ["p1"], []
 
     async def get_chat(self, user_id):
         if self.chat_error:
@@ -96,6 +101,16 @@ class Bot:
             total_count=sum(map(len, self.gift_pages)),
             next_offset=str(page + 1) if page + 1 < len(self.gift_pages) else None,
         )
+
+    async def get_user_profile_photos(self, user_id, limit):
+        sizes = [
+            [types.SimpleNamespace(file_id=f"file-{p}", file_unique_id=p)]
+            for p in self.photos
+        ]
+        return types.SimpleNamespace(photos=sizes, total_count=len(sizes))
+
+    async def me(self):
+        return types.SimpleNamespace(username="helper_bot")
 
     async def get_user_profile_audios(self, user_id, limit):
         return types.SimpleNamespace(audios=[], total_count=0)
@@ -136,6 +151,7 @@ async def test_total_failure_is_recorded_and_retried_soon(connection, caplog):
         raise bad_request()
 
     broken.get_user_gifts = broken.get_user_profile_audios = fail
+    broken.get_user_profile_photos = fail
     await runner.attempt(broken, row, 3600)
     saved = await WatchedPerson.get(id=row["id"])
     assert saved.fails == 1
@@ -243,15 +259,21 @@ async def test_all_gift_pages_are_read_and_twins_kept():
     assert len(profile["gifts"]) == 3 and profile["gift_total"] == 3
 
 
-def test_gift_line_names_sender_and_caption():
+def test_gift_head_links_sender_and_keeps_caption_apart():
     sender = {"id": 5, "name": "Bob <b>", "username": "bob"}
-    item = {"title": "🎁", "kind": "regular", "from": sender, "text": "hi <3"}
-    line = notices.gift_line(item, "ru")
-    assert '<a href="https://t.me/bob">Bob &lt;b&gt;</a>' in line and "hi &lt;3" in line
-    anon = notices.gift_line({"title": "x", "kind": "unique", "from": None}, "ru")
-    assert "анонимно" in anon
-    old = notices.gift_line({"title": "x", "kind": "unique"}, "ru")
-    assert "От:" not in old
+    item = {"title": "🌹", "kind": "regular", "from": sender, "text": "hi <3"}
+    head = notices.gift_head("gift_new", "Ann", item, "ru")
+    assert '<a href="https://t.me/bob">Bob &lt;b&gt;</a>' in head
+    assert notices.gift_quote(item) == "hi &lt;3"
+    anon = {"title": "x", "kind": "unique", "from": None}
+    assert "анонимно" in notices.gift_head("gift_new", "Ann", anon, "ru")
+    unknown = {"title": "x", "kind": "unique"}  # снимок без дарителя
+    assert "От:" not in notices.gift_head("gift_removed", "Ann", unknown, "ru")
+
+
+def test_invisible_name_falls_back_to_username():
+    assert notices.display_name({"name": "\u2800 \u3164", "username": "yx"}, 7) == "@yx"
+    assert notices.display_name({"name": ""}, 7) == "7"
 
 
 # --- добавление -------------------------------------------------------------------
@@ -332,18 +354,43 @@ async def test_people_are_buttons_with_a_pager(connection):
         await queries.add(OWNER_ID, user_id)
     text, markup = await screens.people_list(OWNER_ID, "ru", 0)
     assert sum(d.startswith("wt:p:") for d in datas(markup)) == screens.PEOPLE_PAGE
-    assert [b.text for b in markup.inline_keyboard[-3]] == ["‹", "1/2", "›"]
+    assert [b.text for b in markup.inline_keyboard[-3]] == ["\u2800", "1/2", "\u2800"]
     assert datas(markup)[-2:] == ["wt:add", "wt:hub"]
     _, second = await screens.people_list(OWNER_ID, "ru", 1)
     assert sum(d.startswith("wt:p:") for d in datas(second)) == 1
 
 
-async def test_card_explains_stories_without_userbot(connection):
+async def test_card_has_no_userbot_button_and_no_separator(connection):
     row = await watched()
     await runner.attempt(Bot(), row, 60)
     text, markup = await screens.card(OWNER_ID, "ru", PERSON)
-    assert "только с юзерботом" in text and "m:ub" in datas(markup)
+    assert "m:ub" not in datas(markup) and "·" not in text
+    assert '<a href="https://t.me/ann">Ann</a>' in text
     assert f"wt:s:{PERSON}:0:0" in datas(markup)
+    assert f"wt:pa:{PERSON}:0" in datas(markup)
+
+
+def test_watch_texts_have_no_middle_dot():
+    from app.features.watch.locales import watch as texts
+
+    values = [v for name in ("RU", "EN", "UK") for v in getattr(texts, name).values()]
+    assert not [v for v in values if "·" in v]
+
+
+def test_menu_rows_alternate_without_two_singles_in_a_row():
+    for n in range(1, 10):
+        sizes = [len(row) for row in zigzag(list(range(n)))]
+        assert sum(sizes) == n
+        assert all(a != b for a, b in itertools.pairwise(sizes)), sizes
+
+
+async def test_hub_counts_on_buttons_and_colours(connection):
+    await watched()
+    text, markup = await screens.hub(OWNER_ID, "ru")
+    people, words = markup.inline_keyboard[0]
+    assert (people.text, people.style) == ("Люди (1)", "success")
+    assert (words.text, words.style) == ("Ключевые слова", "danger")
+    assert "/userbot" in text and "Изменений" not in text
 
 
 @pytest.mark.parametrize("locale", list(LOCALES))
@@ -356,11 +403,79 @@ async def test_every_screen_renders(connection, locale):
         await screens.people_list(OWNER_ID, locale),
         await screens.card(OWNER_ID, locale, PERSON),
         await screens.summary(OWNER_ID, locale, PERSON, 0),
-        await screens.gifts(OWNER_ID, locale, PERSON, 0),
         await screens.confirm_remove(OWNER_ID, locale, PERSON, 0),
         await screens.words(OWNER_ID, locale),
     ):
         assert "watch." not in text and "{" not in text and len(text) <= 4096
+        assert "·" not in text
+
+
+async def test_summary_links_to_gift_and_lost_list(connection):
+    row = await watched()
+    bot = Bot()
+    await runner.attempt(bot, row, 60)
+    bot.gift_pages = [[gift(2)]]
+    await runner.attempt(bot, row, 60)
+    text, _ = await screens.summary(OWNER_ID, "ru", PERSON, 0, bot_username="b")
+    assert "https://t.me/b?start=g_" in text
+    change_id, index = text.split("start=g_")[1].split('"')[0].split("_")
+    who, title, item, _ = await screens.linked_gift(
+        OWNER_ID, "ru", int(change_id), int(index)
+    )
+    assert item["kind"] == "regular" and title.startswith("gift_")
+    assert await screens.linked_gift(OWNER_ID + 1, "ru", int(change_id), 0) is None
+    _, lost, markup = await screens.lost_gift(OWNER_ID, "ru", PERSON, 0, 0)
+    assert lost["media"]["gift"]["sticker"]["file_id"] == "st1"
+    assert f"wt:p:{PERSON}:0" in datas(markup)
+
+
+# --- фото, музыка, пауза ----------------------------------------------------------
+
+
+def photos(*ids, total=None):
+    items = {i: f"file-{i}" for i in ids}
+    return {"photos": items, "photo_total": len(ids) if total is None else total}
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (("a",), ("b", "a"), [("photo_added", ["file-b"])]),
+        (("a", "b"), ("a",), [("photo_removed", ["file-b"])]),
+        (("a", "b"), ("b", "a"), [("photo_main", ["file-b"])]),
+        (("a", "b"), (), [("photo_hidden", ["file-a"])]),
+        (("a",), ("a",), []),
+    ],
+)
+def test_photo_changes(old, new, expected):
+    changes = snapshot.diff(photos(*old), photos(*new))
+    assert [(c["field"], c["new"] or c["old"]) for c in changes] == expected
+
+
+def test_music_reorder_is_reported_but_adding_is_not_a_reorder():
+    before = {"music": {"a": "A", "b": "B"}, "music_total": 2}
+    swapped = {"music": {"b": "B", "a": "A"}, "music_total": 2}
+    added = {"music": {"c": "C", "a": "A", "b": "B"}, "music_total": 3}
+    assert [c["field"] for c in snapshot.diff(before, swapped)] == ["music_order"]
+    assert [c["field"] for c in snapshot.diff(before, added)] == ["music_added"]
+
+
+async def test_paused_person_is_not_checked(connection):
+    await watched()
+    await queries.set_paused(OWNER_ID, PERSON, True)
+    assert await queries.next_due() is None
+    _, markup = await screens.people_list(OWNER_ID, "ru")
+    assert markup.inline_keyboard[0][0].style is None
+    await queries.set_paused(OWNER_ID, PERSON, False)
+    assert (await queries.next_due())["next_check_at"] == 0
+
+
+async def test_failed_add_keeps_the_picker(connection):
+    contact = types.SimpleNamespace(user_id=PERSON)
+    msg, state = message(contact=contact), State()
+    await watch_bot.on_contact(msg, state, Bot(chat_error=bad_request()))
+    assert state.value == watch_bot.WatchState.waiting_person
+    assert msg.answers[0][1].keyboard[0][0].request_users
 
 
 # --- API --------------------------------------------------------------------------
@@ -379,16 +494,21 @@ async def test_api_check_now_and_status(client, api_bot, monkeypatch):
     assert body["result"] == "ok"
     person = body["state"]["people"][0]
     assert person["missed"] == ["profile"] and person["source"] == "bot"
+    assert person["paused"] is False
     assert body["state"]["interval_minutes"] == 60
     profile = await client.get(f"/api/watch/people/{PERSON}", headers=client.owner)
     assert profile.json()["gifts"][0]["sender"] is None
     assert settings.WATCH_SPACING_SECONDS == 1
 
 
-async def test_main_menu_and_command_lead_to_watching(connection):
+async def test_functions_screen_and_command_lead_to_watching(connection):
     from app.features.menu import screens as menu_screens
+    from app.features.menu import screens_commands
 
-    _, markup = await menu_screens.main(menu_screens.Ctx(OWNER_ID, "ru", "bot"))
+    ctx = menu_screens.Ctx(OWNER_ID, "ru", "bot")
+    _, markup = await menu_screens.main(ctx)
+    assert "wt:hub" not in datas(markup)
+    _, markup = await screens_commands.groups(ctx)
     assert "wt:hub" in datas(markup)
     msg = message()
     await watch_bot.cmd_watch(msg, State(), Bot())
@@ -435,42 +555,76 @@ async def test_each_change_is_a_separate_message(connection, monkeypatch):
     texts = [m["text"] for m in bot.sent]
     assert len(texts) == 4  # имя, два подарка, один пропавший
     assert "Сменил имя" in texts[0] and "Было: Ann" in texts[0]
-    assert "новый подарок" in texts[1] and "for you" in texts[1]
+    assert "Новый подарок" in texts[1] and "for you" in texts[1]
     assert 'href="tg://user?id=5"' in texts[1]
     assert "пропал" in texts[3]
+    assert not any("·" in text for text in texts)
     assert bot.stickers == ["st2", "st3", "st1"]
-    assert f"wt:open:{PERSON}" in datas(bot.sent[0]["reply_markup"])
+    assert datas(bot.sent[0]["reply_markup"]) == [
+        f"wt:np:{PERSON}:1",
+        f"wt:nd:{PERSON}",
+    ]
 
 
-async def test_gift_is_sent_as_card_with_caption(connection, monkeypatch):
+async def test_gift_is_one_rich_message_with_card_and_quote(connection, monkeypatch):
     sent = []
 
     async def ready(bot, spec):
         return service_ready.Ready(file_id="mp4")
 
-    async def send_animation(**kwargs):
+    async def send_rich_message(**kwargs):
         sent.append(kwargs)
 
     monkeypatch.setattr(service_ready, "ready", ready)
-    bot = types.SimpleNamespace(send_animation=send_animation)
+    bot = types.SimpleNamespace(send_rich_message=send_rich_message)
     payload = {
         "gift": {
             "star_count": 25,
             "sticker": {"file_id": "s", "file_unique_id": "u", "is_animated": True},
         }
     }
-    await present.send(bot, OWNER_ID, payload, "caption", None)
-    assert (sent[0]["animation"], sent[0]["caption"]) == ("mp4", "caption")
+    await present.send_rich(bot, OWNER_ID, payload, "a\n\nb", "quote", None)
+    kinds = [block.type for block in sent[0]["rich_message"].blocks]
+    assert kinds == ["paragraph", "paragraph", "paragraph", "animation", "blockquote"]
 
 
-async def test_photo_change_shows_previous_and_new(connection):
-    photos = []
+async def test_removed_photo_is_sent_back(connection):
+    sent = []
 
     async def send_photo(**kwargs):
-        photos.append(kwargs["photo"])
+        sent.append(kwargs["photo"])
 
     bot = types.SimpleNamespace(send_photo=send_photo)
-    change = {"field": "photo", "old": "a", "new": "b"}
-    change |= {"media_old": "old-file", "media_new": "new-file"}
+    change = {"field": "photo_removed", "old": ["file-a"], "new": None}
     await notices.send_changes(bot, OWNER_ID, PERSON, {"name": "Ann"}, [change])
-    assert photos == ["old-file", "new-file"]
+    assert sent == ["file-a"]
+
+
+# --- карточка подарка и стрелки ---------------------------------------------------
+
+
+def test_card_background_follows_the_gift_colour():
+    red = Image.new("RGBA", (32, 32), (230, 40, 60, 255))
+    center, edge = card.palette(red)
+    assert center[0] > center[1] and center[0] > center[2]
+    assert sum(edge) < sum(center)
+    grey = Image.new("RGBA", (32, 32), (128, 128, 128, 255))
+    assert card.palette(grey) == (card._NEUTRAL[0], card._NEUTRAL[1])
+
+
+def test_stars_icon_is_the_telegram_one_and_loads():
+    assert card.STARS_ICON.exists()
+    assert card._stars_icon(64) is not None
+
+
+def test_next_arrow_is_appended_to_the_end_of_the_pack():
+    names = list(build_emoji_pack.ICONS)
+    assert names[0] == "back" and names[-1] == "next"
+
+
+async def test_old_photo_records_still_have_a_title(connection):
+    await watched()
+    change = {"field": "photo", "old": "a", "new": "b"}
+    await queries.add_changes(OWNER_ID, PERSON, [change], int(time.time()))
+    text, _ = await screens.summary(OWNER_ID, "ru", PERSON, 0)
+    assert "основное фото" in text and "watch." not in text

@@ -5,7 +5,6 @@
 
 # поля, значения которых у Bot API и MTProto несравнимы
 SOURCE_SPECIFIC = (
-    "photo",
     "name_color",
     "name_emoji",
     "profile_color",
@@ -46,6 +45,8 @@ def diff(old: dict | None, new: dict) -> list[dict]:
     ]
     changes += _items(old, new, "gifts", "gift_total", "gift")
     changes += _items(old, new, "music", "music_total", "music")
+    changes += _music_order(old, new)
+    changes += _photos(old, new)
     return changes
 
 
@@ -90,6 +91,32 @@ def mark_gifts(old: dict | None, new: dict, since: int | None) -> None:
         else:
             item["origin"] = "new"
     new["seen"] = list({**seen, **dict.fromkeys(new["gifts"])})[-MAX_SEEN:]
+
+
+def _music_order(old: dict, new: dict) -> list[dict]:
+    """Треки переставили (добавление и удаление порядок общих не меняют)."""
+    before, after = old.get("music", {}), new.get("music", {})
+    was = [k for k in before if k in after]
+    now = [k for k in after if k in before]
+    if was == now:
+        return []
+    return [{"field": "music_order", "old": None, "new": list(after.values())}]
+
+
+def _photos(old: dict, new: dict) -> list[dict]:
+    """Фото профиля: добавленные, удалённые (или скрытые), смена основного, скрытие всех.
+    Значения — `file_id`, чтобы фото можно было прислать."""
+    if "photos" not in old or "photos" not in new:
+        return []
+    before, after = old["photos"], new["photos"]
+    if before and not after:
+        main = next(iter(before.values()))
+        return [{"field": "photo_hidden", "old": [main], "new": None}]
+    changes = _items(old, new, "photos", "photo_total", "photo")
+    main = next(iter(after), None)
+    if before and main in before and main != next(iter(before)):
+        changes.append({"field": "photo_main", "old": None, "new": [after[main]]})
+    return changes
 
 
 def merge(old: dict | None, new: dict) -> dict:

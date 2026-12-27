@@ -1,6 +1,7 @@
 """Уведомления владельцу: изменения профиля, истории, ключевые слова."""
 
 import logging
+import unicodedata
 from datetime import UTC, datetime
 
 from aiogram import html
@@ -13,87 +14,88 @@ from app.features.watch.bot_source import describe
 from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
+from app.platform.telegram.mentions import format_mention
 from db.models.user_locale import get_locale
 
-QUOTE = 200
 MAX_MESSAGES = 10  # за одну проверку; остальное — в сводке
 
 logger = logging.getLogger("bot.watch.notices")
 
-
-def _who(user_id: int, state: dict) -> str:
-    name = html.quote(state.get("name") or str(user_id))
-    username = state.get("username")
-    return (
-        f'<a href="https://t.me/{username}">{name}</a>'
-        if username
-        else f"<b>{name}</b>"
-    )
+# символы, которые Telegram принимает в имени, но на экране они пустые
+_BLANK = set("\u2800\u3164\uffa0\u115f\u1160")
 
 
-def _clip(value) -> str:
-    text = str(value)
-    return html.quote(text if len(text) <= QUOTE else text[: QUOTE - 1] + "…")
+def display_name(state: dict, user_id: int) -> str:
+    """Имя из одних невидимых символов заменяем на @username или id."""
+    name = state.get("name") or ""
+    if any(unicodedata.category(c)[0] in "LNPS" and c not in _BLANK for c in name):
+        return name
+    return f"@{state['username']}" if state.get("username") else str(user_id)
+
+
+def mention(state: dict, user_id: int) -> str:
+    return format_mention(display_name(state, user_id), state.get("username"), user_id)
 
 
 def _value(field: str, value, locale: str) -> str:
     if value in (None, "", {}, []):
         return t("watch.empty", locale)
-    if field == "channel":
-        return _clip(value.get("title") or value.get("username"))
     if field == "collections":
-        return _clip(", ".join(f"{k} ({v})" for k, v in value.items()))
-    return _clip(value)
+        return html.quote(", ".join(f"{k} ({v})" for k, v in value.items()))
+    return html.quote(str(value))
 
 
-def person_link(person: dict) -> str:
-    name = html.quote(person.get("name") or str(person.get("id")))
-    url = (
-        f"https://t.me/{person['username']}"
-        if person.get("username")
-        else f"tg://user?id={person['id']}"
-    )
-    return f'<a href="{url}">{name}</a>'
+def when(timestamp: int, fmt: str = "d") -> str:
+    """`tg-time`: клиент сам показывает в поясе читающего; `r` — «5 минут назад»."""
+    fallback = datetime.fromtimestamp(timestamp, UTC).strftime("%d.%m.%Y")
+    return f'<tg-time unix="{int(timestamp)}" format="{fmt}">{fallback}</tg-time>'
 
 
-def _gift_text(item: dict) -> str:
+def gift_icon(item: dict) -> str:
+    """Эмодзи самого подарка: премиум, если он у подарка есть (NFT и временные тоже)."""
+    gift = (item.get("media") or {}).get("gift") or {}
+    sticker = gift.get("sticker") or (gift.get("model") or {}).get("sticker") or {}
+    char = sticker.get("emoji") or ("🎁" if item["kind"] == "unique" else item["title"])
+    if emoji_id := sticker.get("custom_emoji_id"):
+        return f'<tg-emoji emoji-id="{emoji_id}">{html.quote(char)}</tg-emoji>'
+    return E.gift.html if char == "🎁" else html.quote(char)
+
+
+def gift_head(title: str, who: str, item: dict, locale: str) -> str:
+    """Заголовок, чей профиль, затем (после отступа) от кого и когда."""
+    lines = [t(f"watch.n.{title}", locale), f"{E.user.html} {who}", ""]
+    if item["kind"] == "unique":
+        lines.append(f"<b>{html.quote(item['title'])}</b>")
+    if "from" in item:  # снимки до задачи 52 дарителя не хранили: не выдумываем
+        sender = item["from"]
+        name = (
+            format_mention(sender.get("name"), sender.get("username"), sender["id"])
+            if sender
+            else t("watch.gift.anonymous", locale)
+        )
+        lines.append(t("watch.gift.from", locale, name=name))
+    if item.get("date"):
+        lines.append(t("watch.gift.date", locale, date=when(item["date"])))
+    return "\n".join(line for line in lines if line is not None)
+
+
+def gift_quote(item: dict) -> str | None:
     """Подпись дарителя с исходным форматированием и эмодзи."""
+    if not item.get("text"):
+        return None
     entities = [MessageEntity.model_validate(e) for e in item.get("entities") or []]
     return html_decoration.unparse(item["text"], entities)
 
 
-def gift_line(item: dict, locale: str) -> str:
-    """Название, тип, кто подарил, модель и фон, дата, подпись дарителя."""
-    head = f"<b>{html.quote(item['title'])}</b> · " + t(
-        f"watch.gift.kind.{item['kind']}", locale
+async def send_gift(bot, chat_id, locale, title, who, item, markup) -> None:
+    await present.send_rich(
+        bot,
+        chat_id,
+        item.get("media"),
+        gift_head(title, who, item, locale),
+        gift_quote(item),
+        markup,
     )
-    if item.get("stars"):
-        head += f" · {E.star.html} {item['stars']}"
-    sender = item.get("from")
-    lines = [head]
-    if "from" in item:  # снимки до задачи 52 дарителя не хранили: не выдумываем
-        lines.append(
-            t("watch.gift.from", locale, name=person_link(sender))
-            if sender
-            else t("watch.gift.hidden", locale)
-        )
-    details = [
-        t(f"watch.gift.{key}", locale, name=html.quote(item[key]))
-        for key in ("model", "backdrop")
-        if item.get(key)
-    ]
-    if details:
-        lines.append(" · ".join(details))
-    if item.get("date"):
-        lines.append(t("watch.gift.date", locale, date=_date(item["date"])))
-    if item.get("text"):
-        lines.append(f"<blockquote>{_gift_text(item)}</blockquote>")
-    return "\n".join(lines)
-
-
-def _date(timestamp: int) -> str:
-    fallback = datetime.fromtimestamp(timestamp, UTC).strftime("%d.%m.%Y")
-    return f'<tg-time unix="{int(timestamp)}" format="d">{fallback}</tg-time>'
 
 
 def _emoji(value) -> str:
@@ -101,10 +103,10 @@ def _emoji(value) -> str:
 
 
 def change_text(change: dict, locale: str) -> str:
-    """Тело уведомления об одном изменении (кроме подарков и музыки)."""
+    """Тело уведомления о смене простого поля: было и стало."""
     field, old, new = change["field"], change["old"], change["new"]
-    if field == "photo":
-        return t("watch.photo.removed" if new is None else "watch.photo.new", locale)
+    if field == "music_order":
+        return "\n".join(f"{n}. {html.quote(x)}" for n, x in enumerate(new, 1))
     if field in ("name_emoji", "profile_emoji"):
         shown = [_emoji(v) if v else t("watch.empty", locale) for v in (old, new)]
     elif field in ("name_color", "profile_color"):
@@ -134,26 +136,34 @@ def _channel(value: dict | None, locale: str) -> str:
     return title
 
 
-def _markup(user_id: int, state: dict, locale: str) -> InlineKeyboardMarkup:
-    row = [
-        button(t("watch.btn.card", locale), "eye", callback_data=f"wt:open:{user_id}")
-    ]
-    if state.get("username"):
-        url = f"https://t.me/{state['username']}"
-        row.append(button(t("watch.btn.profile", locale), "user", url=url))
-    return InlineKeyboardMarkup(inline_keyboard=[row])
+def notice_markup(user_id: int, locale: str, paused: bool = False):
+    """Под уведомлением: пауза (или возобновить) и «не следить»."""
+    pause = button(
+        t("watch.ui.btn.resume" if paused else "watch.ui.btn.pause", locale),
+        "resume" if paused else "stop",
+        callback_data=f"wt:np:{user_id}:{int(not paused)}",
+    )
+    drop = button(
+        t("watch.btn.unwatch", locale),
+        "trash",
+        "danger",
+        callback_data=f"wt:nd:{user_id}",
+    )
+    return InlineKeyboardMarkup(inline_keyboard=[[pause, drop]])
 
 
 def _head(field: str, who: str, locale: str) -> str:
-    return f"{t(f'watch.n.{field}', locale)}\n{who}"
+    return f"{t(f'watch.n.{field}', locale)}\n{E.user.html} {who}"
+
+
+# поля, где каждый элемент — отдельное сообщение
+_PER_ITEM = ("gift_", "music_added", "music_removed", "photo_")
 
 
 def _items(changes: list) -> list[tuple[dict, object, object]]:
-    """Одно изменение на сообщение: каждый подарок и трек отдельно."""
     out = []
     for change in changes:
-        field = change["field"]
-        if field.startswith(("gift_", "music_")):
+        if change["field"].startswith(_PER_ITEM):
             values = change["new"] or change["old"]
             files = change.get("media") or []
             for index, value in enumerate(values):
@@ -170,14 +180,20 @@ async def _send_one(bot, chat_id, locale, who, markup, change, value, file_id):
         title = field
         if field == "gift_added":
             title = f"gift_{value.get('origin', 'new')}"
-        caption = f"{_head(title, who, locale)}\n\n{gift_line(value, locale)}"
-        if field == "gift_removed":
-            caption += "\n\n" + t("watch.gift.removed_hint", locale)
-        await present.send(bot, chat_id, value.get("media"), caption, markup)
+        await send_gift(bot, chat_id, locale, title, who, value, markup)
         return
-    head = _head(field, who, locale)
-    if field.startswith("music_"):
-        text = f"{head}\n\n<b>{html.quote(value)}</b>"
+    text = _head(field, who, locale)
+    if field.startswith("photo_"):
+        await bot.send_photo(
+            chat_id=chat_id,
+            photo=value,
+            caption=text,
+            parse_mode="html",
+            reply_markup=markup,
+        )
+        return
+    if field in ("music_added", "music_removed"):
+        text += f"\n\n{E.music.html} <b>{html.quote(value)}</b>"
         if file_id:
             await bot.send_audio(
                 chat_id=chat_id,
@@ -188,23 +204,7 @@ async def _send_one(bot, chat_id, locale, who, markup, change, value, file_id):
             )
             return
     else:
-        text = f"{head}\n\n{change_text(change, locale)}"
-    if field == "photo" and (photo := change.get("media_new")):
-        if previous := change.get("media_old"):
-            await bot.send_photo(
-                chat_id=chat_id,
-                photo=previous,
-                caption=_head("photo_old", who, locale),
-                parse_mode="html",
-            )
-        await bot.send_photo(
-            chat_id=chat_id,
-            photo=photo,
-            caption=text,
-            parse_mode="html",
-            reply_markup=markup,
-        )
-        return
+        text += f"\n\n{change_text(change, locale)}"
     await bot.send_message(
         chat_id=chat_id, text=text, parse_mode="html", reply_markup=markup
     )
@@ -212,8 +212,8 @@ async def _send_one(bot, chat_id, locale, who, markup, change, value, file_id):
 
 async def send_changes(bot, owner_id: int, user_id: int, state: dict, changes: list):
     locale = await get_locale(owner_id)
-    who = _who(user_id, state)
-    markup = _markup(user_id, state, locale)
+    who = mention(state, user_id)
+    markup = notice_markup(user_id, locale)
     items = _items(changes)
     for change, value, file_id in items[:MAX_MESSAGES]:
         try:
@@ -234,34 +234,21 @@ async def send_changes(bot, owner_id: int, user_id: int, state: dict, changes: l
 async def send_story(bot, owner_id: int, user_id: int, state: dict, story, data):
     """`data` None — файл не скачан (запрет пересылки, размер, сбой)."""
     locale = await get_locale(owner_id)
-    text = t("watch.story", locale, who=_who(user_id, state))
+    text = _head("story", mention(state, user_id), locale)
     if story.protected:
-        text += "\n" + t("watch.story_protected", locale)
+        text += "\n\n" + t("watch.story_protected", locale)
     if story.caption:
-        text += f"\n<blockquote>{_clip(story.caption)}</blockquote>"
-    markup = _markup(user_id, state, locale)
+        text += f"\n<blockquote>{html.quote(story.caption)}</blockquote>"
+    markup = notice_markup(user_id, locale)
+    common = {"chat_id": owner_id, "parse_mode": "html", "reply_markup": markup}
     if data is None:
-        await bot.send_message(
-            chat_id=owner_id, text=text, parse_mode="html", reply_markup=markup
-        )
+        await bot.send_message(text=text, **common)
     elif story.video:
         media = BufferedInputFile(data, filename="story.mp4")
-        await bot.send_video(
-            chat_id=owner_id,
-            video=media,
-            caption=text,
-            parse_mode="html",
-            reply_markup=markup,
-        )
+        await bot.send_video(video=media, caption=text, **common)
     else:
         media = BufferedInputFile(data, filename="story.jpg")
-        await bot.send_photo(
-            chat_id=owner_id,
-            photo=media,
-            caption=text,
-            parse_mode="html",
-            reply_markup=markup,
-        )
+        await bot.send_photo(photo=media, caption=text, **common)
 
 
 def message_url(chat_id: int, username: str | None, message_id: int) -> str | None:
@@ -297,7 +284,7 @@ async def send_keyword(bot, owner_id: int, chat, message_id: int, text: str, wor
     )
     await bot.send_message(
         chat_id=owner_id,
-        text=f"{body}\n<blockquote>{_clip(text)}</blockquote>",
+        text=f"{body}\n<blockquote>{html.quote(text[:200])}</blockquote>",
         parse_mode="html",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
     )

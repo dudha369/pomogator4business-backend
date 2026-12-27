@@ -11,7 +11,8 @@ from app.features.watch.snapshot import put
 
 logger = logging.getLogger("bot.watch.bot_source")
 
-PAGE_GIFTS, MAX_GIFT_PAGES, PAGE_MUSIC = 100, 5, 50
+PAGE_GIFTS, MAX_GIFT_PAGES, PAGE_MUSIC, PAGE_PHOTOS = 100, 5, 50, 100
+PARTS = ("profile", "photos", "gifts", "music")
 
 
 def describe(exc: BaseException) -> str:
@@ -34,7 +35,8 @@ async def fetch(bot, user_id: int) -> dict:
     """Ошибка уходит наверх, только если не получено ничего (или 429)."""
     profile: dict = {"source": "bot"}
     missed, first_error = [], None
-    for name, part in (("profile", _profile), ("gifts", _gifts), ("music", _music)):
+    for name in PARTS:
+        part = _PARTS[name]
         try:
             profile.update(await part(bot, user_id))
         except TelegramRetryAfter:
@@ -45,7 +47,7 @@ async def fetch(bot, user_id: int) -> dict:
             logger.warning(
                 "Профиль %s: часть %s не получена (%s)", user_id, name, describe(exc)
             )
-    if len(missed) == 3:
+    if len(missed) == len(PARTS):
         raise first_error
     return {**profile, "missed": missed}
 
@@ -61,7 +63,6 @@ async def _profile(bot, user_id: int) -> dict:
         "channel": {"title": channel.title, "username": channel.username}
         if channel
         else None,
-        "photo": chat.photo.big_file_unique_id if chat.photo else None,
         "name_color": chat.accent_color_id,
         "name_emoji": chat.background_custom_emoji_id,
         "profile_color": chat.profile_accent_color_id,
@@ -169,7 +170,28 @@ async def add_gift_media(bot, user_id: int, profile: dict) -> None:
             item["media"] = seen[key]["media"]
 
 
-async def photo_file_id(bot, user_id: int) -> str | None:
-    """`file_id` текущего фото, который можно отправить (у `getChat` он не годится)."""
-    photos = (await bot.get_user_profile_photos(user_id=user_id, limit=1)).photos
-    return photos[0][-1].file_id if photos else None
+async def _photos(bot, user_id: int) -> dict:
+    """Все видимые фото профиля, основное первым. `file_id` нужен, чтобы прислать
+    удалённое или скрытое фото."""
+    found = await bot.get_user_profile_photos(user_id=user_id, limit=PAGE_PHOTOS)
+    items = {sizes[-1].file_unique_id: sizes[-1].file_id for sizes in found.photos}
+    return {"photos": items, "photo_total": found.total_count}
+
+
+_PARTS = {"profile": _profile, "photos": _photos, "gifts": _gifts, "music": _music}
+
+
+async def add_bot_parts(bot, user_id: int, profile: dict) -> None:
+    """Фото и музыку всегда берём из Bot API: только у него есть `file_id` для
+    пересылки, а ключи юзербота другие (смена источника выглядела бы как замена)."""
+    for name in ("photos", "music"):
+        for key in (name, f"{name[:5]}_total", "music_total", "music_media"):
+            profile.pop(key, None)
+    profile.pop("photo", None)
+    for name in ("photos", "music"):
+        try:
+            profile.update(await _PARTS[name](bot, user_id))
+        except TelegramRetryAfter:
+            raise
+        except Exception as exc:
+            logger.info("Часть %s не получена (%s)", name, describe(exc))

@@ -7387,6 +7387,10 @@
             ],
             "title": "Name"
           },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
           "source": {
             "anyOf": [
               {
@@ -7427,7 +7431,8 @@
           "attempted_at",
           "source",
           "missed",
-          "error"
+          "error",
+          "paused"
         ],
         "title": "Person",
         "type": "object"

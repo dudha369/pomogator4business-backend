@@ -50,7 +50,8 @@ async def set_stories(owner_id: int, user_id: int, enabled: bool) -> bool:
 
 
 async def next_due() -> dict | None:
-    rows = await WatchedPerson.all().order_by("next_check_at").limit(1).values()
+    query = WatchedPerson.filter(paused=False)
+    rows = await query.order_by("next_check_at").limit(1).values()
     return rows[0] if rows else None
 
 
@@ -107,6 +108,25 @@ async def changes_since(owner_id: int, user_id: int | None, since: int) -> int:
     return await query.count()
 
 
+async def set_paused(owner_id: int, user_id: int, paused: bool) -> None:
+    values = {"paused": paused}
+    if not paused:
+        values["next_check_at"] = 0  # после паузы проверяем сразу
+    await WatchedPerson.filter(owner_id=owner_id, user_id=user_id).update(**values)
+
+
+async def change(owner_id: int, change_id: int) -> dict | None:
+    """Одна запись истории — только своя."""
+    rows = await ProfileChange.filter(owner_id=owner_id, id=change_id).values(
+        "id", "user_id", "data", "enc_ver", "ts"
+    )
+    rows = await vault.open_rows(CHANGES, owner_id, rows)
+    if not rows or not rows[0]["data"]:
+        return None
+    row = rows[0]
+    return {**row["data"], "user_id": row["user_id"], "ts": row["ts"]}
+
+
 async def claim_story(row_id: int, story_id: int) -> bool:
     return bool(
         await WatchedPerson.filter(id=row_id, last_story_id__lt=story_id).update(
@@ -137,10 +157,10 @@ async def changes(owner_id: int, user_id: int, limit: int = 50) -> list[dict]:
         await ProfileChange.filter(owner_id=owner_id, user_id=user_id)
         .order_by("-ts", "-id")
         .limit(limit)
-        .values("data", "enc_ver", "ts")
+        .values("id", "data", "enc_ver", "ts")
     )
     rows = await vault.open_rows(CHANGES, owner_id, rows)
-    return [{**r["data"], "ts": r["ts"]} for r in rows if r["data"]]
+    return [{**r["data"], "id": r["id"], "ts": r["ts"]} for r in rows if r["data"]]
 
 
 async def purge_changes(before: int) -> int:

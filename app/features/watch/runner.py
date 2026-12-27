@@ -49,6 +49,7 @@ async def fetch_profile(bot, owner_id: int, user_id: int) -> dict:
         try:
             profile = await client.fetch_profile(user_id)
             await bot_source.add_gift_media(bot, user_id, profile)
+            await bot_source.add_bot_parts(bot, user_id, profile)
             return profile
         except FloodWait as exc:
             _userbot_paused_until = time.monotonic() + exc.seconds
@@ -66,13 +67,13 @@ async def check_person(bot, row: dict) -> tuple | None:
     if not await access.within_limit(owner_id, user_id):
         return None
     person = await queries.person(owner_id, user_id)
-    if person is None:
+    if person is None or person["paused"]:
         return None
     old = person["state"]
     new = await fetch_profile(bot, owner_id, user_id)
     missed = new.pop("missed", [])
     changes = snapshot.diff(old, new)
-    await enrich.apply(bot, user_id, old, new, changes, person["checked_at"])
+    enrich.apply(old, new, changes, person["checked_at"])
     state = snapshot.merge(old, new)
     now = int(time.time())
     if not await queries.save_state(person["id"], owner_id, state, now):
@@ -104,7 +105,7 @@ async def check_stories(bot, owner_id: int, user_id: int) -> None:
     """Новые истории человека. Отметка о просмотре не отправляется."""
     client = manager.client(owner_id)
     person = await queries.person(owner_id, user_id)
-    if client is None or person is None or not person["stories"]:
+    if client is None or person is None or person["paused"] or not person["stories"]:
         return
     if not await access.allowed(owner_id, "userbot_stories"):
         return
