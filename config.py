@@ -57,8 +57,6 @@ class Settings(BaseSettings):
     BROADCAST_MAX_RECIPIENTS: int = 100000
     # подарки (app/features/gifts)
     GIFT_VIDEO: bool = True  # карточка подарка видео; False — только стикер как раньше
-    # коллекционный подарок в наблюдении — превью ссылки t.me/nft, без отрисовки
-    GIFT_NFT_PREVIEW: bool = True
     GIFT_VIDEO_TIMEOUT: int = 60  # секунд на скачивание и рендер одной карточки
     GIFT_SHAPES_RETENTION_DAYS: int = 90  # формы апдейтов про подарки, 0 — вечно
     # безопасность и антиабьюз (app/features/security): пороги консервативные, подбираем по данным

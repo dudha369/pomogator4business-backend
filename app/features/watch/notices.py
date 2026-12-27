@@ -10,11 +10,16 @@ from aiogram import html
 from aiogram.types import (
     BufferedInputFile,
     InlineKeyboardMarkup,
-    LinkPreviewOptions,
+    InputMediaAudio,
+    InputMediaPhoto,
+    InputRichBlockAudio,
+    InputRichBlockPhoto,
+    InputRichMessage,
     MessageEntity,
 )
 from aiogram.utils.text_decorations import html_decoration
 
+from app.features.archive.render.rich import paragraphs, spacer_block
 from app.features.gifts import present
 from app.features.watch import keywords
 from app.features.watch.bot_source import describe
@@ -22,11 +27,12 @@ from app.platform.emoji import E
 from app.platform.i18n import t
 from app.platform.telegram.buttons import button
 from app.platform.telegram.mentions import format_mention
-from config import settings
 from db.models.user_locale import get_locale
 
 MAX_MESSAGES = 10  # за одну проверку; остальное — в сводке
+MAX_TRACKS = 20
 LATE = 600
+_GIFT_WORD = re.compile(r"(подарок|подарунок|gift)", re.IGNORECASE)
 
 logger = logging.getLogger("bot.watch.notices")
 
@@ -92,7 +98,7 @@ def gift_head(title: str, who: str, item: dict, locale: str) -> str:
     """Что случилось, чей профиль и когда заметили."""
     heading = t(f"watch.n.{title}", locale)
     if url := nft_url(item):
-        heading = re.sub(r"<b>(.*)</b>", rf'<b><a href="{url}">\1</a></b>', heading)
+        heading = _GIFT_WORD.sub(rf'<a href="{url}">\1</a>', heading, count=1)
     lines = [heading, profile_line(who, locale)]
     date, seen = item.get("date"), item.get("seen_at")
     if seen and title == "gift_removed":
@@ -127,17 +133,6 @@ def gift_quote(item: dict) -> str | None:
 async def send_gift(bot, chat_id, locale, title, who, item, markup) -> None:
     head = gift_head(title, who, item, locale)
     sender, date = gift_sender(item), gift_date(item, locale)
-    if (url := nft_url(item)) and settings.GIFT_NFT_PREVIEW:
-        # коллекционный рисует само приложение: мгновенно и как в Telegram
-        text = "\n".join(filter(None, (head, "" if sender else None, sender, date)))
-        await bot.send_message(
-            chat_id=chat_id,
-            text=text,
-            parse_mode="html",
-            link_preview_options=LinkPreviewOptions(url=url, prefer_large_media=True),
-            reply_markup=markup,
-        )
-        return
     await present.send_rich(
         bot,
         chat_id,
@@ -174,13 +169,13 @@ def _side(field: str, key: str, value, locale: str) -> str:
     if field in ("name_emoji", "profile_emoji"):
         shown = _emoji(value)
     elif field in ("name_color", "profile_color"):
-        shown = t("watch.color", locale, n=value)
+        shown = f"<code>{t('watch.color', locale, n=value)}</code>"
     elif field == "username":
-        shown = f"@{html.quote(value)}"
+        shown = f"<code>@{html.quote(value)}</code>"
     elif field == "channel":
         shown = _channel(value, locale)
     else:
-        shown = f"<u>{_value(field, value, locale)}</u>"
+        shown = f"<code>{_value(field, value, locale)}</code>"
     return f"{label} {shown}"
 
 
@@ -232,6 +227,27 @@ def _items(changes: list) -> list[tuple[dict, object, object]]:
     return out
 
 
+async def _rich(bot, chat_id, head: str, media: list, markup) -> bool:
+    """Заголовок, отступ и вложения одним Rich-сообщением. False — не вышло."""
+    try:
+        await bot.send_rich_message(
+            chat_id=chat_id,
+            rich_message=InputRichMessage(
+                blocks=[*paragraphs(head), spacer_block(), *media],
+                skip_entity_detection=True,
+            ),
+            reply_markup=markup,
+        )
+    except Exception as exc:
+        logger.warning("Rich с вложением не отправлен (%s)", type(exc).__name__)
+        return False
+    return True
+
+
+def _audio(file_id: str):
+    return InputRichBlockAudio(audio=InputMediaAudio(media=file_id))
+
+
 async def _send_one(bot, chat_id, locale, who, markup, change, value, file_id):
     # «photo» — записи до появления списка фото
     field = {"photo": "photo_main"}.get(change["field"], change["field"])
@@ -242,32 +258,28 @@ async def _send_one(bot, chat_id, locale, who, markup, change, value, file_id):
         value = {"seen_at": change.get("ts"), **value}
         await send_gift(bot, chat_id, locale, title, who, value, markup)
         return
-    text = _head(field, who, locale)
+    head = _head(field, who, locale)
+    if ts := change.get("ts"):
+        head += "\n" + t("watch.gift.seen_at", locale, date=when(ts, "dt"))
+    send = {"chat_id": chat_id, "parse_mode": "html", "reply_markup": markup}
     if field.startswith("photo_") and change["field"] != "photo":
-        await bot.send_photo(
-            chat_id=chat_id,
-            photo=value,
-            caption=text,
-            parse_mode="html",
-            reply_markup=markup,
-        )
+        block = InputRichBlockPhoto(photo=InputMediaPhoto(media=value))
+        if not await _rich(bot, chat_id, head, [block], markup):
+            await bot.send_photo(photo=value, caption=head, **send)
         return
     if field in ("music_added", "music_removed"):
-        text += f"\n\n{E.music.html} <b>{html.quote(value)}</b>"
-        if file_id:
-            await bot.send_audio(
-                chat_id=chat_id,
-                audio=file_id,
-                caption=text,
-                parse_mode="html",
-                reply_markup=markup,
-            )
+        text = f"{head}\n\n{E.music.html} <b>{html.quote(value)}</b>"
+        if not file_id:
+            await bot.send_message(text=text, **send)
+        elif not await _rich(bot, chat_id, text, [_audio(file_id)], markup):
+            await bot.send_audio(audio=file_id, caption=text, **send)
+        return
+    text = f"{head}\n\n{change_text(change, locale)}"
+    if field == "music_order":
+        tracks = [_audio(f) for f in change.get("media") or [] if f]
+        if tracks and await _rich(bot, chat_id, text, tracks[:MAX_TRACKS], markup):
             return
-    else:
-        text += f"\n\n{change_text(change, locale)}"
-    await bot.send_message(
-        chat_id=chat_id, text=text, parse_mode="html", reply_markup=markup
-    )
+    await bot.send_message(text=text, **send)
 
 
 async def send_entry(

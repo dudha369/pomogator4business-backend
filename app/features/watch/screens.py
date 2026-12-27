@@ -4,6 +4,7 @@
 чередуются, без «·»."""
 
 import html
+import time
 from datetime import UTC, datetime, timedelta
 
 from app.features.menu import keyboards as k
@@ -79,7 +80,7 @@ async def people_list(owner_id: int, loc: str, page: int = 0):
         pager(page, pages, "wt:l"),
         [
             *k.back(loc, "wt:hub"),
-            k.btn(loc, "watch.ui.btn.add", "wt:add", "add", "success"),
+            k.btn(loc, "watch.ui.btn.add", "wt:add", "add"),
         ],
     )
 
@@ -141,9 +142,7 @@ async def card(owner_id: int, loc: str, user_id: int, page: int = 0):
         count = sum(1 for e in entries if _matches(e[0], category))
         label = t(f"watch.ui.cat.{category}", loc)
         data = f"wt:s:{ids}:0:{CATEGORIES.index(category)}"
-        return button(
-            f"{label} ({count})" if count else label, icon, callback_data=data
-        )
+        return button(f"{label} ({count})", icon, callback_data=data)
 
     paused = person["paused"]
     refresh = []
@@ -208,19 +207,51 @@ def _saved(item: dict) -> bool:
     return "media" in item or "from" in item
 
 
-def _short(change: dict, item, loc: str) -> str:
+# значок кнопки события по полю (подарки берут свой эмодзи)
+_ICONS = {
+    "name": "user",
+    "username": "users",
+    "bio": "info",
+    "birthday": "birthday",
+    "channel": "ads",
+    "collections": "gift",
+    "name_color": "mask",
+    "profile_color": "mask",
+    "name_emoji": "smile",
+    "profile_emoji": "smile",
+}
+DAY = 86400
+
+
+def _field(change: dict, item) -> str:
     field = {"photo": "photo_main"}.get(change["field"], change["field"])
     if item is not None and field == "gift_added":
-        field = f"gift_{item.get('origin', 'new')}"
-    return t(f"watch.short.{field}", loc)
+        return f"gift_{item.get('origin', 'new')}"
+    return field
+
+
+def _icon(field: str) -> str:
+    if field.startswith("gift_"):
+        return "gift"
+    if field.startswith("photo"):
+        return "camera"
+    if field.startswith("music"):
+        return "music"
+    return _ICONS.get(field, "info")
+
+
+def _stamp(ts: int, offset, now: float) -> str:
+    """За последние сутки — время, раньше — дата."""
+    at = datetime.fromtimestamp(ts, UTC) + offset
+    return f"{at:%H:%M}" if now - ts < DAY else f"{at:%d.%m}"
 
 
 def _event(loc: str, offset, change, index, item, page, back_page, user_id, cat):
-    """Кнопка события: время слева, значок — сам подарок."""
-    at = datetime.fromtimestamp(change["ts"], UTC) + offset
+    """Кнопка события: «когда | что», значок — сам подарок."""
+    field = _field(change, item)
     data = f"wt:e:{user_id}:{back_page}:{page}:{change['id']}:{index}:{cat}"
-    icon = "gift" if item is not None else "info"
-    row = button(f"{at:%d.%m %H:%M} {_short(change, item, loc)}", icon,
+    label = f"{_stamp(change['ts'], offset, time.time())} | "
+    row = button(label + t(f"watch.short.{field}", loc), _icon(field),
                  callback_data=data)  # fmt: skip
     emoji_id = item is not None and notices.gift_emoji_id(item)
     return (
@@ -246,12 +277,12 @@ async def summary(
     text = t("watch.ui.summary", loc, title=t(f"watch.ui.cat.{category}", loc),
              n=len(entries))  # fmt: skip
     text += "\n" + notices.profile_line(_mention(person), loc)
-    if not entries:
-        text += "\n\n" + t("watch.ui.no_changes", loc)
     offset = timedelta(minutes=await get_timezone_offset(owner_id))
     rows = [
         [_event(loc, offset, *entry, page, back_page, user_id, cat)] for entry in shown
     ]
+    if not entries:  # кнопка-заглушка вместо строки в тексте
+        rows = [[k.btn(loc, "watch.ui.no_changes", "wt:noop", "info")]]
     pages_row = [
         b.model_copy(update={"callback_data": f"{b.callback_data}:{cat}"})
         for b in pager(page, pages, f"wt:s:{user_id}:{back_page}")

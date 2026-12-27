@@ -4,6 +4,7 @@
 модель. Цвета берутся из самого подарка (Bot API: `backdrop.colors`, `Gift.background`)."""
 
 import colorsys
+import hashlib
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -23,23 +24,23 @@ PRICE_Y = 490
 TITLE_PT, NUMBER_PT, MODEL_PT, RARITY_PT = 53, 42, 35, 24
 FONTS = ROOT_DIR / "assets" / "fonts"
 STARS_ICON = ROOT_DIR / "assets" / "gifts" / "stars.tgs"  # значок Telegram Stars
-VERSION = 4  # вид карточки: входит в ключ кэша
+VERSION = 5  # вид карточки: входит в ключ кэша
 
 # обычный подарок без своих цветов: фон подбирается по самому подарку
 _NEUTRAL = ((0x3A, 0x47, 0x63), (0x1A, 0x21, 0x31), (0xFF, 0xFF, 0xFF))
 
 # узор вокруг модели: (x от центра в обе стороны, y); два эллипса, как в Telegram
 _RING = (
-    (0, 68),
-    (-137, 39),
-    (-306, 93),
-    (-171, 171),
-    (-411, 270),
-    (-274, 270),
-    (-171, 368),
-    (-306, 445),
-    (0, 478),
-    (-183, 493),
+    (0, 68, 1.0, 1.0),
+    (-137, 39, 0.9, 0.85),
+    (-306, 93, 0.9, 0.8),
+    (-171, 171, 1.15, 1.0),
+    (-411, 270, 0.8, 0.55),
+    (-274, 270, 1.0, 0.85),
+    (-171, 368, 1.15, 1.0),
+    (-306, 445, 0.9, 0.7),
+    (0, 478, 1.0, 0.9),
+    (-183, 493, 0.85, 0.7),
 )
 
 
@@ -67,8 +68,6 @@ class CardSpec:
     extra: dict = field(default_factory=dict, compare=False, hash=False)
 
     def cache_key(self) -> str:
-        import hashlib
-
         raw = "|".join(
             str(x)
             for x in (
@@ -167,24 +166,37 @@ def _stars_icon(size: int) -> Image.Image | None:
     return image.crop(image.getbbox())
 
 
-def palette(model: Image.Image) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
-    """(центр, край) фона по преобладающему цвету подарка: глубокий, не кричащий."""
-    pixels = model.resize((48, 48)).convert("RGBA").getdata()
-    weighted = [0.0, 0.0, 0.0]
-    total = 0.0
-    for r, g, b, a in pixels:
-        weight = (max(r, g, b) - min(r, g, b)) * (a / 255)  # серое не в счёт
-        total += weight
-        for i, value in enumerate((r, g, b)):
-            weighted[i] += value * weight
-    if total < 1:
-        return _NEUTRAL[0], _NEUTRAL[1]
-    hue = colorsys.rgb_to_hsv(*(v / total / 255 for v in weighted))[0]
+# оттенки фонов (доли круга), заметно разные: синий, фиолетовый, малиновый,
+# красный, голубой, зелёный, бирюзовый, пурпурный (оранжевый выглядит бурым)
+_HUES = (0.61, 0.73, 0.91, 0.99, 0.55, 0.36, 0.48, 0.82)
+
+
+def dominant_hue(model: Image.Image) -> float | None:
+    """Самый частый цвет подарка. Корзины, а не среднее: среднее розового и жёлтого
+    дало бы бурый."""
+    buckets = [0.0] * 12
+    for r, g, b, a in model.resize((48, 48)).convert("RGBA").getdata():
+        hue, saturation, value = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        buckets[int(hue * 12) % 12] += saturation * value * (a / 255)
+    best = max(range(12), key=buckets.__getitem__)
+    return (best + 0.5) / 12 if buckets[best] >= 1 else None
+
+
+def palette(
+    model: Image.Image, key: str
+) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+    """(центр, край) фона: у каждого подарка свой (по `key`), но не в цвет самого
+    подарка, чтобы он не сливался с фоном."""
+    own = dominant_hue(model)
+    hues = [
+        h for h in _HUES if own is None or min(abs(h - own), 1 - abs(h - own)) > 0.14
+    ]
+    hue = hues[hashlib.sha256(key.encode()).digest()[0] % len(hues)]
 
     def shade(saturation: float, value: float):
         return tuple(int(c * 255) for c in colorsys.hsv_to_rgb(hue, saturation, value))
 
-    return shade(0.50, 0.62), shade(0.68, 0.27)
+    return shade(0.52, 0.64), shade(0.70, 0.28)
 
 
 def size(spec: CardSpec) -> tuple[int, int]:
@@ -214,15 +226,15 @@ def _tint(image: Image.Image, color, opacity: float) -> Image.Image:
 
 
 def _pattern(canvas, symbol: Image.Image, color, opacity: float) -> None:
-    tile = _tint(
-        symbol.resize((SYMBOL_SIZE, SYMBOL_SIZE), Image.LANCZOS), color, opacity
-    )
-    half = SYMBOL_SIZE // 2
-    for dx, y in _RING:
+    for dx, y, scale, strength in _RING:
         if y > canvas.height - 160:  # нижние значки не заезжают на надписи и цену
             continue
+        side = int(SYMBOL_SIZE * scale)
+        tile = _tint(
+            symbol.resize((side, side), Image.LANCZOS), color, opacity * strength
+        )
         for x in {WIDTH // 2 + dx, WIDTH // 2 - dx}:  # узор симметричен
-            canvas.alpha_composite(tile, (x - half, y - half))
+            canvas.alpha_composite(tile, (x - side // 2, y - side // 2))
 
 
 def _centered(draw, y, parts) -> None:
@@ -250,11 +262,11 @@ def background(
     подбирается фон обычного подарка без своих цветов."""
     center, edge = spec.center, spec.edge
     if spec.extra.get("auto") and model is not None:
-        center, edge = palette(model)
+        center, edge = palette(model, spec.model_unique_id)
     canvas = _gradient(center, edge, size(spec)[1])
     if spec.kind == "unique":
         if symbol is not None:
-            _pattern(canvas, symbol, spec.symbol, 0.36)
+            _pattern(canvas, symbol, spec.symbol, 0.42)
     elif (icon := _stars_icon(SYMBOL_SIZE * 4)) is not None:
         _pattern(canvas, icon, spec.text, 0.13)
     layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
