@@ -22,6 +22,20 @@ def reply_button(text: str, icon: str, **action) -> KeyboardButton:
     return KeyboardButton(text=text, icon_custom_emoji_id=REGISTRY[icon].id, **action)
 
 
+# подпись кнопки только с иконкой: совсем пустую Telegram не принимает
+BLANK = "\u2800"
+
+
+def zigzag(items: list) -> list[list]:
+    """Ряды меню по очереди 2, 1, 2, 1… Если остаётся одна лишняя кнопка, начинаем
+    с одиночной (1, 2, 1…): двух одиночных подряд не бывает."""
+    rows, size = [], 1 if len(items) % 3 == 1 else 2
+    while items:
+        rows.append(items[:size])
+        items, size = items[size:], 3 - size
+    return rows
+
+
 def pager(page: int, pages: int, data: str) -> list[InlineKeyboardButton]:
     """Ряд `‹ 2/5 ›` под списком кнопок; `data` — префикс, к нему добавится номер
     страницы (с нуля). Одна страница — пустой ряд."""
@@ -29,9 +43,9 @@ def pager(page: int, pages: int, data: str) -> list[InlineKeyboardButton]:
         return []
     prev, nxt = (page - 1) % pages, (page + 1) % pages
     return [
-        button("‹", "back", callback_data=f"{data}:{prev}"),
+        button(BLANK, "back", callback_data=f"{data}:{prev}"),
         button(f"{page + 1}/{pages}", "journal", callback_data=f"{data}:{page}"),
-        button("›", "resume", callback_data=f"{data}:{nxt}"),
+        button(BLANK, "next", callback_data=f"{data}:{nxt}"),
     ]
 
 

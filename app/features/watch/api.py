@@ -28,6 +28,7 @@ class Person(BaseModel):
     source: str | None
     missed: list[str]
     error: str | None
+    paused: bool
 
 
 class ChatRef(BaseModel):
@@ -109,6 +110,7 @@ async def _state(owner_id: int) -> dict:
                 "source": p["source"],
                 "missed": p["missed"].split(",") if p["missed"] else [],
                 "error": p["error"],
+                "paused": p["paused"],
             }
             for p in await queries.people(owner_id)
         ],
@@ -214,7 +216,11 @@ async def get_profile(user_id: int, user: dict = Depends(require_user)):
         "collections": state.get("collections", {}),
         "music": list(state.get("music", {}).values()),
         "changes": [
-            {**c, "old": _plain(c["old"]), "new": _plain(c["new"])}
+            {
+                **c,
+                "old": _plain(c["field"], c["old"]),
+                "new": _plain(c["field"], c["new"]),
+            }
             for c in await queries.changes(user["id"], user_id)
         ],
     }
@@ -245,7 +251,9 @@ async def check_person(user_id: int, user: dict = Depends(require_user)):
     return {"result": result, "state": await _state(user["id"])}
 
 
-def _plain(value) -> str | None:
+def _plain(field: str, value) -> str | None:
+    if field.startswith("photo"):  # там file_id, человеку они не нужны
+        return None
     if value is None:
         return None
     if isinstance(value, list):

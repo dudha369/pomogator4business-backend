@@ -4,8 +4,15 @@
 
 import logging
 
-from aiogram.types import BufferedInputFile
+from aiogram.types import (
+    BufferedInputFile,
+    InputMediaAnimation,
+    InputRichBlockAnimation,
+    InputRichBlockBlockQuotation,
+    InputRichMessage,
+)
 
+from app.features.archive.render.rich import paragraphs, spacer_block
 from app.features.gifts import card, service
 
 logger = logging.getLogger("bot.gifts")
@@ -52,3 +59,52 @@ async def send(bot, chat_id, payload: dict | None, caption: str, markup) -> None
             await bot.send_sticker(chat_id=chat_id, sticker=file_id)
         except Exception as exc:  # стикеры типа custom_emoji отправить нельзя
             logger.warning("Стикер подарка не отправлен (%s)", type(exc).__name__)
+
+
+def _animation_file_id(sent) -> str | None:
+    """`file_id` карточки из отправленного Rich-сообщения (чтобы не грузить повторно)."""
+    for block in getattr(getattr(sent, "rich_message", None), "blocks", None) or []:
+        if animation := getattr(block, "animation", None):
+            return getattr(animation, "file_id", None)
+    return None
+
+
+async def send_rich(
+    bot, chat_id, payload: dict | None, head: str, quote: str | None, markup
+) -> None:
+    """Одним Rich-сообщением: строки заголовка, отступ, карточка, цитата, кнопки.
+    Не вышло (нет карточки, отказ Telegram) — обычный вид из `send`."""
+    spec = card.spec_from_payload(payload)
+    if spec:
+        try:
+            ready = await service.ready(bot, spec)
+            if ready is not None:
+                media = ready.file_id or BufferedInputFile(ready.data, "gift.mp4")
+                blocks = [
+                    *paragraphs(head),
+                    spacer_block(),
+                    InputRichBlockAnimation(
+                        animation=InputMediaAnimation(
+                            media=media, width=card.WIDTH, height=card.HEIGHT
+                        )
+                    ),
+                ]
+                if quote:
+                    blocks.append(
+                        InputRichBlockBlockQuotation(blocks=paragraphs(quote))
+                    )
+                sent = await bot.send_rich_message(
+                    chat_id=chat_id,
+                    rich_message=InputRichMessage(
+                        blocks=blocks, skip_entity_detection=True
+                    ),
+                    reply_markup=markup,
+                )
+                file_id = ready.data is not None and _animation_file_id(sent)
+                if file_id:
+                    await service.remember(bot, spec, file_id)
+                return
+        except Exception:
+            logger.warning("Rich с подарком не отправлен", exc_info=True)
+    caption = f"{head}\n<blockquote>{quote}</blockquote>" if quote else head
+    await send(bot, chat_id, payload, caption, markup)

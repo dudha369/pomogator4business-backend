@@ -74,6 +74,8 @@ ICONS = {
 }
 # «back» первым: id ищутся по позиции в наборе
 ICONS |= GAME_ICONS
+# зеркальная «назад» с той же анимацией; только в конец: id ищутся по позиции
+ICONS["next"] = (animated("next", [[-44, -44], [6, 0], [-44, 44]], -30, 13), "▶️")
 
 
 def _sticker(name: str) -> InputSticker:

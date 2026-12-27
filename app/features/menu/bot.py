@@ -184,6 +184,11 @@ async def cmd_start(
             await message.delete()
         except Exception:
             log_suppressed("app/features/menu/bot.py:delete_start", benign=True)
+    if command.args and command.args.startswith("g_"):  # подарок из сводки
+        from app.features.watch.bot import open_gift  # лениво: watch зовёт menu
+
+        await open_gift(message, bot, command.args)
+        return
     await state.update_data(pending=arg.screen if arg else None)
     if not await service.reply_keyboard_enabled(user.id):
         await _drop_reply_keyboard(message)

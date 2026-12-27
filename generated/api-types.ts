@@ -4641,6 +4641,8 @@ export interface components {
             missed: string[];
             /** Name */
             name: string | null;
+            /** Paused */
+            paused: boolean;
             /** Source */
             source: string | null;
             /** Stories */

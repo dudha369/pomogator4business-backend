@@ -30,7 +30,8 @@ def render(
         symbol = lottie.load(symbol_tgs)
         if symbol is not None:
             symbol_image = symbol.frame_at(0, 128)
-    base = card.background(spec, symbol_image)
+    first = model.frame_at(0, card.MODEL_SIZE)
+    base = card.background(spec, symbol_image, first).convert("RGB")
 
     seconds = min(model.seconds, MAX_SECONDS)
     count = max(int(seconds * FPS), 1)
@@ -41,7 +42,7 @@ def render(
                 "ffmpeg", "-y", "-loglevel", "error",
                 "-f", "rawvideo", "-pix_fmt", "rgb24",
                 "-s", f"{card.WIDTH}x{card.HEIGHT}", "-r", str(FPS), "-i", "-",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
                 str(out),
             ],
