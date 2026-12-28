@@ -112,7 +112,7 @@ def render_wanted(image_bytes, name, charge):
     return to_bytes(canvas)
 
 
-@command(name="wanted", aliases=["розыск"], module="wanted")
+@command(name="wanted", module="wanted")
 async def cmd_wanted(ctx: CommandContext):
     target = ctx.message.reply_to_message
     charge = ctx.args.strip() or ctx.t("wanted.default_charge")

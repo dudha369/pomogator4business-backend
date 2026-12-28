@@ -1,5 +1,6 @@
 """Шаг «новый собеседник»: проверка идёт фоном, цепочка конвейера не ждёт сети."""
 
+import asyncio
 import logging
 from contextlib import suppress
 
@@ -36,37 +37,48 @@ async def _is_new_contact(connection, message: Message) -> bool:
     return True
 
 
-async def _send(bot, chat_id: int, locale: str, user, result, year) -> None:
-    text = render.build_text(locale, user, result, year)
-    rich = render.build_rich(locale, user, result, year)
-    # профиль по tg://user может быть закрыт приватностью → повтор без кнопки профиля
-    for use_rich, profile in ((True, True), (True, False), (False, False)):
-        markup = render.keyboard(locale, user, profile=profile)
-        try:
-            if use_rich:
-                await bot.send_rich_message(
-                    chat_id=chat_id, rich_message=rich, reply_markup=markup
-                )
-            else:
-                await bot.send_message(
-                    chat_id=chat_id, text=text, parse_mode="html", reply_markup=markup
-                )
-            return
-        except Exception as error:
-            logger.warning(
-                "Уведомление о собеседнике не ушло (rich=%s, profile=%s): %s",
-                use_rich,
-                profile,
-                type(error).__name__,
-            )
+async def _usernames(bot, user) -> list[str]:
+    """Все активные юзернеймы (их несколько у владельцев коллекционных); если Telegram
+    не отдал профиль — тот, что пришёл в сообщении."""
+    try:
+        chat = await bot.get_chat(user.id)
+        active = getattr(chat, "active_usernames", None)
+        if active:
+            return list(active)
+    except Exception as error:
+        logger.debug("get_chat не удался: %s", type(error).__name__)
+    return [user.username] if user.username else []
+
+
+async def _send(bot, chat_id: int, locale: str, facts: tuple) -> None:
+    markup = render.keyboard(locale)
+    try:
+        await bot.send_rich_message(
+            chat_id=chat_id,
+            rich_message=render.build_rich(locale, *facts),
+            reply_markup=markup,
+        )
+        return
+    except Exception as error:
+        logger.warning("Rich о собеседнике не ушёл: %s", type(error).__name__)
+    try:
+        await bot.send_message(
+            chat_id=chat_id,
+            text=render.build_text(locale, *facts),
+            parse_mode="html",
+            reply_markup=markup,
+        )
+    except Exception as error:
+        logger.warning("Уведомление о собеседнике не ушло: %s", type(error).__name__)
 
 
 async def notify(bot, connection, user) -> None:
-    result = await service.check(user.id)
-    locale = await get_locale(connection["owner_id"])
-    await _send(
-        bot, connection["owner_chat_id"], locale, user, result, age.approx_year(user.id)
+    result, usernames = await asyncio.gather(
+        service.check(user.id), _usernames(bot, user)
     )
+    locale = await get_locale(connection["owner_id"])
+    facts = (user, result, age.approx_year(user.id), usernames)
+    await _send(bot, connection["owner_chat_id"], locale, facts)
 
 
 async def handle_new_contact(bot, connection, message: Message) -> None:

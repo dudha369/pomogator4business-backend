@@ -32,7 +32,6 @@ async def _get_bio(bot, user_id):
 
 @command(
     name="profile",
-    aliases=["профиль"],
     module="profile",
 )
 async def cmd_profile(ctx: CommandContext):
@@ -106,7 +105,6 @@ async def cmd_profile(ctx: CommandContext):
 
 @command(
     name="restore",
-    aliases=["восстановить"],
     module="profile",
 )
 async def cmd_restore(ctx: CommandContext):

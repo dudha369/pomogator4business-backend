@@ -50,7 +50,7 @@ def render_quote(avatar_bytes, name, text):
     return to_bytes(canvas)
 
 
-@command(name="quote", aliases=["цитата"], module="quote")
+@command(name="quote", module="quote")
 async def cmd_quote(ctx: CommandContext):
     target = ctx.message.reply_to_message
     if not target:

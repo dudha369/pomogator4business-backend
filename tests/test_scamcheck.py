@@ -181,8 +181,8 @@ def _user(username=None):
 
 def test_clean_notice_has_one_line_and_no_details():
     result = service.Result(providers.Verdict(), ("cas",))
-    text = render.build_text("ru", _user("anya_x"), result, 2024)
-    assert "В базах не найден" in text
+    text = render.build_text("ru", _user("anya_x"), result, 2024, ["anya_x"])
+    assert "в базах не найден" in text
     assert "blockquote" not in text and "CAS" not in text
     assert "@anya_x" in text and "≈ 2024" in text
     assert "&lt;b&gt;" in text  # имя экранируется
@@ -191,14 +191,14 @@ def test_clean_notice_has_one_line_and_no_details():
 def test_finding_notice_has_expandable_details_for_answered_sources_only():
     verdict = providers.Verdict(DANGER, ("lols_ban",), ("lols",))
     text = render.build_text("ru", _user(), service.Result(verdict, ("lols",)), None)
-    assert "Найден в базе" in text
+    assert "найден в базе" in text
     assert "<blockquote expandable>" in text and "lols.bot" in text
     assert "CAS" not in text
 
 
 def test_unreachable_notice_mentions_no_databases():
     text = render.build_text("ru", _user(), service.Result(providers.Verdict()), None)
-    assert "Проверить не удалось" in text
+    assert "проверить не удалось" in text
     assert "lols" not in text and "CAS" not in text and "API" not in text
 
 
@@ -284,10 +284,10 @@ class FakeCall:
 
 
 async def test_turn_off_button_disables_module(connection):
-    markup = render.keyboard("ru", _user("anya_x"))
+    markup = render.keyboard("ru")
     call = FakeCall(markup)
     await turn_off(call)
     assert "scam" in await list_disabled_modules(CONNECTION_ID)
     assert call.answers
     left = [b.text for row in call.message.edited.inline_keyboard for b in row]
-    assert len(left) == 1  # осталась кнопка профиля
+    assert not left

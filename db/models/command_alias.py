@@ -24,7 +24,8 @@ async def list_command_aliases(owner_id):
 
 
 async def count_command_aliases(owner_id):
-    return await CommandAlias.filter(owner_id=owner_id).count()
+    # отключённые встроенные (пустая команда) в лимит своих алиасов не входят
+    return await CommandAlias.filter(owner_id=owner_id).exclude(command="").count()
 
 
 async def get_command_alias(owner_id, alias):
@@ -36,6 +37,12 @@ async def get_command_alias(owner_id, alias):
 
 async def add_command_alias(owner_id, alias, command):
     await CommandAlias.create(owner_id=owner_id, alias=alias, command=command)
+
+
+async def set_command_alias(owner_id, alias, command):
+    await CommandAlias.update_or_create(
+        owner_id=owner_id, alias=alias, defaults={"command": command}
+    )
 
 
 async def delete_command_alias(owner_id, alias):

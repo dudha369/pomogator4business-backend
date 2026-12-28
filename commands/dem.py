@@ -82,7 +82,7 @@ def render_demotivator(image_bytes, title, subtitle):
     return to_bytes(canvas)
 
 
-@command(name="dem", aliases=["дем", "демотиватор"], module="dem")
+@command(name="dem", module="dem")
 async def cmd_dem(ctx: CommandContext):
     target = ctx.message.reply_to_message
     photo_source = target if target and target.photo else ctx.message

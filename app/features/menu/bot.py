@@ -7,7 +7,7 @@
 import logging
 
 from aiogram import BaseMiddleware, Bot, F, Router
-from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
@@ -22,6 +22,7 @@ from app.features.menu import (
     catalog,
     media,
     screens,
+    screens_aliases,
     screens_settings,
     service,
     start_args,
@@ -31,6 +32,7 @@ from app.features.menu.screens import Ctx
 from app.features.mirror.bot import MirrorState
 from app.features.mirror.setup import disconnect_mirror
 from app.platform.i18n import LANGUAGE_NAMES, LOCALES, t
+from app.platform.telegram import aliases
 from app.platform.telegram.buttons import reply_button
 from app.platform.utils import log_suppressed
 from db.models.user_locale import get_locale, set_locale
@@ -44,6 +46,7 @@ class SettingsState(StatesGroup):
 
     waiting_prefix = State()
     waiting_tz = State()
+    waiting_alias = State()
 
 
 _INPUT_STATES = {
@@ -113,7 +116,8 @@ async def _show(
     requested,
     *,
     edit: bool,
-) -> str:
+) -> tuple[str, int | None]:
+    """(показанный экран, id сообщения с ним)."""
     screen = await _resolve(user.id, state, requested)
     if screen in (
         "main",
@@ -124,14 +128,18 @@ async def _show(
         await state.set_state(MirrorState.waiting_for_token)
     elif screen in _INPUT_STATES:
         await state.set_state(_INPUT_STATES[screen])
+    elif screen.startswith("aa:"):
+        await state.set_state(SettingsState.waiting_alias)
+        await state.update_data(alias_command=screen[3:])
     else:
         await state.set_state(None)  # вышли из ввода токена зеркала, если были в нём
     text, markup = await _render(screen, await _ctx(user, bot))
     if edit:
         marks.forget(user.id, getattr(message, "message_id", None))
     shown = await media.present(bot, message, screen, text, markup, edit=edit)
-    await _mark_guide(bot, user.id, screen, getattr(shown, "message_id", None))
-    return screen
+    message_id = getattr(shown, "message_id", None)
+    await _mark_guide(bot, user.id, screen, message_id)
+    return screen, message_id
 
 
 async def _mark_guide(bot, user_id: int, screen: str, message_id: int | None):
@@ -223,6 +231,10 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         "fm": f"fm:{arg}",
         "ft": f"fm:{arg}",
         "set": "set",
+        "al": f"al:{arg}",
+        "alc": f"alc:{arg}",
+        "aa": f"aa:{arg}",
+        "ax": f"alc:{arg}",
         "sl": "set_lang" if arg is None else "set",
         "tz": {None: "set_tz", "man": "set_tz_input"}.get(arg, "set"),
         "tzz": "set",
@@ -245,6 +257,9 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
         toast = t("menu.mirror.toast.off", await get_locale(user.id))
     elif action == "rk":
         toast = await _toggle_reply_keyboard(call.message, user.id)
+    elif action == "ax" and len(rest) == 2:
+        key = await screens_aliases.toggle(user.id, rest[0], rest[1])
+        toast = t(key, await get_locale(user.id))
     elif action == "ft" and arg:
         toast = await _toggle_module(user.id, arg)
     elif action == "tz" and arg and arg.isdigit():
@@ -264,7 +279,7 @@ async def on_menu(call: CallbackQuery, state: FSMContext, bot: Bot):
 
     # «Тариф» из предупреждения: экран приходит новым сообщением, предупреждение остаётся
     edit = not (action == "plan" and arg == "new")
-    screen = await _show(call.message, user, state, bot, requested, edit=edit)
+    screen, _ = await _show(call.message, user, state, bot, requested, edit=edit)
     if action == "mirror" and arg == "check" and screen == "mirror":
         status = await service.mirror_status(user.id)
         toast = t(f"menu.mirror.check.{status.state}", await get_locale(user.id))
@@ -339,12 +354,31 @@ async def _toggle_reply_keyboard(message: Message, user_id: int) -> str:
     return t("menu.rk.on" if enabled else "menu.rk.off", locale)
 
 
-@router.message(StateFilter(None), F.text.in_(_RK_TEXTS), F.chat.type == "private")
+# чат → последнее меню, открытое с reply-клавиатуры (в памяти, как и `_rk_carriers`)
+_rk_menus: dict[int, int] = {}
+
+
+async def _delete_quietly(message: Message, message_id: int) -> None:
+    try:
+        await message.bot.delete_message(chat_id=message.chat.id, message_id=message_id)
+    except Exception:
+        log_suppressed("app/features/menu/bot.py:delete_reply_menu", benign=True)
+
+
+# без фильтра состояния: кнопка клавиатуры выходит из ввода префикса, пояса, токена
+@router.message(F.text.in_(_RK_TEXTS), F.chat.type == "private")
 async def on_reply_button(message: Message, state: FSMContext, bot: Bot):
+    """Нажатие приходит обычным сообщением: убираем его и прошлое меню."""
+    await _delete_quietly(message, message.message_id)
     await service.register(message.from_user.id)
-    await _show(
+    _, shown = await _show(
         message, message.from_user, state, bot, _RK_TEXTS[message.text], edit=False
     )
+    old = _rk_menus.pop(message.chat.id, None)
+    if shown:
+        _rk_menus[message.chat.id] = shown
+        if old and old != shown:
+            await _delete_quietly(message, old)
 
 
 @router.message(Command("settings"), F.chat.type == "private")
@@ -404,6 +438,24 @@ async def on_new_timezone(message: Message, state: FSMContext, bot: Bot):
             await message.answer(t("menu.tz.invalid", locale), parse_mode="html")
             return
     await _show(message, message.from_user, state, bot, "set", edit=False)
+
+
+@router.message(
+    SettingsState.waiting_alias,
+    F.text,
+    ~F.text.startswith("/"),
+    F.chat.type == "private",
+)
+async def on_new_alias(message: Message, state: FSMContext, bot: Bot):
+    user = message.from_user
+    name = (await state.get_data()).get("alias_command", "")
+    prefix = await screens_aliases.prefix_of(user.id)
+    error = await aliases.add(user.id, name, message.text, prefix)
+    if error:
+        locale = await get_locale(user.id)
+        await message.answer(t(f"menu.al.error.{error}", locale))
+        return
+    await _show(message, user, state, bot, f"alc:{name}", edit=False)
 
 
 async def prompt_consent(bot: Bot, user_id: int, chat_id: int) -> bool:

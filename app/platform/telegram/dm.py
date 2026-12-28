@@ -13,10 +13,9 @@ from aiogram.types import InlineKeyboardMarkup, Message
 
 from app.features.limits.bot import gate
 from app.platform.i18n import t
+from app.platform.telegram import aliases
 from app.platform.telegram.buttons import button
 from app.platform.telegram.context import CommandContext
-from app.platform.telegram.registry import registry
-from db.models.command_alias import get_command_alias
 from db.models.connection import get_connection_by_owner
 from db.models.module_settings import list_disabled_modules
 from db.models.user_locale import get_locale
@@ -70,11 +69,7 @@ async def on_dm_command(message: Message, bot: Bot):
         return
     alias, args = parsed
 
-    cmd = registry.find(alias)
-    if cmd is None and connection:
-        target = await get_command_alias(user.id, alias)
-        if target:
-            cmd = registry.find(target)
+    cmd = await aliases.resolve(user.id if connection else None, alias)
     if cmd is None:
         return  # не наша команда — молчим, как и раньше
 

@@ -16,7 +16,6 @@ _JOKES = [
 
 @command(
     name="joke",
-    aliases=["анекдот"],
     module="joke",
 )
 async def cmd_joke(ctx: CommandContext):

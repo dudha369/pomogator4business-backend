@@ -120,7 +120,7 @@ async def run_reminders_loop(bot):
         await asyncio.sleep(LOOP_INTERVAL_SECONDS)
 
 
-@command(name="waiting", aliases=["ждут"], module="reminders", scope="both")
+@command(name="waiting", module="reminders", scope="both")
 async def cmd_waiting(ctx: CommandContext):
     min_seconds = 3600
     if ctx.args.strip():
