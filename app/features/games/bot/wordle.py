@@ -120,7 +120,7 @@ async def handle_wordle_guess(bot, connection, message, locale, raw_guess):
 
 
 async def _guess_unknown_alias(bot, connection, message, locale, alias):
-    await handle_wordle_guess(bot, connection, message, locale, alias)
+    return await handle_wordle_guess(bot, connection, message, locale, alias)
 
 
 # `.слово` без такой команды — это попытка угадать слово

@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from app.features.limits import modules as access
 from app.features.limits.modules import Access
 from app.platform.i18n import LOCALES, t
+from app.platform.telegram import aliases as alias_service
 from app.platform.telegram.registry import registry
-from db.models.command_alias import list_command_aliases
 from db.models.connection import get_connection_by_owner
 from db.models.module_settings import (
     disable_module,
@@ -178,14 +178,11 @@ async def card(owner_id: int, module: str, locale: str) -> Card | None:
         if connection
         else set()
     )
-    names = {c.name for c in commands}
-    custom = [
-        a["alias"]
-        for a in await list_command_aliases(owner_id)
-        if a["command"] in names
-    ]
-    aliases = [prefix + a for c in commands for a in c.aliases] + [
-        prefix + a for a in custom
+    active = [
+        prefix + a.text
+        for c in commands
+        for a in await alias_service.of_command(owner_id, c.name)
+        if a.on
     ]
     own = override.description.get(locale) if override else None
     long_key = f"cmdmeta.{commands[0].name}.long" if len(commands) == 1 else None
@@ -209,7 +206,7 @@ async def card(owner_id: int, module: str, locale: str) -> Card | None:
             }
             for c in commands
         ],
-        aliases=aliases,
+        aliases=active,
         enabled=module not in disabled,
         has_connection=has_connection,
         access=await access.peek(owner_id, module),

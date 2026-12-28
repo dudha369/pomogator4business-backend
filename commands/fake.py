@@ -57,7 +57,7 @@ def render_fake_card(avatar_bytes, name, handle, text, watermark):
     return to_bytes(canvas)
 
 
-@command(name="fake", aliases=["фейк", "твит"], module="fake")
+@command(name="fake", module="fake")
 async def cmd_fake(ctx: CommandContext):
     target = ctx.message.reply_to_message
     raw = ctx.args.strip()

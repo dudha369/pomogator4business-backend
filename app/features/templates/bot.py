@@ -12,7 +12,7 @@ from app.platform.telegram.context import CommandContext
 from app.platform.telegram.registry import command
 
 
-@command(name="tpl", aliases=["t", "шаблон"], module="templates")
+@command(name="tpl", aliases=["t"], module="templates")
 async def cmd_template(ctx: CommandContext):
     owner_id = ctx.connection["owner_id"]
     name = ctx.args.strip().lower()

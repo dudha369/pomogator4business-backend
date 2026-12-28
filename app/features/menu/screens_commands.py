@@ -131,7 +131,10 @@ async def module(ctx: Ctx, name: str) -> Screen:
         key = "menu.btn.fn_off" if card.enabled else "menu.btn.fn_on"
         look = ("power_off", "danger") if card.enabled else ("ok", "success")
         rows.append([k.btn(loc, key, f"m:ft:{name}", *look)])
-    rows.append([k.webapp_button(loc, "menu.btn.prefix_app", "prefix", "/settings")])
+    edit = [k.webapp_button(loc, "menu.btn.prefix_app", "prefix", "/settings")]
+    if card.commands:
+        edit.insert(0, k.btn(loc, "menu.btn.aliases", f"m:al:{name}", "edit"))
+    rows.append(edit)
     return _text(card, loc), k.kb(*rows, k.back(loc, f"m:fg:{catalog.group_of(name)}"))
 
 

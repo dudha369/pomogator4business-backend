@@ -55,6 +55,7 @@ class FakeMessage:
         )
         self.chat = types.SimpleNamespace(id=user_id, type="private")
         self.text = text
+        self.message_id = 1
         self.sent: list[dict] = []
         self.edited: list[dict] = []
         self.deleted = False

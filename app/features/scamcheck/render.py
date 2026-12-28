@@ -1,9 +1,8 @@
-"""Уведомление «Новый собеседник»: Rich Message (запасной вид — обычный HTML) и кнопки.
+"""Уведомление «Новый собеседник»: Rich Message (запасной вид — обычный HTML) и кнопка выключения.
 
 Итог проверки — одна строка. Подробности (какая база что сказала) — только при находке,
 в раскрывающемся блоке. Базы, которые не ответили, не упоминаются."""
 
-import html
 import re
 
 from aiogram.types import (
@@ -37,16 +36,14 @@ def has_findings(result: Result) -> bool:
     return result.checked and result.verdict.level >= SUSPICIOUS
 
 
-def fact_lines(locale: str, user, year: int | None) -> list[str]:
-    lines = [
-        t(
-            "sc.who",
-            locale,
-            mention=format_mention(user.full_name, user.username, user.id),
-        )
-    ]
-    if user.username and _USERNAME_RE.match(user.username):
-        lines.append(t("sc.username", locale, username=html.escape(user.username)))
+def fact_lines(locale: str, user, year: int | None, usernames=()) -> list[str]:
+    mention = format_mention(user.full_name, user.username, user.id)
+    lines = [t("sc.chat", locale, mention=mention)]
+    names = ", ".join(
+        f"<code>@{name}</code>" for name in usernames if _USERNAME_RE.match(name)
+    )
+    if names:
+        lines.append(t("sc.username", locale, names=names))
     lines.append(t("sc.id", locale, id=int(user.id)))
     if year:
         lines.append(t("sc.age", locale, year=year))
@@ -58,8 +55,11 @@ def detail_lines(locale: str, result: Result) -> list[str]:
     return [*lines, t("sc.hint", locale)]
 
 
-def build_text(locale: str, user, result: Result, year: int | None) -> str:
-    parts = [t("sc.title", locale), "", *fact_lines(locale, user, year), ""]
+def build_text(
+    locale: str, user, result: Result, year: int | None, usernames=()
+) -> str:
+    facts = fact_lines(locale, user, year, usernames)
+    parts = [t("sc.title", locale), "", *facts]
     parts.append(t(f"sc.v.{verdict_key(result)}", locale))
     if has_findings(result):
         body = "\n".join(detail_lines(locale, result))
@@ -71,9 +71,11 @@ def _p(text: str) -> InputRichBlockParagraph:
     return InputRichBlockParagraph(text=html_to_rich(text))
 
 
-def build_rich(locale: str, user, result: Result, year: int | None) -> InputRichMessage:
+def build_rich(
+    locale: str, user, result: Result, year: int | None, usernames=()
+) -> InputRichMessage:
     blocks = [_p(t("sc.title", locale))]
-    blocks += [_p(line) for line in fact_lines(locale, user, year)]
+    blocks += [_p(line) for line in fact_lines(locale, user, year, usernames)]
     blocks.append(_p(t(f"sc.v.{verdict_key(result)}", locale)))
     if has_findings(result):
         blocks.append(
@@ -86,17 +88,6 @@ def build_rich(locale: str, user, result: Result, year: int | None) -> InputRich
     return InputRichMessage(blocks=blocks, skip_entity_detection=True)
 
 
-def profile_url(user) -> str:
-    if user.username and _USERNAME_RE.match(user.username):
-        return f"https://t.me/{user.username}"
-    return f"tg://user?id={int(user.id)}"
-
-
-def keyboard(locale: str, user, *, profile: bool = True) -> InlineKeyboardMarkup:
-    rows = []
-    if profile:
-        rows.append(
-            [button(t("sc.btn.profile", locale), "user", url=profile_url(user))]
-        )
-    rows.append([button(t("sc.btn.off", locale), "bell_off", callback_data="sc:off")])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
+def keyboard(locale: str) -> InlineKeyboardMarkup:
+    off = button(t("sc.btn.off", locale), "bell_off", "primary", callback_data="sc:off")
+    return InlineKeyboardMarkup(inline_keyboard=[[off]])

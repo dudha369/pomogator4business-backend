@@ -7,10 +7,10 @@ from app.features.admin import usage
 from app.features.alerts.bot import report
 from app.features.limits.bot import can_use, gate
 from app.features.security import signals
+from app.platform.telegram import aliases
 from app.platform.telegram.context import CommandContext
 from app.platform.telegram.incoming import Incoming
-from app.platform.telegram.registry import registry
-from db.models.command_alias import get_command_alias
+from app.platform.telegram.registry import fold, registry
 from db.models.user_locale import get_locale
 
 logger = logging.getLogger("bot.dispatch")
@@ -31,13 +31,13 @@ async def dispatch_command(message, inc: Incoming):
     alias = parts[0].lower()
     args = parts[1] if len(parts) > 1 else ""
 
-    cmd = registry.find(alias)
+    cmd = await aliases.resolve(inc.connection["owner_id"], alias)
+    # алиас без аргументов во время партии может быть догадкой (`.слово` в wordle):
+    # сначала спрашиваем игру, основные имена команд она не перехватывает
+    guess = not cmd or (not args and fold(alias) != cmd.name)
+    if guess and await _run_fallbacks(inc, alias):
+        return
     if not cmd:
-        custom_target = await get_command_alias(inc.connection["owner_id"], alias)
-        if custom_target:
-            cmd = registry.find(custom_target)
-    if not cmd:
-        await _run_fallbacks(inc, alias)
         return
 
     if cmd.module in inc.disabled or (cmd.owner_only and not inc.is_owner):
@@ -67,8 +67,11 @@ async def dispatch_command(message, inc: Incoming):
         )
 
 
-async def _run_fallbacks(inc: Incoming, alias: str):
+async def _run_fallbacks(inc: Incoming, alias: str) -> bool:
+    handled = False
     for module, handler in registry.fallbacks():
         if inc.enabled(module) and await can_use(inc.connection["owner_id"], module):
             locale = await get_locale(inc.connection["owner_id"])
-            await handler(inc.bot, inc.connection, inc.message, locale, alias)
+            if await handler(inc.bot, inc.connection, inc.message, locale, alias):
+                handled = True
+    return handled

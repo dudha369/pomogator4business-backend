@@ -10,7 +10,7 @@ from app.platform.telegram.context import CommandContext
 from app.platform.telegram.registry import command
 
 
-@command(name="readall", aliases=["прочитать"], module="readall", scope="both")
+@command(name="readall", module="readall", scope="both")
 async def cmd_readall(ctx: CommandContext):
     flt = parse_filters(ctx.args)
     if flt is None:
@@ -31,7 +31,7 @@ async def cmd_readall(ctx: CommandContext):
         await ctx.show(ctx.th("readall.done", done=result["done"]))
 
 
-@command(name="fav", aliases=["избранное"], module="readall")
+@command(name="fav", module="readall")
 async def cmd_fav(ctx: CommandContext):
     now_favorite = await toggle_favorite_chat(ctx.connection["owner_id"], ctx.chat_id)
     await ctx.show(ctx.th("fav.added" if now_favorite else "fav.removed"))

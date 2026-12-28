@@ -25,7 +25,7 @@ def format_uptime(seconds: int, ctx: CommandContext) -> str:
     return " ".join(parts)
 
 
-@command(name="ping", aliases=["pong", "пинг"], module="ping", scope="both")
+@command(name="ping", aliases=["pong"], module="ping", scope="both")
 async def cmd_ping(ctx: CommandContext):
     health = await measure_health(ctx.bot)
 

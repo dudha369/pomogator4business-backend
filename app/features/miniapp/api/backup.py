@@ -22,7 +22,6 @@ from app.features.chats.queries import (
     set_chat_flags,
     set_favorite_chat,
 )
-from app.features.miniapp.api.aliases import MAX_ALIASES_PER_OWNER
 from app.features.reminders.service import (
     get_reminder_settings,
     upsert_reminder_settings,
@@ -43,14 +42,10 @@ from app.platform.api.schemas import (
     RemindersSettings,
     Template,
 )
+from app.platform.telegram import aliases
 from app.platform.telegram.registry import registry
 from app.platform.utils import is_valid_prefix
-from db.models.command_alias import (
-    add_command_alias,
-    count_command_aliases,
-    get_command_alias,
-    list_command_aliases,
-)
+from db.models.command_alias import list_command_aliases
 from db.models.connection import set_prefix
 from db.models.module_settings import disable_module, list_disabled_modules
 from db.models.user_locale import (
@@ -271,24 +266,16 @@ async def import_backup(payload: BackupImport, user: dict = Depends(require_user
         else:
             skipped += 1
 
-    alias_count = await count_command_aliases(owner_id)
     for item in payload.aliases or []:
         alias, command = _text(item.get("alias"), 32), _text(item.get("command"), 64)
-        cmd = registry.find(command.lower()) if command else None
-        if (
-            alias
-            and alias.strip()
-            and " " not in alias.strip()
-            and cmd
-            and registry.find(alias.strip().lower()) is None
-            and await get_command_alias(owner_id, alias.strip().lower()) is None
-            and alias_count < MAX_ALIASES_PER_OWNER
-        ):
-            await add_command_alias(owner_id, alias.strip().lower(), cmd.name)
-            alias_count += 1
-            applied += 1
+        cmd = registry.find(command) if command else None
+        if alias and cmd:
+            ok = await aliases.add(owner_id, cmd.name, alias) is None
+        elif alias and item.get("command") == aliases.DISABLED:
+            ok = await aliases.remove(owner_id, alias)  # отключённый встроенный
         else:
-            skipped += 1
+            ok = False
+        applied, skipped = applied + ok, skipped + (not ok)
 
     for chat_id in payload.favorites or []:
         await set_favorite_chat(owner_id, chat_id, True)
