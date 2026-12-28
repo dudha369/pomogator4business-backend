@@ -46,6 +46,7 @@ FEATURES = (
     "vault",
     "voice_effects",
     "watch",
+    "weblogin",
 )
 
 

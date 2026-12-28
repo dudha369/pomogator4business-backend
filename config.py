@@ -286,6 +286,7 @@ TORTOISE_ORM = {
                 "app.features.vault.models",
                 "app.features.userbot.models",
                 "app.features.watch.models",
+                "app.features.weblogin.models",
                 "app.features.limits.models",
                 "app.features.menu.models",
                 "app.features.admin.models",
