@@ -5,32 +5,33 @@
 import json
 from dataclasses import dataclass
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 
 from app.features.admin import activity, gate
 from app.features.menu.consent import has_consent
+from app.features.weblogin import service as weblogin
 from app.platform.api.errors import ApiErrorCode, api_error
 from app.platform.tasks import spawn
 from app.platform.telegram.auth import validate_init_data
 from config import settings
 from db.models.connection import get_connection_by_owner
 
+# из браузера закрыты: админка и изменения юзербота (вход в аккаунт Telegram)
+_WEB_CLOSED = ("/api/admin",)
+_WEB_READ_ONLY = ("/api/userbot",)
+
 
 async def require_user_any(
-    x_telegram_init_data: str = Header(..., alias="X-Telegram-Init-Data"),
+    request: Request,
+    x_telegram_init_data: str | None = Header(None, alias="X-Telegram-Init-Data"),
+    authorization: str | None = Header(None),
 ):
-    """Пользователь из initData БЕЗ проверки согласия: только для экрана согласия и того,
-    что ему нужно (язык, стикеры, эмодзи). Остальные эндпоинты — `require_user`."""
-    parsed = validate_init_data(x_telegram_init_data, settings.BOT_TOKEN)
-    if not parsed:
-        raise HTTPException(status_code=401, detail="Invalid init data")
-
-    try:
-        user = json.loads(parsed["user"])
-    except Exception:
-        raise HTTPException(
-            status_code=401, detail="Missing user in init data"
-        ) from None
+    """Пользователь из initData или веб-сеанса БЕЗ проверки согласия: только для экрана
+    согласия и того, что ему нужно. Остальные эндпоинты — `require_user`."""
+    if x_telegram_init_data:
+        user = _init_data_user(x_telegram_init_data)
+    else:
+        user = await _web_user(request, authorization)
 
     # бан, перерыв, закрытый доступ (персонал проходит всегда); коды и поля — для фронтенда
     if block := await gate.user_block(user["id"]):
@@ -46,12 +47,39 @@ async def require_user_any(
 
     # last_seen и user_daily: фоном и не чаще раза в N минут на человека
     name = " ".join(p for p in (user.get("first_name"), user.get("last_name")) if p)
-    if activity.due(user["id"]):
+    if not user.get("web") and activity.due(user["id"]):
         spawn(
             activity.seen(user["id"], user.get("username"), name or None, profile=True),
             name="activity",
         )
     return user
+
+
+def _init_data_user(init_data: str) -> dict:
+    parsed = validate_init_data(init_data, settings.BOT_TOKEN)
+    if not parsed:
+        raise HTTPException(status_code=401, detail="Invalid init data")
+    try:
+        return json.loads(parsed["user"])
+    except Exception:
+        raise HTTPException(
+            status_code=401, detail="Missing user in init data"
+        ) from None
+
+
+async def _web_user(request: Request, authorization: str | None) -> dict:
+    scheme, _, token = (authorization or "").partition(" ")
+    user_id = await weblogin.authenticate(token) if scheme == "Bearer" else None
+    if user_id is None:
+        raise api_error(401, ApiErrorCode.session_expired)
+    if block := await gate.feature_block("web_login", user_id):
+        raise gate.block_error(block)
+    path = request.url.path
+    if path.startswith(_WEB_CLOSED) or (
+        path.startswith(_WEB_READ_ONLY) and request.method != "GET"
+    ):
+        raise api_error(403, ApiErrorCode.not_allowed)
+    return {"id": user_id, "web": True}
 
 
 async def require_user(user: dict = Depends(require_user_any)):

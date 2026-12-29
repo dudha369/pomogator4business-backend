@@ -43,6 +43,7 @@ REGISTRY: tuple[FeatureSpec, ...] = (
     FeatureSpec("games", "game", "games"),  # модули — группа `games` меню
     FeatureSpec("emoji_clock", "clock", "emoji_clock"),
     FeatureSpec("broadcast", "ads", "broadcast"),
+    FeatureSpec("web_login", "lock", None),
     FeatureSpec("scamcheck", "shield", "scamcheck"),
     FeatureSpec("autoresponder", "chats", "autoresponder"),
     FeatureSpec("reminders", "note", "reminders", modules=("reminders",)),

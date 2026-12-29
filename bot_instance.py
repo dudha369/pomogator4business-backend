@@ -24,6 +24,7 @@ from app.features.security.bot import router as security_router
 from app.features.ui_stickers.bot import router as ui_stickers_router
 from app.features.userbot.bot import router as userbot_router
 from app.features.watch.bot import router as watch_router
+from app.features.weblogin.bot import router as weblogin_router
 from app.platform.telegram.dm import router as bot_commands_router
 from app.platform.telegram.emoji_middleware import install_emoji_middleware
 from app.platform.telegram.middleware import UpdateLoggingMiddleware
@@ -69,6 +70,9 @@ def setup_routes() -> Dispatcher:
     dp.include_router(broadcast_router)  # ввод текста, медиа и кнопок рассылок (FSM)
     dp.include_router(broadcast_cb_router)  # кнопки рассылок `bc:` и блокировка бота
     dp.include_router(security_router)  # жалобы и заморозка (callbacks sec:)
+    dp.include_router(
+        weblogin_router
+    )  # /start login_…: до меню, токен не должен попасть в БД
     dp.include_router(menu_router)  # до зеркала: /start работает и при вводе токена
     dp.include_router(mirror_router)
     dp.include_router(games_router)

@@ -291,10 +291,10 @@ async def test_rest_routes_have_no_target(world):
     for path, ops in paths.items():
         assert "{" not in path, path
         for op in ops.values():
-            extra = [  # допустим только заголовок initData: id цели взять неоткуда
+            extra = [  # только заголовки авторизации: id цели взять неоткуда
                 x["name"]
                 for x in op.get("parameters", [])
-                if x["name"] != "X-Telegram-Init-Data"
+                if x["name"] not in ("X-Telegram-Init-Data", "authorization")
             ]
             assert not extra, path
             body = op.get("requestBody", {}).get("content", {}).get("application/json")

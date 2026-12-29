@@ -87,3 +87,18 @@ async def revoke_all(user_id: int) -> int:
     """«Это не я» / «Завершить все»: сеансы и подтверждённые, но не забранные входы."""
     await WebLogin.filter(user_id=user_id).delete()
     return await WebSession.filter(user_id=user_id).delete()
+
+
+async def cancel(link: str) -> None:
+    await _pending(link).delete()
+
+
+async def sessions(user_id: int) -> list[WebSession]:
+    return await WebSession.filter(
+        user_id=user_id, expires_at__gt=int(time.time())
+    ).order_by("-last_used")
+
+
+async def purge(now: int) -> int:
+    logins = await WebLogin.filter(expires_at__lte=now).delete()
+    return logins + await WebSession.filter(expires_at__lte=now).delete()

@@ -901,6 +901,6 @@ async def test_api_defaults_and_update(client, monkeypatch):
 
 
 async def test_api_requires_auth_and_valid_scope(client):
-    assert (await client.get("/api/linkscan")).status_code == 422
+    assert (await client.get("/api/linkscan")).status_code == 401
     bad = await client.post("/api/linkscan", json={"scope": "x"}, headers=client.owner)
     assert bad.status_code == 422

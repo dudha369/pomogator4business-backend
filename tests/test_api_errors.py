@@ -232,10 +232,10 @@ async def test_real_bad_init_data_is_session_expired(real):
     assert res.status_code == 401 and res.json()["code"] == "session_expired"
 
 
-async def test_real_missing_init_data_is_validation_error(real):
+async def test_real_missing_init_data_is_session_expired(real):
     res = await real.get("/api/account")
-    assert res.status_code == 422
-    assert res.json()["code"] == "validation_error"
+    assert res.status_code == 401
+    assert res.json()["code"] == "session_expired"
 
 
 async def test_real_export_already_running_has_retry_after(real, monkeypatch):

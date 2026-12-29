@@ -1222,6 +1222,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/api/web/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Web Login */
+        post: operations["start_web_login_api_api_web_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api/web/login/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poll Web Login */
+        post: operations["poll_web_login_api_api_web_login_poll_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/api/web/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Web Sessions */
+        get: operations["list_web_sessions_api_api_web_sessions_get"];
+        put?: never;
+        post?: never;
+        /** Revoke Web Sessions */
+        delete: operations["revoke_web_sessions_api_api_web_sessions_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/app-status": {
         parameters: {
             query?: never;
@@ -5004,6 +5056,43 @@ export interface components {
             /** Userbot */
             userbot: boolean;
         };
+        /** WebLoginOut */
+        WebLoginOut: {
+            /** Code */
+            code: string;
+            /** Expires In */
+            expires_in: number;
+            /** Qr */
+            qr: string;
+            /** Secret */
+            secret: string;
+            /** Url */
+            url: string;
+        };
+        /** WebPollIn */
+        WebPollIn: {
+            /** Secret */
+            secret: string;
+        };
+        /** WebPollOut */
+        WebPollOut: {
+            /** Token */
+            token: string | null;
+        };
+        /** WebRevokeOut */
+        WebRevokeOut: {
+            /** Removed */
+            removed: number;
+        };
+        /** WebSessionOut */
+        WebSessionOut: {
+            /** Created At */
+            created_at: number;
+            /** Last Used */
+            last_used: number;
+            /** User Agent */
+            user_agent: string;
+        };
         /** AdminConnectionsOut */
         app__features__admin__schemas__AdminConnectionsOut: {
             business: components["schemas"]["AdminBusinessOut"] | null;
@@ -5031,8 +5120,9 @@ export interface operations {
     get_account_api_account_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5062,8 +5152,9 @@ export interface operations {
     update_promo_api_account_promo_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5097,8 +5188,9 @@ export interface operations {
     update_timezone_api_account_timezone_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5132,8 +5224,9 @@ export interface operations {
     set_access_api_admin_access_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5167,8 +5260,9 @@ export interface operations {
     list_admins_api_admin_admins_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5198,8 +5292,9 @@ export interface operations {
     set_admin_api_admin_admins__user_id__put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -5235,8 +5330,9 @@ export interface operations {
     remove_admin_api_admin_admins__user_id__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -5268,8 +5364,9 @@ export interface operations {
     amnesty_api_admin_amnesty_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5303,8 +5400,9 @@ export interface operations {
     get_announcement_api_admin_announcement_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5334,8 +5432,9 @@ export interface operations {
     put_announcement_api_admin_announcement_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5369,8 +5468,9 @@ export interface operations {
     delete_announcement_api_admin_announcement_delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5406,8 +5506,9 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5437,8 +5538,9 @@ export interface operations {
     list_broadcasts_api_admin_broadcasts_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5468,8 +5570,9 @@ export interface operations {
     create_broadcast_api_admin_broadcasts_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5505,8 +5608,9 @@ export interface operations {
             query?: {
                 name?: string;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5536,8 +5640,9 @@ export interface operations {
     resolve_users_api_admin_broadcasts_resolve_users_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -5571,8 +5676,9 @@ export interface operations {
     get_broadcast_api_admin_broadcasts__broadcast_id__get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5604,8 +5710,9 @@ export interface operations {
     update_broadcast_api_admin_broadcasts__broadcast_id__put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5641,8 +5748,9 @@ export interface operations {
     delete_broadcast_api_admin_broadcasts__broadcast_id__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5674,8 +5782,9 @@ export interface operations {
     cancel_broadcast_api_admin_broadcasts__broadcast_id__cancel_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5711,8 +5820,9 @@ export interface operations {
     dry_run_api_admin_broadcasts__broadcast_id__dry_run_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5744,8 +5854,9 @@ export interface operations {
     pause_broadcast_api_admin_broadcasts__broadcast_id__pause_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5777,8 +5888,9 @@ export interface operations {
     preview_broadcast_api_admin_broadcasts__broadcast_id__preview_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5817,8 +5929,9 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5850,8 +5963,9 @@ export interface operations {
     resume_broadcast_api_admin_broadcasts__broadcast_id__resume_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5883,8 +5997,9 @@ export interface operations {
     retry_broadcast_api_admin_broadcasts__broadcast_id__retry_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5916,8 +6031,9 @@ export interface operations {
     start_broadcast_api_admin_broadcasts__broadcast_id__start_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5953,8 +6069,9 @@ export interface operations {
     test_broadcast_api_admin_broadcasts__broadcast_id__test_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 broadcast_id: number;
@@ -5986,8 +6103,9 @@ export interface operations {
     list_commands_api_admin_commands_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6017,8 +6135,9 @@ export interface operations {
     put_command_api_admin_commands__module__put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 module: string;
@@ -6054,8 +6173,9 @@ export interface operations {
     set_feature_api_admin_features__name__put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 name: string;
@@ -6091,8 +6211,9 @@ export interface operations {
     get_health_api_admin_health_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6122,8 +6243,9 @@ export interface operations {
     set_maintenance_api_admin_maintenance_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6157,8 +6279,9 @@ export interface operations {
     me_api_admin_me_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6188,8 +6311,9 @@ export interface operations {
     overview_api_admin_overview_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6226,8 +6350,9 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6259,8 +6384,9 @@ export interface operations {
             query?: {
                 days?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6290,8 +6416,9 @@ export interface operations {
     refund_payment_api_admin_payments__payment_id__refund_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 payment_id: number;
@@ -6327,8 +6454,9 @@ export interface operations {
     get_matrix_api_admin_plans_matrix_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6358,8 +6486,9 @@ export interface operations {
     put_matrix_api_admin_plans_matrix_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6393,8 +6522,9 @@ export interface operations {
     list_promo_api_admin_promo_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6424,8 +6554,9 @@ export interface operations {
     create_promo_api_admin_promo_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6459,8 +6590,9 @@ export interface operations {
     disable_promo_api_admin_promo__code__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 code: string;
@@ -6492,8 +6624,9 @@ export interface operations {
     referrals_api_admin_referrals_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6523,8 +6656,9 @@ export interface operations {
     cancel_referrals_api_admin_referrals__referrer_id__cancel_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 referrer_id: number;
@@ -6562,8 +6696,9 @@ export interface operations {
             query?: {
                 days?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6593,8 +6728,9 @@ export interface operations {
     get_test_api_admin_test_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6624,8 +6760,9 @@ export interface operations {
     post_notify_api_admin_test_notify_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6659,8 +6796,9 @@ export interface operations {
     post_onboarding_api_admin_test_onboarding_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6694,8 +6832,9 @@ export interface operations {
     put_plan_api_admin_test_plan_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6729,8 +6868,9 @@ export interface operations {
     delete_plan_api_admin_test_plan_delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6760,8 +6900,9 @@ export interface operations {
     post_reset_api_admin_test_reset_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6795,8 +6936,9 @@ export interface operations {
     put_sim_api_admin_test_sim_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6830,8 +6972,9 @@ export interface operations {
     delete_sim_api_admin_test_sim_delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6861,8 +7004,9 @@ export interface operations {
     run_tool_api_admin_tools__name__post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 name: string;
@@ -6907,8 +7051,9 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6938,8 +7083,9 @@ export interface operations {
     user_card_api_admin_users__user_id__get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -6971,8 +7117,9 @@ export interface operations {
     ban_api_admin_users__user_id__ban_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7008,8 +7155,9 @@ export interface operations {
     disconnect_mirror_api_admin_users__user_id__disconnect_mirror_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7045,8 +7193,9 @@ export interface operations {
     disconnect_userbot_api_admin_users__user_id__disconnect_userbot_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7082,8 +7231,9 @@ export interface operations {
     freeze_api_admin_users__user_id__freeze_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7119,8 +7269,9 @@ export interface operations {
     label_api_admin_users__user_id__labels__label__put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7157,8 +7308,9 @@ export interface operations {
     owner_limits_api_admin_users__user_id__limits_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7190,8 +7342,9 @@ export interface operations {
     put_owner_limit_api_admin_users__user_id__limits__metric__put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7228,8 +7381,9 @@ export interface operations {
     delete_owner_limit_api_admin_users__user_id__limits__metric__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7262,8 +7416,9 @@ export interface operations {
     note_api_admin_users__user_id__note_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7299,8 +7454,9 @@ export interface operations {
     grant_plan_api_admin_users__user_id__plan_grant_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7336,8 +7492,9 @@ export interface operations {
     revoke_plan_api_admin_users__user_id__plan_revoke_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7373,8 +7530,9 @@ export interface operations {
     reset_alerts_api_admin_users__user_id__reset_alerts_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7406,8 +7564,9 @@ export interface operations {
     reset_counters_api_admin_users__user_id__reset_counters_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7439,8 +7598,9 @@ export interface operations {
     unban_api_admin_users__user_id__unban_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7472,8 +7632,9 @@ export interface operations {
     unfreeze_api_admin_users__user_id__unfreeze_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7505,8 +7666,9 @@ export interface operations {
     warn_api_admin_users__user_id__warn_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -7542,8 +7704,9 @@ export interface operations {
     get_ai_api_ai_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7573,8 +7736,9 @@ export interface operations {
     update_ai_api_ai_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7608,8 +7772,9 @@ export interface operations {
     test_ai_api_ai_test_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7643,8 +7808,9 @@ export interface operations {
     get_alerts_api_alerts_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7674,8 +7840,9 @@ export interface operations {
     unmute_alert_api_alerts_mutes__code__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 code: string;
@@ -7707,8 +7874,9 @@ export interface operations {
     dismiss_alert_api_alerts__alert_id__dismiss_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 alert_id: number;
@@ -7740,8 +7908,9 @@ export interface operations {
     mute_alert_api_alerts__alert_id__mute_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 alert_id: number;
@@ -7773,8 +7942,9 @@ export interface operations {
     list_aliases_api_aliases_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7804,8 +7974,9 @@ export interface operations {
     create_alias_api_aliases_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7839,8 +8010,9 @@ export interface operations {
     delete_alias_api_aliases__alias__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 alias: string;
@@ -7869,11 +8041,129 @@ export interface operations {
             };
         };
     };
+    start_web_login_api_api_web_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebLoginOut"];
+                };
+            };
+        };
+    };
+    poll_web_login_api_api_web_login_poll_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebPollIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebPollOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_web_sessions_api_api_web_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebSessionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_web_sessions_api_api_web_sessions_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebRevokeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     app_status_api_app_status_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7912,8 +8202,9 @@ export interface operations {
                 date_to?: number | null;
                 sort?: string;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7943,8 +8234,9 @@ export interface operations {
     delete_archive_api_archive_delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7978,8 +8270,9 @@ export interface operations {
     export_archive_api_archive_export_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8013,8 +8306,9 @@ export interface operations {
     get_rules_api_archive_rules_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8044,8 +8338,9 @@ export interface operations {
     put_rule_api_archive_rules__chat_id__put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 chat_id: number;
@@ -8081,8 +8376,9 @@ export interface operations {
     get_archive_settings_api_archive_settings_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8112,8 +8408,9 @@ export interface operations {
     update_archive_settings_api_archive_settings_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8149,8 +8446,9 @@ export interface operations {
             query?: {
                 which?: string;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 log_id: number;
@@ -8182,8 +8480,9 @@ export interface operations {
     get_settings_api_autoresponder_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8213,8 +8512,9 @@ export interface operations {
     update_settings_api_autoresponder_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8248,8 +8548,9 @@ export interface operations {
     create_keyword_api_autoresponder_keywords_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8283,8 +8584,9 @@ export interface operations {
     remove_keyword_api_autoresponder_keywords__keyword__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 keyword: string;
@@ -8316,8 +8618,9 @@ export interface operations {
     get_avatar_api_avatar__target_user_id__get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 target_user_id: number;
@@ -8349,8 +8652,9 @@ export interface operations {
     export_backup_api_backup_export_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8380,8 +8684,9 @@ export interface operations {
     import_backup_api_backup_import_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8415,8 +8720,9 @@ export interface operations {
     get_billing_api_billing_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8446,8 +8752,9 @@ export interface operations {
     post_invoice_api_billing_invoice_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8481,8 +8788,9 @@ export interface operations {
     post_promo_api_billing_promo_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8516,8 +8824,9 @@ export interface operations {
     post_cancel_api_billing_subscription_cancel_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8547,8 +8856,9 @@ export interface operations {
     list_flags_api_chat_flags_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8578,8 +8888,9 @@ export interface operations {
     update_flags_api_chat_flags_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8613,8 +8924,9 @@ export interface operations {
     get_chat_info_api_chat_info__target_user_id__get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 target_user_id: number;
@@ -8646,8 +8958,9 @@ export interface operations {
     list_chats_api_chats_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8708,8 +9021,9 @@ export interface operations {
     get_consent_api_consent_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8739,8 +9053,9 @@ export interface operations {
     accept_consent_api_consent_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8770,8 +9085,9 @@ export interface operations {
     get_custom_emoji_api_custom_emoji__emoji_id__get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 emoji_id: string;
@@ -8805,8 +9121,9 @@ export interface operations {
     get_emoji_status_api_emoji_status_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8836,8 +9153,9 @@ export interface operations {
     grant_emoji_status_api_emoji_status_grant_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8871,8 +9189,9 @@ export interface operations {
     list_favorites_api_favorites_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8902,8 +9221,9 @@ export interface operations {
     set_favorite_api_favorites_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8937,8 +9257,9 @@ export interface operations {
     get_home_api_home_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8968,8 +9289,9 @@ export interface operations {
     get_linkscan_api_linkscan_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8999,8 +9321,9 @@ export interface operations {
     update_linkscan_api_linkscan_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9034,8 +9357,9 @@ export interface operations {
     get_locale_api_locale_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9065,8 +9389,9 @@ export interface operations {
     update_locale_api_locale_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9100,8 +9425,9 @@ export interface operations {
     get_mirror_status_api_mirror_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9131,8 +9457,9 @@ export interface operations {
     api_connect_mirror_api_mirror_connect_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9166,8 +9493,9 @@ export interface operations {
     api_disconnect_mirror_api_mirror_disconnect_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9217,8 +9545,9 @@ export interface operations {
     ping_deep_api_ping_deep_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9266,8 +9595,9 @@ export interface operations {
     get_plan_api_plan_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9297,8 +9627,9 @@ export interface operations {
     get_appearance_api_profile_appearance_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9328,8 +9659,9 @@ export interface operations {
     read_all_api_readall_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9363,8 +9695,9 @@ export interface operations {
     read_all_status_api_readall_status_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9394,8 +9727,9 @@ export interface operations {
     get_reminders_api_reminders_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9425,8 +9759,9 @@ export interface operations {
     update_reminders_api_reminders_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9460,8 +9795,9 @@ export interface operations {
     waiting_now_api_reminders_waiting_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9491,8 +9827,9 @@ export interface operations {
     get_settings_api_settings_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9522,8 +9859,9 @@ export interface operations {
     toggle_emoji_status_api_settings_emoji_status_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9557,8 +9895,9 @@ export interface operations {
     set_emoji_status_style_api_settings_emoji_status_style_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9592,8 +9931,9 @@ export interface operations {
     toggle_module_api_settings_module_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9627,8 +9967,9 @@ export interface operations {
     update_prefix_api_settings_prefix_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9662,8 +10003,9 @@ export interface operations {
     get_stats_api_stats_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9695,8 +10037,9 @@ export interface operations {
             query?: {
                 days?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9726,8 +10069,9 @@ export interface operations {
     list_templates_api_templates_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9757,8 +10101,9 @@ export interface operations {
     save_template_api_templates_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9792,8 +10137,9 @@ export interface operations {
     delete_template_api_templates__name__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 name: string;
@@ -9825,8 +10171,9 @@ export interface operations {
     get_ui_sticker_api_ui_stickers__name__get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 name: components["schemas"]["StickerName"];
@@ -9860,8 +10207,9 @@ export interface operations {
     get_userbot_api_userbot_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9891,8 +10239,9 @@ export interface operations {
     disconnect_api_userbot_delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9927,8 +10276,9 @@ export interface operations {
                 limit?: number;
                 offset?: number;
             };
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9958,8 +10308,9 @@ export interface operations {
     start_login_api_userbot_login_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -9993,8 +10344,9 @@ export interface operations {
     submit_password_api_userbot_login_password_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -10028,8 +10380,9 @@ export interface operations {
     get_watch_api_watch_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -10059,8 +10412,9 @@ export interface operations {
     get_candidates_api_watch_candidates_get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -10090,8 +10444,9 @@ export interface operations {
     put_keywords_api_watch_keywords_put: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -10125,8 +10480,9 @@ export interface operations {
     add_person_api_watch_people_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -10160,8 +10516,9 @@ export interface operations {
     get_profile_api_watch_people__user_id__get: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -10193,8 +10550,9 @@ export interface operations {
     remove_person_api_watch_people__user_id__delete: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -10226,8 +10584,9 @@ export interface operations {
     set_stories_api_watch_people__user_id__patch: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
@@ -10263,8 +10622,9 @@ export interface operations {
     check_person_api_watch_people__user_id__check_post: {
         parameters: {
             query?: never;
-            header: {
-                "X-Telegram-Init-Data": string;
+            header?: {
+                "X-Telegram-Init-Data"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 user_id: number;
