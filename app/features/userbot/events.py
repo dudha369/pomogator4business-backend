@@ -240,6 +240,10 @@ async def handle_deleted(owner_id: int, chat_id: int | None, ids: list[int]) -> 
     connection_id = userbot_connection_id(owner_id)
     await _wait_downloads(connection_id, ids)
     if chat_id is not None:  # каналы и супергруппы
+        # сначала правило: без него удаление в любом канале стоило SELECT на номер
+        kind = rules.kind_of_chat(chat_id)
+        if not (await rules.rule_for(owner_id, chat_id, kind, "userbot")).enabled:
+            return
         found = await service.collect_deleted(
             connection_id, chat_id, ids, lambda _message_id: False
         )
@@ -249,14 +253,14 @@ async def handle_deleted(owner_id: int, chat_id: int | None, ids: list[int]) -> 
         for entry in await history.find_userbot_by_ids(connection_id, ids):
             item = (entry["message_id"], entry, entry_snapshot(entry))
             groups.setdefault(entry["chat_id"], []).append(item)
-    # форма события — для проверки на проде гипотезы «без chat_id»; без содержимого
-    logger.info(
-        "Удаление (юзербот %s): chat_id=%s, номеров=%d, найдено в истории=%d",
-        owner_id,
-        "есть" if chat_id is not None else "нет",
-        len(ids),
-        sum(len(v) for v in groups.values()),
-    )
+    if groups:  # только найденное: иначе лог забивают удаления в чужих чатах
+        logger.info(
+            "Удаление (юзербот %s): chat_id=%s, номеров=%d, найдено в истории=%d",
+            owner_id,
+            "есть" if chat_id is not None else "нет",
+            len(ids),
+            sum(len(v) for v in groups.values()),
+        )
     if not groups or not await notices.archive_enabled(owner_id):
         return
     for cid, found in groups.items():

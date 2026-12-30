@@ -4531,6 +4531,8 @@ export interface components {
         };
         /** LoginOut */
         LoginOut: {
+            /** Checking */
+            checking: boolean;
             /** Error */
             error: string | null;
             /** Qr */
@@ -4952,6 +4954,8 @@ export interface components {
         };
         /** UserbotOut */
         UserbotOut: {
+            /** Error */
+            error: ("waiting_lock" | "timeout" | "network" | "flood" | "other") | null;
             login: components["schemas"]["LoginOut"] | null;
             /** Reason */
             reason: ("not_configured" | "no_encryption" | "plan_locked") | null;
@@ -4959,7 +4963,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "none" | "login" | "connecting" | "connected" | "revoked" | "removing";
+            status: "none" | "login" | "connecting" | "connected" | "paused" | "revoked" | "removing";
             /** Username */
             username: string | null;
         };

@@ -6,17 +6,21 @@
 сессия никогда не работает в двух процессах сразу.
 
 Потеряна блокировка — все клиенты останавливаются немедленно; затем попытки взять её
-снова. Сбой клиента — перезапуск с экспоненциальной паузой."""
+снова. Сбой клиента — перезапуск с экспоненциальной паузой.
+
+Подключение и отключение каждого владельца — отдельная задача с таймаутами: зависший
+клиент не держит ни остальных, ни heartbeat блокировки."""
 
 import asyncio
 import contextlib
+import importlib
 import logging
 import time
 
 from app.features.admin import gate
 from app.features.limits import modules
 from app.features.userbot import events, queries
-from app.features.userbot.errors import SessionRevoked
+from app.features.userbot.errors import FloodWait, SessionRevoked
 from app.features.userbot.lock import make_lock
 from app.platform.tasks import spawn
 from config import settings
@@ -28,6 +32,10 @@ LOCK_RETRY = 15  # пауза между попытками взять блок�
 TICK = 10  # период сверки и heartbeat
 BACKOFF_MIN, BACKOFF_MAX = 5, 300
 ALERT_AFTER_FAILURES = 3  # столько подряд неудач — предупреждение владельцу
+CONNECT_TIMEOUT = 30
+LOGOUT_TIMEOUT = 20  # подключение и log_out вместе; дальше строка удаляется силой
+CLOSE_TIMEOUT = 5
+RECONCILE_WAIT = 2  # быстрые задачи дожидаемся, медленные доделываются в фоне
 
 
 class _Slot:
@@ -48,6 +56,7 @@ class UserbotManager:
         self._failures: dict[int, int] = {}
         self._next_try: dict[int, float] = {}
         self._wake = asyncio.Event()
+        self._jobs: dict[int, tuple[str, asyncio.Task]] = {}
         self.holds_lock = False
 
     # --- публичное ---------------------------------------------------------------
@@ -68,6 +77,7 @@ class UserbotManager:
         if not settings.USERBOT_CONFIGURED:
             logger.info("Юзербот выключен: TELEGRAM_API_ID/HASH не заданы")
             return
+        await self._preload()
         while True:
             lock = self._lock_factory()
             try:
@@ -76,6 +86,7 @@ class UserbotManager:
                     continue
                 self.holds_lock = True
                 logger.info("Блокировка юзербота получена")
+                await queries.reset_connected()  # флаги умершего процесса
                 await self._serve(lock)
             except asyncio.CancelledError:
                 await self.stop_all()
@@ -89,8 +100,27 @@ class UserbotManager:
             await asyncio.sleep(LOCK_RETRY)
 
     async def stop_all(self) -> None:
-        for owner_id in list(self.slots):
-            await self._stop(owner_id)
+        jobs = [task for _, task in self._jobs.values()]
+        self._jobs.clear()
+        for task in jobs:
+            task.cancel()
+        await asyncio.gather(*jobs, return_exceptions=True)
+        await asyncio.gather(*(self._stop(owner_id) for owner_id in list(self.slots)))
+
+    async def _preload(self) -> None:
+        """Первый импорт Telethon на слабом CPU долгий: делаем его при старте, а не
+        после нажатия «Согласен»."""
+        if self._client_factory is not _default_client:
+            return
+        started = time.monotonic()
+        try:
+            await asyncio.to_thread(
+                importlib.import_module, "app.features.userbot.telethon_adapter"
+            )
+        except Exception:
+            logger.exception("Telethon не импортируется")
+            return
+        logger.info("Telethon загружен за %.1fс", time.monotonic() - started)
 
     # --- цикл --------------------------------------------------------------------
 
@@ -107,18 +137,53 @@ class UserbotManager:
     async def reconcile(self) -> None:
         wanted = set(await queries.owners_with_status("active"))
         for owner_id in await queries.owners_with_status("removing"):
-            await self._remove(owner_id)
+            self._run_job(owner_id, "remove", self._remove)
             wanted.discard(owner_id)
-        wanted = {o for o in wanted if await self._allowed(o)}
+        removing = {o for o, (kind, _) in self._jobs.items() if kind == "remove"}
+        wanted = {o for o in wanted if await self.allowed(o)}
+        for owner_id, (kind, task) in list(self._jobs.items()):
+            if kind == "start" and owner_id not in wanted:
+                task.cancel()
+                del self._jobs[owner_id]
         for owner_id in list(self.slots):
-            if owner_id not in wanted:
+            if owner_id not in wanted and owner_id not in removing:
                 await self._stop(owner_id)
         for owner_id in wanted - set(self.slots):
             if time.monotonic() >= self._next_try.get(owner_id, 0):
-                await self._start(owner_id)
+                self._run_job(owner_id, "start", self._start)
+        if self._jobs:
+            tasks = [task for _, task in self._jobs.values()]
+            await asyncio.wait(tasks, timeout=RECONCILE_WAIT)
+
+    def _run_job(self, owner_id: int, kind: str, action) -> None:
+        """Одна задача на владельца; отключение вытесняет идущее подключение."""
+        current = self._jobs.get(owner_id)
+        previous = current[1] if current else None
+        if current:
+            if current[0] == kind:
+                return
+            current[1].cancel()
+        task = spawn(
+            self._job(owner_id, action, previous), name=f"userbot-{kind}-{owner_id}"
+        )
+        self._jobs[owner_id] = (kind, task)
+        task.add_done_callback(lambda done: self._job_done(owner_id, done))
+
+    def _job_done(self, owner_id: int, task: asyncio.Task) -> None:
+        if (current := self._jobs.get(owner_id)) and current[1] is task:
+            del self._jobs[owner_id]
+
+    async def _job(self, owner_id: int, action, previous=None) -> None:
+        if previous:  # пока отменённое подключение не закрылось, сессия занята
+            await asyncio.wait([previous])
+        try:
+            await action(owner_id)
+        except Exception as exc:  # сбой одного владельца не роняет цикл
+            logger.exception("Задача юзербота упала")
+            await self._failed(owner_id, type(exc).__name__)
 
     @staticmethod
-    async def _allowed(owner_id: int) -> bool:
+    async def allowed(owner_id: int) -> bool:
         """Забаненный или выключенный kill-switch'ем юзербот не работает; сессия остаётся."""
         if owner_id in await gate.active_bans():
             return False
@@ -135,28 +200,42 @@ class UserbotManager:
             await self._failed(owner_id, "no_session")
             return
         client = self._client_factory(session)
+        started = time.monotonic()
+        logger.info("Юзербот %s: подключение", owner_id)
+        keep = False
         try:
-            user_id, _ = await client.connect()
+            async with asyncio.timeout(CONNECT_TIMEOUT):
+                user_id, _ = await client.connect()
+                info = await queries.get_info(owner_id)
+                if info and info["tg_user_id"] not in (None, user_id):
+                    raise SessionRevoked("foreign")  # в строке сессия чужого аккаунта
+                await client.listen(events.Sink(owner_id))
+            keep = True
         except SessionRevoked:
             await self._revoked(owner_id)
+            return
+        except TimeoutError:
+            await self._failed(owner_id, "timeout")
+            return
+        except FloodWait as exc:
+            await self._failed(owner_id, "FloodWait", wait=exc.seconds)
             return
         except Exception as exc:
             await self._failed(owner_id, type(exc).__name__)
             return
-        info = await queries.get_info(owner_id)
-        if info and info["tg_user_id"] not in (None, user_id):
-            await client.close()
-            await self._revoked(owner_id)  # в строке сессия чужого аккаунта
-            return
+        finally:  # и при отмене задачи: полуподключённого клиента не оставляем
+            if not keep:
+                await self._close(client)
         slot = _Slot(owner_id, client)
         slot.watch = spawn(self._watch(slot), name=f"userbot-watch-{owner_id}")
         self.slots[owner_id] = slot
-        await client.listen(events.Sink(owner_id))
         # список диалогов заодно наполняет кэш сущностей: без него обновления каналов не идут
         spawn(self._prime_dialogs(owner_id), name=f"userbot-dialogs-{owner_id}")
         self._failures.pop(owner_id, None)
         await queries.set_connected(owner_id, True)
-        logger.info("Юзербот %s подключён", owner_id)
+        logger.info(
+            "Юзербот %s подключён за %.1fс", owner_id, time.monotonic() - started
+        )
 
     async def dialogs(self, owner_id: int) -> list | None:
         """Диалоги аккаунта живым запросом (кэш на пару минут). None — клиент этого
@@ -188,6 +267,7 @@ class UserbotManager:
             )
         if self.slots.get(slot.owner_id) is slot:
             self.slots.pop(slot.owner_id, None)
+            await self._close(slot.client)
             await self._failed(slot.owner_id, "disconnected")
             self.nudge()
 
@@ -204,34 +284,66 @@ class UserbotManager:
                 )
         except Exception:
             logger.warning("Не удалось сохранить обновлённую сессию %s", owner_id)
-        await slot.client.close()
+        await self._close(slot.client)
+        try:
+            await queries.set_connected(owner_id, False)
+        except Exception as exc:  # блокировку теряем и из-за недоступной БД
+            logger.warning("Статус юзербота не сброшен (%s)", type(exc).__name__)
+
+    @staticmethod
+    async def _close(client) -> None:
+        try:
+            async with asyncio.timeout(CLOSE_TIMEOUT):
+                await client.close()
+        except Exception as exc:
+            logger.warning("Клиент юзербота не закрылся (%s)", type(exc).__name__)
 
     async def _remove(self, owner_id: int) -> None:
-        """Владелец отключил юзербота: завершаем сеанс в Telegram и стираем строку."""
+        """Владелец отключил юзербота: завершаем сеанс в Telegram и стираем строку.
+
+        Не вышло за `LOGOUT_TIMEOUT` — строка всё равно стирается, а владельца просим
+        закрыть сеанс в «Устройствах» самому."""
+        started = time.monotonic()
+        logger.info("Юзербот %s: отключение", owner_id)
         await self._stop(owner_id)
-        session = await queries.get_session_string(owner_id)
-        if session:
-            client = self._client_factory(session)
-            try:
-                await client.connect()
-                await client.log_out()
-            except Exception as exc:
-                logger.info("log_out %s не выполнен (%s)", owner_id, type(exc).__name__)
-            finally:
-                await client.close()
+        left = False  # сеанс мог остаться живым на стороне Telegram
+        client = None
+        try:
+            if session := await queries.get_session_string(owner_id):
+                client = self._client_factory(session)
+                async with asyncio.timeout(LOGOUT_TIMEOUT):
+                    await client.connect()
+                    left = not await client.log_out()
+        except SessionRevoked:
+            pass  # завершать уже нечего
+        except Exception as exc:
+            left = True
+            logger.warning("log_out %s не выполнен (%s)", owner_id, type(exc).__name__)
+        finally:
+            if client:
+                await self._close(client)
         await queries.delete_session(owner_id)
         self._failures.pop(owner_id, None)
         self._next_try.pop(owner_id, None)
+        if left:
+            await _report(owner_id, "userbot_logout_failed")
+        logger.info(
+            "Юзербот %s отключён за %.1fс, сеанс %s",
+            owner_id,
+            time.monotonic() - started,
+            "мог остаться" if left else "завершён",
+        )
 
     async def _revoked(self, owner_id: int) -> None:
         await queries.set_status(owner_id, "revoked", error="revoked")
         self._failures.pop(owner_id, None)
         await _report(owner_id, "userbot_session_revoked")
 
-    async def _failed(self, owner_id: int, error: str) -> None:
+    async def _failed(self, owner_id: int, error: str, *, wait: int = 0) -> None:
         count = self._failures.get(owner_id, 0) + 1
         self._failures[owner_id] = count
-        delay = min(BACKOFF_MAX, BACKOFF_MIN * 2 ** (count - 1))
+        # Telegram назвал паузу сам (FloodWait) — раньше не пробуем
+        delay = max(wait, min(BACKOFF_MAX, BACKOFF_MIN * 2 ** (count - 1)))
         self._next_try[owner_id] = time.monotonic() + delay
         await queries.set_connected(owner_id, False, error[:64])
         logger.warning(

@@ -188,6 +188,8 @@ async def userbot_status(owner_id: int) -> Status | None:
     status = (await userbot.get_status(owner_id))["status"]
     if status == "connected":
         return Status(State.ok)
+    if status == "paused":  # тариф или выключатель: это не поломка
+        return Status(State.off)
     if await CHECKS["userbot_session_revoked"](owner_id) or await CHECKS[
         "userbot_disconnected"
     ](owner_id):

@@ -15,19 +15,25 @@ from db.models.connection import get_connection_by_owner
 router = APIRouter()
 
 Reason = Literal["not_configured", "no_encryption", "plan_locked"]
-Status = Literal["none", "login", "connecting", "connected", "revoked", "removing"]
+Status = Literal[
+    "none", "login", "connecting", "connected", "paused", "revoked", "removing"
+]
+# почему «подключается»/«отключается» затянулось
+Why = Literal["waiting_lock", "timeout", "network", "flood", "other"]
 
 
 class LoginOut(BaseModel):
     state: Literal["starting", "qr", "password", "done", "error"]
     qr: str | None  # data-URI PNG; только в состоянии qr
     error: str | None
+    checking: bool  # пароль проверяется
 
 
 class UserbotOut(BaseModel):
     reason: Reason | None  # почему вход невозможен
     status: Status
     username: str | None
+    error: Why | None
     login: LoginOut | None
 
 

@@ -12,6 +12,7 @@ advisory lock Postgres на ВЫДЕЛЕННОМ соединении: оно ж
 import asyncio
 import hashlib
 import logging
+import time
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from config import settings
@@ -23,6 +24,47 @@ LOCK_KEY = int.from_bytes(
     hashlib.sha256(b"pomogator4business:userbot").digest()[:8], "big", signed=True
 )
 _CONNECT_TIMEOUT = 10
+_LOG_EVERY = 300  # секунд: повторы «занята»/«нет соединения» не чаще
+# сервер сам замечает мёртвого клиента (убитый процесс не закрыл TCP) и снимает
+# блокировку примерно за 90 секунд, а не за часы по умолчанию Linux
+_KEEPALIVE = {
+    "tcp_keepalives_idle": "60",
+    "tcp_keepalives_interval": "10",
+    "tcp_keepalives_count": "3",
+    "application_name": "pomogator-userbot-lock",
+}
+# чужая блокировка: сколько живёт и простаивает держащее её соединение
+_HOLDER_SQL = """
+SELECT extract(epoch FROM now() - a.backend_start)::int AS age,
+       extract(epoch FROM now() - a.state_change)::int AS idle
+FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+WHERE l.locktype = 'advisory' AND l.granted AND l.objsubid = 1
+  AND ((l.classid::bigint << 32) | l.objid::bigint) = $1
+"""
+_logged: dict[str, float] = {}
+
+
+def _due(key: str) -> bool:
+    now = time.monotonic()
+    if key in _logged and now - _logged[key] < _LOG_EVERY:
+        return False
+    _logged[key] = now
+    return True
+
+
+async def _log_busy(conn) -> None:
+    if not _due("busy"):
+        return
+    try:
+        row = await conn.fetchrow(_HOLDER_SQL, LOCK_KEY)
+    except Exception:
+        row = None
+    age, idle = (row["age"], row["idle"]) if row else ("?", "?")
+    logger.warning(
+        "Блокировка юзербота занята другим соединением (живёт %sс, простаивает %sс)",
+        age,
+        idle,
+    )
 
 
 def _pg_kwargs(dsn: str) -> dict:
@@ -39,6 +81,7 @@ def _pg_kwargs(dsn: str) -> dict:
         "ssl": True if ssl in ("true", "1", "require", "verify-full") else None,
         "timeout": _CONNECT_TIMEOUT,
         "command_timeout": _CONNECT_TIMEOUT,
+        "server_settings": dict(_KEEPALIVE),
     }
 
 
@@ -67,9 +110,10 @@ class PgAdvisoryLock:
         try:
             conn = await asyncpg.connect(**_pg_kwargs(self._dsn))
         except Exception as exc:
-            logger.warning(
-                "Блокировка юзербота: нет соединения (%s)", type(exc).__name__
-            )
+            if _due("connect"):
+                logger.warning(
+                    "Блокировка юзербота: нет соединения (%s)", type(exc).__name__
+                )
             return False
         try:
             got = await conn.fetchval("SELECT pg_try_advisory_lock($1)", LOCK_KEY)
@@ -77,6 +121,7 @@ class PgAdvisoryLock:
             await _close(conn)
             return False
         if not got:
+            await _log_busy(conn)
             await _close(conn)
             return False
         conn.add_termination_listener(lambda _c: self.lost.set())
