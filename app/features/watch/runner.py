@@ -50,6 +50,7 @@ async def fetch_profile(bot, owner_id: int, user_id: int) -> dict:
             profile = await client.fetch_profile(user_id)
             await bot_source.add_gift_media(bot, user_id, profile)
             await bot_source.add_bot_parts(bot, user_id, profile)
+            await bot_source.add_bot_name(bot, user_id, profile)
             return profile
         except FloodWait as exc:
             _userbot_paused_until = time.monotonic() + exc.seconds

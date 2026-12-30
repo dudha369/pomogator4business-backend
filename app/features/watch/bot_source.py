@@ -181,6 +181,21 @@ async def _photos(bot, user_id: int) -> dict:
 _PARTS = {"profile": _profile, "photos": _photos, "gifts": _gifts, "music": _music}
 
 
+async def add_bot_name(bot, user_id: int, profile: dict) -> None:
+    """Имя всегда из Bot API: юзербот видит имя из контактов владельца (его подпись),
+    а не настоящее. Смена источника выглядела бы как переименование. Не получили —
+    ключа нет, значение «неизвестно», ложного изменения не будет."""
+    profile.pop("name", None)
+    try:
+        chat = await bot.get_chat(user_id)
+    except TelegramRetryAfter:
+        raise
+    except Exception as exc:
+        logger.info("Имя не получено из Bot API (%s)", describe(exc))
+        return
+    profile["name"] = full_name(chat.first_name, chat.last_name)
+
+
 async def add_bot_parts(bot, user_id: int, profile: dict) -> None:
     """Фото и музыку всегда берём из Bot API: только у него есть `file_id` для
     пересылки, а ключи юзербота другие (смена источника выглядела бы как замена)."""

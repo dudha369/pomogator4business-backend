@@ -385,3 +385,28 @@ async def test_profile_event_is_debounced_and_mute_keeps_title(connection, bot):
     assert (await queries.keywords(OWNER_ID))["exclude"] == [
         {"id": CHAT.id, "title": "Group"}
     ]
+
+
+async def test_userbot_profile_takes_the_name_from_bot_api(monkeypatch):
+    """Юзербот видит имя из контактов владельца: настоящее берём у Bot API."""
+
+    async def noop(*_args):
+        return None
+
+    monkeypatch.setattr(bot_source, "add_gift_media", noop)
+    monkeypatch.setattr(bot_source, "add_bot_parts", noop)
+    userbot(Client(profile(name="эля🐣", source="userbot")))
+
+    class Api:
+        def __init__(self, error=None):
+            self.error = error
+
+        async def get_chat(self, _user_id):
+            if self.error:
+                raise self.error
+            return types.SimpleNamespace(first_name="⠀", last_name=None)
+
+    got = await runner.fetch_profile(Api(), OWNER_ID, PERSON)
+    assert got["name"] == bot_source.full_name("⠀", None)
+    unknown = await runner.fetch_profile(Api(RuntimeError("x")), OWNER_ID, PERSON)
+    assert "name" not in unknown
