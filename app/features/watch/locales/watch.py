@@ -1,5 +1,10 @@
 RU = {
     "watch.empty": "пусто",
+    "watch.deleted_account": "Удалённый аккаунт",
+    "watch.media_gone": "Файл уже недоступен.",
+    "watch.ui.added.need_userbot": "[[warning]] Чтобы добавить по @username, подключите юзербота: /userbot",
+    "watch.ui.added.not_found": "[[warning]] По этому @username человек не найден.",
+    "watch.ui.added.busy": "[[warning]] Telegram просит подождать. Попробуйте позже.",
     "watch.color": "№{n}",
     "watch.more": "Ещё изменений у {who}: {n}. Они в сводке.",
     "watch.ui.hub": "[[eye]] <b>Наблюдение</b>",
@@ -155,6 +160,11 @@ RU = {
 
 EN = {
     "watch.empty": "empty",
+    "watch.deleted_account": "Deleted account",
+    "watch.media_gone": "The file is no longer available.",
+    "watch.ui.added.need_userbot": "[[warning]] To add by @username, connect the userbot: /userbot",
+    "watch.ui.added.not_found": "[[warning]] No person found by this @username.",
+    "watch.ui.added.busy": "[[warning]] Telegram asks to wait. Try again later.",
     "watch.color": "#{n}",
     "watch.more": "{n} more changes of {who}: see the summary.",
     "watch.ui.hub": "[[eye]] <b>Watching</b>",
@@ -310,6 +320,11 @@ EN = {
 
 UK = {
     "watch.empty": "порожньо",
+    "watch.deleted_account": "Видалений акаунт",
+    "watch.media_gone": "Файл уже недоступний.",
+    "watch.ui.added.need_userbot": "[[warning]] Щоб додати за @username, підключіть юзербота: /userbot",
+    "watch.ui.added.not_found": "[[warning]] За цим @username людину не знайдено.",
+    "watch.ui.added.busy": "[[warning]] Telegram просить зачекати. Спробуйте пізніше.",
     "watch.color": "№{n}",
     "watch.more": "Ще змін у {who}: {n}. Вони у зведенні.",
     "watch.ui.hub": "[[eye]] <b>Спостереження</b>",

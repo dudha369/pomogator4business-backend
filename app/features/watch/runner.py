@@ -18,6 +18,7 @@ from app.features.watch import (
     bot_source,
     enrich,
     notices,
+    photos,
     queries,
     snapshot,
     wake,
@@ -42,12 +43,15 @@ def retry_delay(interval: int, fails: int) -> int:
     return max(interval, 900)
 
 
-async def fetch_profile(bot, owner_id: int, user_id: int) -> dict:
+async def fetch_profile(
+    bot, owner_id: int, user_id: int, peer: dict | None = None
+) -> dict:
     global _userbot_paused_until
     client = manager.client(owner_id)
     if client is not None and time.monotonic() >= _userbot_paused_until:
         try:
-            profile = await client.fetch_profile(user_id)
+            extra = {"peer": peer} if peer else {}
+            profile = await client.fetch_profile(user_id, **extra)
             await bot_source.add_gift_media(bot, user_id, profile)
             await bot_source.add_bot_parts(bot, user_id, profile)
             await bot_source.add_bot_name(bot, user_id, profile)
@@ -71,7 +75,9 @@ async def check_person(bot, row: dict) -> tuple | None:
     if person is None or person["paused"]:
         return None
     old = person["state"]
-    new = await fetch_profile(bot, owner_id, user_id)
+    new = await fetch_profile(bot, owner_id, user_id, (old or {}).get("peer"))
+    thumbs = new.pop("photo_thumbs", {})
+    await photos.remember(bot, owner_id, user_id, thumbs)
     missed = new.pop("missed", [])
     changes = snapshot.diff(old, new)
     enrich.apply(old, new, changes, person["checked_at"])
@@ -112,7 +118,11 @@ async def check_stories(bot, owner_id: int, user_id: int) -> None:
         return
     if not await access.within_limit(owner_id, user_id):
         return
-    for story in sorted(await client.peer_stories(user_id), key=lambda s: s.id):
+    extra = {}
+    if peer := (person["state"] or {}).get("peer"):
+        extra["peer"] = peer
+    stories = await client.peer_stories(user_id, **extra)
+    for story in sorted(stories, key=lambda s: s.id):
         if not await queries.claim_story(person["id"], story.id):
             continue
         data = None

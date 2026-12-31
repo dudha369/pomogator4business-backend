@@ -126,7 +126,8 @@ async def _candidate_ids(owner_id: int) -> dict[int, tuple | None]:
     found: dict[int, tuple | None] = {}
     for dialog in await manager.dialogs(owner_id) or []:
         if dialog.kind == "private" and not dialog.is_bot:
-            found[dialog.id] = (dialog.title, dialog.username)
+            name = None if dialog.contact else dialog.title
+            found[dialog.id] = (name, dialog.username)
     if connection := await get_connection_by_owner(owner_id):
         for chat_id in await history.recent_private_chats(
             connection["connection_id"], CANDIDATES
@@ -137,16 +138,19 @@ async def _candidate_ids(owner_id: int) -> dict[int, tuple | None]:
 
 
 async def _resolve(user_id: int, known: tuple | None) -> dict | None:
-    if known is None:
+    """`known` без имени — контакт из юзербота: имя спрашиваем у бота."""
+    name, username = known or (None, None)
+    if name is None:
         try:
             chat = await bot.get_chat(user_id)
         except Exception:
-            return None
-        known = (
-            " ".join(filter(None, (chat.first_name, chat.last_name))),
-            chat.username,
-        )
-    return {"user_id": user_id, "name": known[0] or str(user_id), "username": known[1]}
+            if known is None:
+                return None
+            name = f"@{username}" if username else None
+        else:
+            name = " ".join(filter(None, (chat.first_name, chat.last_name)))
+            username = chat.username
+    return {"user_id": user_id, "name": name or str(user_id), "username": username}
 
 
 @router.get("/watch", response_model=WatchOut)

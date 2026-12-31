@@ -18,12 +18,12 @@ PEOPLE_PAGE, CHANGES_PAGE, WORDS_PAGE = 6, 6, 6
 HISTORY = 200
 
 
-def _name(person: dict) -> str:
-    return notices.display_name(person["state"] or {}, person["user_id"])
+def _name(person: dict, loc: str) -> str:
+    return notices.display_name(person["state"] or {}, person["user_id"], loc)
 
 
-def _mention(person: dict) -> str:
-    return notices.mention(person["state"] or {}, person["user_id"])
+def _mention(person: dict, loc: str) -> str:
+    return notices.mention(person["state"] or {}, person["user_id"], loc)
 
 
 async def hub(owner_id: int, loc: str):
@@ -65,7 +65,7 @@ async def people_list(owner_id: int, loc: str, page: int = 0):
     offset = timedelta(minutes=await get_timezone_offset(owner_id))
     rows = []
     for person in shown:
-        label, style = _name(person)[:32], "success"
+        label, style = _name(person, loc)[:32], "success"
         if person["paused"]:
             label, style = f"{label} ({t('watch.ui.paused_short', loc)})", "primary"
         elif person["error"]:
@@ -96,7 +96,7 @@ async def card(owner_id: int, loc: str, user_id: int, page: int = 0):
     if person is None:
         return await people_list(owner_id, loc, page)
     state = person["state"] or {}
-    lines = [t("watch.ui.card", loc, who=_mention(person))]
+    lines = [t("watch.ui.card", loc, who=_mention(person, loc))]
     if person["paused"]:
         lines.append(t("watch.ui.on_pause", loc))
     if person["checked_at"]:
@@ -276,7 +276,7 @@ async def summary(
     shown, page, pages = page_of(entries, page, CHANGES_PAGE)
     text = t("watch.ui.summary", loc, title=t(f"watch.ui.cat.{category}", loc),
              n=len(entries))  # fmt: skip
-    text += "\n" + notices.profile_line(_mention(person), loc)
+    text += "\n" + notices.profile_line(_mention(person, loc), loc)
     offset = timedelta(minutes=await get_timezone_offset(owner_id))
     rows = [
         [_event(loc, offset, *entry, page, back_page, user_id, cat)] for entry in shown
@@ -303,7 +303,7 @@ async def entry(owner_id: int, loc: str, change_id: int, index: int):
         items = change["new"] or change["old"]
         if not _saved(items[min(index, len(items) - 1)]):
             raise LookupError(change_id)
-    return _mention(person), change
+    return _mention(person, loc), change
 
 
 async def confirm_remove(owner_id: int, loc: str, user_id: int, page: int):
@@ -311,7 +311,7 @@ async def confirm_remove(owner_id: int, loc: str, user_id: int, page: int):
     if person is None:
         return await people_list(owner_id, loc, page)
     data = f"wt:delok:{user_id}:{page}"
-    return t("watch.ui.remove_confirm", loc, who=_mention(person)), k.kb(
+    return t("watch.ui.remove_confirm", loc, who=_mention(person, loc)), k.kb(
         [
             k.btn(loc, "menu.btn.cancel", f"wt:p:{user_id}:{page}", "cancel"),
             k.btn(loc, "watch.ui.btn.remove_yes", data, "trash", "danger"),

@@ -84,6 +84,13 @@ TABLES: dict[str, Table] = {
             "owner_id",
         ),
         Table(
+            "watch_photos",
+            "app.features.watch.models:WatchPhoto",
+            "id",
+            {"data": BIN},
+            "owner_id",
+        ),
+        Table(
             "profile_changes",
             "app.features.watch.models:ProfileChange",
             "id",

@@ -249,6 +249,7 @@ class RunningClient:
                     id=dialog.id,
                     kind=snapshots.chat_kind(entity),
                     title=dialog.name or "",
+                    contact=bool(getattr(entity, "contact", False)),
                     username=getattr(entity, "username", None),
                     members=getattr(entity, "participants_count", None),
                     archived=bool(getattr(dialog, "archived", False)),
@@ -259,11 +260,38 @@ class RunningClient:
 
     # --- наблюдение ------------------------------------------------------------
 
-    async def fetch_profile(self, user_id: int) -> dict:
+    async def resolve_user(self, username: str) -> dict | None:
+        """Человек по username: id и `access_hash`. None — нет такого или это не человек."""
+        try:
+            entity = await self._client.get_entity(username)
+        except ValueError:  # username никем не занят
+            return None
+        except Exception as exc:
+            raise translate(exc) from exc
+        if not isinstance(entity, types.User) or entity.bot or not entity.access_hash:
+            return None
+        return {
+            "id": entity.id,
+            "access_hash": entity.access_hash,
+            "username": username,
+            "name": snapshots.display_name(entity),
+            "contact": bool(entity.contact),
+        }
+
+    async def _peer(self, user_id: int, peer: dict | None):
+        """Кэш сущностей живёт до перезапуска; дальше выручает сохранённый `access_hash`."""
+        try:
+            return await self._client.get_input_entity(user_id)
+        except ValueError:
+            if not peer:
+                raise
+            return types.InputPeerUser(user_id, peer["access_hash"])
+
+    async def fetch_profile(self, user_id: int, peer: dict | None = None) -> dict:
         """Снимок профиля. Основной запрос обязателен, остальные части — по возможности."""
         client = self._client
         try:
-            peer = await client.get_input_entity(user_id)
+            peer = await self._peer(user_id, peer)
             full = await client(functions.users.GetFullUserRequest(peer))
         except Exception as exc:
             raise translate(exc) from exc
@@ -311,10 +339,12 @@ class RunningClient:
         )
         return snapshots.music(await self._client(request))
 
-    async def peer_stories(self, user_id: int) -> list[UbStory]:
+    async def peer_stories(
+        self, user_id: int, peer: dict | None = None
+    ) -> list[UbStory]:
         """Активные истории. `ReadStories` не вызывается: просмотр не отмечается."""
         client = self._client
-        peer = await client.get_input_entity(user_id)
+        peer = await self._peer(user_id, peer)
         found = await client(functions.stories.GetPeerStoriesRequest(peer))
         items = found.stories.stories
         skipped = [s.id for s in items if isinstance(s, types.StoryItemSkipped)]

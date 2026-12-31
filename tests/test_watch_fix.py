@@ -265,10 +265,13 @@ async def test_all_gift_pages_are_read_and_twins_kept():
 def test_gift_sender_is_a_bare_link_and_anonymous_is_skipped():
     sender = {"id": 5, "name": "Bob <b>", "username": "bob"}
     item = {"title": "🌹", "kind": "regular", "from": sender, "text": "hi <3"}
-    assert notices.gift_sender(item) == '<a href="https://t.me/bob">Bob &lt;b&gt;</a>'
+    assert (
+        notices.gift_sender(item, "ru")
+        == '<a href="https://t.me/bob">Bob &lt;b&gt;</a>'
+    )
     assert notices.gift_quote(item) == "hi &lt;3"
-    assert notices.gift_sender({"from": None}) is None
-    assert notices.gift_sender({}) is None  # снимок без дарителя
+    assert notices.gift_sender({"from": None}, "ru") is None
+    assert notices.gift_sender({}, "ru") is None  # снимок без дарителя
     assert "Профиль:" in notices.gift_head("gift_new", "Ann", item, "ru")
 
 

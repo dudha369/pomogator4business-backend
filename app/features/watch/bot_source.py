@@ -7,7 +7,9 @@ import logging
 
 from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
 
+from app.features.watch import gift_media
 from app.features.watch.snapshot import put
+from app.platform.telegram import mentions
 
 logger = logging.getLogger("bot.watch.bot_source")
 
@@ -154,20 +156,41 @@ async def _music(bot, user_id: int) -> dict:
 
 
 async def add_gift_media(bot, user_id: int, profile: dict) -> None:
-    """Юзербот не даёт `file_id` для нашего бота: берём картинки подарков из Bot API
-    (ключи у источников одинаковые). Не вышло — уведомление будет текстом."""
-    if not profile.get("gifts"):
+    """Юзербот не даёт `file_id` для нашего бота и называет дарителя подписью из
+    контактов. Что есть в Bot API, берём оттуда (ключи у источников одинаковые),
+    остальное добираем по id стикера (`gift_media`)."""
+    items = profile.get("gifts")
+    if not items:
         return
     try:
         seen = (await _gifts(bot, user_id))["gifts"]
     except TelegramRetryAfter:
         raise
     except Exception as exc:
-        logger.info("Картинки подарков %s не получены (%s)", user_id, describe(exc))
-        return
-    for key, item in profile["gifts"].items():
+        logger.warning("Картинки подарков %s не получены (%s)", user_id, describe(exc))
+        seen = {}
+    rest = {}
+    for key, item in items.items():
         if key in seen:
-            item["media"] = seen[key]["media"]
+            item["media"], item["from"] = seen[key]["media"], seen[key]["from"]
+        else:
+            rest[key] = item
+            item["from"] = await _real_sender(bot, item.get("from"))
+    if rest:
+        await gift_media.fill(bot, rest)
+
+
+async def _real_sender(bot, sender: dict | None) -> dict | None:
+    if not sender:
+        return None
+    name = await mentions.name_of(
+        bot,
+        sender["id"],
+        sender.get("name"),
+        sender.get("username"),
+        sender.get("contact", False),
+    )
+    return {"id": sender["id"], "name": name, "username": sender.get("username")}
 
 
 async def _photos(bot, user_id: int) -> dict:
@@ -175,23 +198,32 @@ async def _photos(bot, user_id: int) -> dict:
     удалённое или скрытое фото."""
     found = await bot.get_user_profile_photos(user_id=user_id, limit=PAGE_PHOTOS)
     items = {sizes[-1].file_unique_id: sizes[-1].file_id for sizes in found.photos}
-    return {"photos": items, "photo_total": found.total_count}
+    thumbs = {sizes[-1].file_unique_id: _thumb(sizes).file_id for sizes in found.photos}
+    return {"photos": items, "photo_total": found.total_count, "photo_thumbs": thumbs}
+
+
+def _thumb(sizes: list):
+    """Первый размер от 320 px: различимо, а весит десятки килобайт."""
+    return next((s for s in sizes if getattr(s, "width", 0) >= 320), sizes[-1])
 
 
 _PARTS = {"profile": _profile, "photos": _photos, "gifts": _gifts, "music": _music}
 
 
 async def add_bot_name(bot, user_id: int, profile: dict) -> None:
-    """Имя всегда из Bot API: юзербот видит имя из контактов владельца (его подпись),
-    а не настоящее. Смена источника выглядела бы как переименование. Не получили —
-    ключа нет, значение «неизвестно», ложного изменения не будет."""
-    profile.pop("name", None)
+    """Имя из Bot API. Бот человека не видит — имя юзербота, но только если это не
+    контакт (у контакта там подпись владельца). Иначе ключа нет: значение
+    «неизвестно», ложного изменения не будет."""
+    name = profile.pop("name", None)
+    contact = profile.pop("contact", True)
     try:
         chat = await bot.get_chat(user_id)
     except TelegramRetryAfter:
         raise
     except Exception as exc:
         logger.info("Имя не получено из Bot API (%s)", describe(exc))
+        if name and not contact:
+            profile["name"] = name
         return
     profile["name"] = full_name(chat.first_name, chat.last_name)
 
@@ -199,10 +231,15 @@ async def add_bot_name(bot, user_id: int, profile: dict) -> None:
 async def add_bot_parts(bot, user_id: int, profile: dict) -> None:
     """Фото и музыку всегда берём из Bot API: только у него есть `file_id` для
     пересылки, а ключи юзербота другие (смена источника выглядела бы как замена)."""
-    for name in ("photos", "music"):
-        for key in (name, f"{name[:5]}_total", "music_total", "music_media"):
-            profile.pop(key, None)
-    profile.pop("photo", None)
+    for key in (
+        "photo",
+        "photos",
+        "photo_total",
+        "music",
+        "music_total",
+        "music_media",
+    ):
+        profile.pop(key, None)
     for name in ("photos", "music"):
         try:
             profile.update(await _PARTS[name](bot, user_id))

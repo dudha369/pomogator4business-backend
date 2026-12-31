@@ -2,10 +2,13 @@
 
 import gzip
 import io
+import logging
 from dataclasses import dataclass
 
 from PIL import Image
 from rlottie_python import LottieAnimation
+
+logger = logging.getLogger("bot.gifts")
 
 MAX_SOURCE_BYTES = 1024 * 1024  # TGS стикера — до 64 КБ; больше — не наш случай
 MAX_JSON_BYTES = (
@@ -35,17 +38,20 @@ class Clip:
 def load(tgs: bytes) -> Clip | None:
     """Clip или None, если это не читаемый TGS."""
     if not tgs or len(tgs) > MAX_SOURCE_BYTES:
+        logger.warning("Анимация не взята: %s байт", len(tgs or b""))
         return None
     try:
         with gzip.GzipFile(fileobj=io.BytesIO(tgs)) as packed:
             raw = packed.read(MAX_JSON_BYTES + 1)
         if len(raw) > MAX_JSON_BYTES:
+            logger.warning("Анимация не взята: распакованный JSON слишком большой")
             return None
         data = raw.decode("utf-8")
         anim = LottieAnimation.from_data(data)
         fps = float(anim.lottie_animation_get_framerate())
         frames = int(anim.lottie_animation_get_totalframe())
-    except Exception:  # битый файл — «нет анимации», а не сбой уведомления
+    except Exception as exc:  # битый файл — «нет анимации», а не сбой уведомления
+        logger.warning("Анимация не прочитана (%s)", type(exc).__name__)
         return None
     if fps <= 0 or frames <= 0:
         return None

@@ -2,6 +2,7 @@
 (контакт, выбор из списка, пересланное сообщение) и ключевые слова."""
 
 import contextlib
+import re
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -234,8 +235,8 @@ async def _show_entry(
     await call.answer()
     who, change = found
     markup = k.kb(k.back(locale, f"wt:s:{user_id}:{back_page}:{page}:{cat}"))
-    await _delete(call.message)
-    await notices.send_entry(bot, owner_id, locale, who, markup, change, index)
+    await notices.send_entry(bot, owner_id, user_id, locale, who, markup, change, index)
+    await _delete(call.message)  # после отправки: иначе при сбое экран пропал бы
 
 
 async def _on_notice(call, owner_id, locale, action, numbers) -> None:
@@ -306,12 +307,27 @@ async def _close_picker(bot: Bot, message, state: FSMContext, locale: str) -> No
         await _delete(sent)
 
 
+_USERNAME = re.compile(
+    r"^\s*(?:@|(?:https?://)?t\.me/)([A-Za-z][A-Za-z0-9_]{3,31})/?\s*$"
+)
+
+
+def parse_username(text: str) -> str | None:
+    """`@name` или ссылка `t.me/name`; приглашения и прочий текст — не username."""
+    found = _USERNAME.match(text or "")
+    return found.group(1) if found else None
+
+
 async def _add(message: Message, state: FSMContext, bot: Bot, user_id: int):
+    result = await service.add_person(bot, message.from_user.id, user_id)
+    await _added(message, state, bot, result, user_id)
+
+
+async def _added(message, state: FSMContext, bot: Bot, result: str, user_id):
     owner_id = message.from_user.id
     locale = await get_locale(owner_id)
-    result = await service.add_person(bot, owner_id, user_id)
     await _delete(message)  # присланный контакт или служебное «вы отправили»
-    if result in ("self", "not_visible"):
+    if result in ("self", "not_visible", "need_userbot", "not_found", "busy"):
         await state.set_state(WatchState.waiting_person)
         key = f"watch.ui.added.{result}"
         await _ask_person(bot, message, owner_id, state, locale, key)
@@ -376,6 +392,10 @@ async def on_cancel_add(message: Message, state: FSMContext, bot: Bot):
 )
 async def on_add_text(message: Message, state: FSMContext, bot: Bot):
     owner_id = message.from_user.id
+    if username := parse_username(message.text):
+        result, user_id = await service.add_by_username(bot, owner_id, username)
+        await _added(message, state, bot, result, user_id)
+        return
     locale = await get_locale(owner_id)
     await _delete(message)
     await _ask_person(bot, message, owner_id, state, locale, "watch.ui.add")
