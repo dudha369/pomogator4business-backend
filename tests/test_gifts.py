@@ -478,3 +478,14 @@ def test_edit_text_localised_for_all_languages():
         assert "⭐ 5" in strip_tags(
             notices.edit_text(locale, "X", changes.CONVERTED, old)
         )
+
+
+def test_lottie_refuses_oversized_unpacked_json():
+    """Тяжёлый TGS (мало в gzip, много после распаковки) не грузим: память Render 512 МБ."""
+    import gzip
+
+    from app.features.gifts import lottie
+
+    bomb = gzip.compress(b" " * (lottie.MAX_JSON_BYTES + 10))
+    assert len(bomb) < lottie.MAX_SOURCE_BYTES
+    assert lottie.load(bomb) is None

@@ -1,12 +1,16 @@
 """TGS (gzip-Lottie) -> кадры Pillow через rlottie. Только синхронный код: вызывать в потоке."""
 
 import gzip
+import io
 from dataclasses import dataclass
 
 from PIL import Image
 from rlottie_python import LottieAnimation
 
 MAX_SOURCE_BYTES = 1024 * 1024  # TGS стикера — до 64 КБ; больше — не наш случай
+MAX_JSON_BYTES = (
+    4 * 1024 * 1024
+)  # после распаковки: тяжёлый Lottie съедает всю память Render
 
 
 @dataclass
@@ -33,7 +37,11 @@ def load(tgs: bytes) -> Clip | None:
     if not tgs or len(tgs) > MAX_SOURCE_BYTES:
         return None
     try:
-        data = gzip.decompress(tgs).decode("utf-8")
+        with gzip.GzipFile(fileobj=io.BytesIO(tgs)) as packed:
+            raw = packed.read(MAX_JSON_BYTES + 1)
+        if len(raw) > MAX_JSON_BYTES:
+            return None
+        data = raw.decode("utf-8")
         anim = LottieAnimation.from_data(data)
         fps = float(anim.lottie_animation_get_framerate())
         frames = int(anim.lottie_animation_get_totalframe())

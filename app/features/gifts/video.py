@@ -49,7 +49,7 @@ def render(
             [
                 "ffmpeg", "-y", "-loglevel", "error", "-i", str(still),
                 "-f", "rawvideo", "-pix_fmt", "rgba", "-s", size,
-                "-r", str(FPS), "-i", "-", "-filter_complex", graph,
+                "-r", str(FPS), "-i", "-", "-filter_complex", graph, "-threads", "1",
                 "-c:v", "libx264", "-preset", "superfast", "-crf", "22",
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an",
                 str(out),
