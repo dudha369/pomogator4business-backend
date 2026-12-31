@@ -796,9 +796,9 @@ def test_html_to_rich_converts_our_markup():
         " ",
         "bold",
         " ",
-        "url",
+        "text_mention",
     ]
-    assert result[4].text == "Аня & Ко" and result[4].url == "tg://user?id=7"
+    assert result[4].text == "Аня & Ко" and result[4].user.id == 7
     assert html_to_rich("просто") == "просто" and html_to_rich("") == ""
 
 

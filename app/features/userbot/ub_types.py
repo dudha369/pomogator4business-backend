@@ -51,3 +51,4 @@ class UbDialog:
     members: int | None = None
     archived: bool = False
     is_bot: bool = False
+    contact: bool = False  # title — подпись из контактов владельца

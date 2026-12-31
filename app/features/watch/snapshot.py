@@ -3,6 +3,8 @@
 Ключа нет в снимке — значение неизвестно (источник не ответил): старое сохраняется и не
 считается удалённым. `None` — поле пустое."""
 
+from difflib import SequenceMatcher
+
 # поля, значения которых у Bot API и MTProto несравнимы
 SOURCE_SPECIFIC = (
     "name_color",
@@ -94,13 +96,20 @@ def mark_gifts(old: dict | None, new: dict, since: int | None) -> None:
 
 
 def _music_order(old: dict, new: dict) -> list[dict]:
-    """Треки переставили (добавление и удаление порядок общих не меняют)."""
+    """Только переехавшие треки (добавление и удаление порядок общих не меняют):
+    название, откуда и куда; `keys` нужны, чтобы приложить их аудио."""
     before, after = old.get("music", {}), new.get("music", {})
     was = [k for k in before if k in after]
     now = [k for k in after if k in before]
     if was == now:
         return []
-    return [{"field": "music_order", "old": None, "new": list(after.values())}]
+    blocks = SequenceMatcher(None, was, now, autojunk=False).get_matching_blocks()
+    stayed = {k for b in blocks for k in was[b.a : b.a + b.size]}
+    keys = [k for k in now if k not in stayed]
+    old_at = {k: n for n, k in enumerate(before, 1)}
+    new_at = {k: n for n, k in enumerate(after, 1)}
+    moved = [{"title": after[k], "from": old_at[k], "to": new_at[k]} for k in keys]
+    return [{"field": "music_order", "old": None, "new": moved, "keys": keys}]
 
 
 def _photos(old: dict, new: dict) -> list[dict]:
@@ -110,12 +119,15 @@ def _photos(old: dict, new: dict) -> list[dict]:
         return []
     before, after = old["photos"], new["photos"]
     if before and not after:
-        main = next(iter(before.values()))
-        return [{"field": "photo_hidden", "old": [main], "new": None}]
+        key, main = next(iter(before.items()))
+        return [{"field": "photo_hidden", "old": [main], "new": None, "keys": [key]}]
     changes = _items(old, new, "photos", "photo_total", "photo")
     main = next(iter(after), None)
     if before and main in before and main != next(iter(before)):
         changes.append({"field": "photo_main", "old": None, "new": [after[main]]})
+    ids = {file_id: key for key, file_id in {**before, **after}.items()}
+    for change in changes:  # по этим id лежат сохранённые копии
+        change["keys"] = [ids[f] for f in change["new"] or change["old"]]
     return changes
 
 

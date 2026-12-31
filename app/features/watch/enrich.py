@@ -10,7 +10,7 @@ def apply(old, new: dict, changes: list, since) -> None:
         field = change["field"]
         if field == "music_order":
             files = new.get("music_media", {})
-            change["media"] = [files.get(key) for key in new.get("music", {})]
+            change["media"] = [files.get(key) for key in change.pop("keys")]
         elif field in ("music_added", "music_removed"):
             now, was = new, old
             if field == "music_removed":

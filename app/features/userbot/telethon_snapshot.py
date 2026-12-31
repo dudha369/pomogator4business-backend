@@ -155,6 +155,11 @@ def display_name(entity) -> str | None:
     return " ".join(p for p in parts if p) or None
 
 
+def person_name(entity) -> str | None:
+    """Имя или None для контакта: там подпись владельца, а не имя человека."""
+    return None if getattr(entity, "contact", False) else display_name(entity)
+
+
 def ub_message(message, chat, sender, download=None):
     """Сообщение Telethon -> `UbMessage` (None, если хранить нечего)."""
     from app.features.userbot.ub_types import UbMessage
@@ -170,7 +175,7 @@ def ub_message(message, chat, sender, download=None):
     ub_chat = UbChat(
         id=message.chat_id,
         kind=chat_kind(chat),
-        title=display_name(chat),
+        title=person_name(chat),
         username=getattr(chat, "username", None),
     )
     return UbMessage(
@@ -180,7 +185,7 @@ def ub_message(message, chat, sender, download=None):
         is_out=bool(getattr(message, "out", False)),
         snapshot=snap,
         sender_id=getattr(sender, "id", None),
-        sender_name=display_name(sender) if sender is not None else None,
+        sender_name=person_name(sender) if sender is not None else None,
         sender_username=getattr(sender, "username", None),
         download=download,
     )
@@ -209,6 +214,7 @@ def profile(full, user_id: int) -> dict:
     )
     return {
         "source": "userbot",
+        "contact": bool(getattr(user, "contact", False)),
         "name": " ".join(filter(None, (user.first_name, user.last_name))),
         "username": username,
         "bio": info.about or None,
@@ -242,7 +248,8 @@ def _sender(result, peer) -> dict | None:
     if user is None:
         return None
     name = " ".join(filter(None, (user.first_name, user.last_name)))
-    return {"id": user.id, "name": name, "username": user.username}
+    contact = bool(getattr(user, "contact", False))
+    return {"id": user.id, "name": name, "username": user.username, "contact": contact}
 
 
 def _attribute(gift, kind: str) -> str | None:
@@ -259,6 +266,52 @@ def _attribute(gift, kind: str) -> str | None:
 def _stamp(saved) -> int | None:
     date = getattr(saved, "date", None)
     return int(date.timestamp()) if date else None
+
+
+def _doc_sticker(document) -> dict:
+    """Ссылка на стикер: `file_id` для нашего бота добирает `watch.gift_media`."""
+    attributes = getattr(document, "attributes", None) or []
+    alt = next((a.alt for a in attributes if getattr(a, "alt", None)), "🎁")
+    return {"doc": str(document.id), "emoji": alt}
+
+
+def _colors(source, *names) -> dict | None:
+    return {n: getattr(source, n) for n in names} if source else None
+
+
+def _regular_media(gift) -> dict:
+    data = {"star_count": gift.stars, "sticker": _doc_sticker(gift.sticker)}
+    background = getattr(gift, "background", None)
+    if colors := _colors(background, "center_color", "edge_color", "text_color"):
+        data["background"] = colors
+    return {"gift": data}
+
+
+def _unique_media(gift) -> dict | None:
+    parts = {type(a).__name__: a for a in getattr(gift, "attributes", None) or []}
+    model = parts.get("StarGiftAttributeModel")
+    backdrop = parts.get("StarGiftAttributeBackdrop")
+    if not model or not backdrop:
+        return None
+    pattern = parts.get("StarGiftAttributePattern")
+    colors = _colors(backdrop, "center_color", "edge_color", "text_color")
+    data = {
+        "base_name": gift.title,
+        "name": gift.slug,
+        "number": gift.num,
+        "model": {
+            "name": model.name,
+            "rarity_per_mille": getattr(model.rarity, "permille", None),
+            "sticker": _doc_sticker(model.document),
+        },
+        "backdrop": {
+            "name": backdrop.name,
+            "colors": {**colors, "symbol_color": backdrop.pattern_color},
+        },
+    }
+    if pattern:
+        data["symbol"] = {"sticker": _doc_sticker(pattern.document)}
+    return {"gift": data}
 
 
 def gifts(result, items: dict | None = None) -> dict:
@@ -278,22 +331,21 @@ def gifts(result, items: dict | None = None) -> dict:
                     "date": _stamp(saved),
                     "model": _attribute(gift, "StarGiftAttributeModel"),
                     "backdrop": _attribute(gift, "StarGiftAttributeBackdrop"),
+                    "media": _unique_media(gift),
                 },
             )
         else:
-            alt = next(
-                (a.alt for a in gift.sticker.attributes if getattr(a, "alt", None)),
-                "🎁",
-            )
+            media = _regular_media(gift)
             put(
                 items,
                 f"{gift.id}:{int(saved.date.timestamp())}",
                 {
-                    "title": gift.title or alt,
+                    "title": gift.title or media["gift"]["sticker"]["emoji"],
                     "kind": "limited" if gift.limited else "regular",
                     "from": sender,
                     "date": _stamp(saved),
                     "text": getattr(getattr(saved, "message", None), "text", None),
+                    "media": media,
                 },
             )
     return {"gifts": items, "gift_total": result.count}

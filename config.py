@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     BROADCAST_MAX_RECIPIENTS: int = 100000
     # подарки (app/features/gifts)
     GIFT_VIDEO: bool = True  # карточка подарка видео; False — только стикер как раньше
+    # выше этого объёма памяти карточка не рисуется (Render free: 512 МБ)
+    GIFT_RENDER_MAX_RSS_MB: int = 350
     GIFT_VIDEO_TIMEOUT: int = 60  # секунд на скачивание и рендер одной карточки
     GIFT_SHAPES_RETENTION_DAYS: int = 90  # формы апдейтов про подарки, 0 — вечно
     # безопасность и антиабьюз (app/features/security): пороги консервативные, подбираем по данным

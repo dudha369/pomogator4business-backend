@@ -95,5 +95,18 @@ async def mention(bot, user_id: int, fallback: str = "?") -> str:
     return format_mention(person.full_name, person.username, user_id, fallback)
 
 
+async def name_of(
+    bot, user_id: int, ub_name=None, username=None, contact: bool = False
+) -> str | None:
+    """Настоящее имя: Bot API → имя из юзербота (только не у контакта) → @username.
+    None — показывать «Удалённый аккаунт». Подпись из контактов именем не бывает."""
+    person = await resolve(bot, user_id)
+    if person and person.full_name:
+        return person.full_name
+    if ub_name and not contact:
+        return ub_name
+    return f"@{username}" if username else None
+
+
 def clear_cache() -> None:
     _cache.clear()

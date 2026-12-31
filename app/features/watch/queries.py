@@ -3,10 +3,16 @@
 import time
 
 from app.features.vault import service as vault
-from app.features.watch.models import KeywordConfig, ProfileChange, WatchedPerson
+from app.features.watch.models import (
+    KeywordConfig,
+    ProfileChange,
+    WatchedPerson,
+    WatchPhoto,
+)
 from app.platform.ttl_cache import clear_all, ttl_cache
 
-PEOPLE, CHANGES = "watched_people", "profile_changes"
+PEOPLE, CHANGES, PHOTOS = "watched_people", "profile_changes", "watch_photos"
+MAX_PHOTOS = 20  # копий на человека; старые вытесняются
 EMPTY_KEYWORDS = {"words": [], "mode": "all", "include": [], "exclude": []}
 
 
@@ -38,6 +44,7 @@ async def add(owner_id: int, user_id: int) -> None:
 async def remove(owner_id: int, user_id: int) -> None:
     await WatchedPerson.filter(owner_id=owner_id, user_id=user_id).delete()
     await ProfileChange.filter(owner_id=owner_id, user_id=user_id).delete()
+    await WatchPhoto.filter(owner_id=owner_id, user_id=user_id).delete()
     clear_all()
 
 
@@ -186,3 +193,40 @@ async def keywords(owner_id: int) -> dict:
 async def save_keywords(owner_id: int, data: dict) -> None:
     await KeywordConfig.update_or_create(owner_id=owner_id, defaults={"data": data})
     clear_all()
+
+
+async def save_peer(owner_id: int, user_id: int, state: dict) -> None:
+    """Начальные данные человека, найденного юзерботом; проверкой это не считается."""
+    sealed = await vault.seal_values(PEOPLE, owner_id, {"state": state})
+    if sealed is not None:
+        await WatchedPerson.filter(owner_id=owner_id, user_id=user_id).update(**sealed)
+
+
+async def photo_ids(owner_id: int, user_id: int) -> set[str]:
+    query = WatchPhoto.filter(owner_id=owner_id, user_id=user_id)
+    return set(await query.values_list("unique_id", flat=True))
+
+
+async def save_photo(owner_id: int, user_id: int, unique_id: str, data: bytes) -> None:
+    sealed = await vault.seal_values(PHOTOS, owner_id, {"data": data})
+    if sealed is None:
+        return
+    key = {"owner_id": owner_id, "user_id": user_id}
+    await WatchPhoto.get_or_create(**key, unique_id=unique_id, defaults=sealed)
+    old = await (
+        WatchPhoto.filter(**key)
+        .order_by("-id")
+        .offset(MAX_PHOTOS)
+        .limit(MAX_PHOTOS)
+        .values_list("id", flat=True)
+    )
+    if old:
+        await WatchPhoto.filter(id__in=list(old)).delete()
+
+
+async def photo(owner_id: int, user_id: int, unique_id: str) -> bytes | None:
+    rows = await WatchPhoto.filter(
+        owner_id=owner_id, user_id=user_id, unique_id=unique_id
+    ).values("data", "enc_ver")
+    rows = await vault.open_rows(PHOTOS, owner_id, rows)
+    return rows[0]["data"] if rows else None

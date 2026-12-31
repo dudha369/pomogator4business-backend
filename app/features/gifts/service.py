@@ -34,6 +34,16 @@ class Ready:
     duration: float = 0.0
 
 
+def rss_mb() -> int:
+    """Память процесса сейчас (Linux). 0 — узнать не удалось, рендер не запрещаем."""
+    try:
+        with open("/proc/self/status") as status:
+            line = next(x for x in status if x.startswith("VmRSS:"))
+        return int(line.split()[1]) // 1024
+    except (OSError, StopIteration, ValueError):
+        return 0
+
+
 def _bot_id(bot) -> int:
     return getattr(bot, "id", 0) or 0
 
@@ -85,6 +95,10 @@ async def ready(bot, spec: card.CardSpec) -> Ready | None:
     try:
         # ждём очередь вне срока: иначе подарок в очереди считался бы неудачным
         async with _slot:
+            if (used := rss_mb()) > settings.GIFT_RENDER_MAX_RSS_MB:
+                # не кэшируем: памяти может снова хватить уже через минуту
+                logger.warning("Карточка подарка пропущена: занято %s МБ", used)
+                return None
             async with asyncio.timeout(limit + 5):
                 result = await _render(bot, spec, time.monotonic() + limit)
     except Exception:

@@ -22,6 +22,7 @@ from app.features.watch import queries as watch_queries
 from app.features.watch import wake as watch_wake
 from app.platform.sources import userbot_connection_id
 from app.platform.tasks import spawn
+from app.platform.telegram import mentions
 from config import settings
 
 logger = logging.getLogger("bot.userbot.events")
@@ -86,6 +87,20 @@ class Sink:
             await runner.check_stories(bot, self.owner_id, user_id)
 
 
+async def _name_sender(msg: UbMessage) -> None:
+    """Контакт приходит без имени (подпись из контактов не берём): спрашиваем бота."""
+    from bot_instance import bot
+
+    if not msg.sender_name and msg.sender_id and msg.sender_id > 0:
+        msg.sender_name = await mentions.name_of(
+            bot, msg.sender_id, username=msg.sender_username
+        )
+    if msg.chat.kind == "private" and not msg.chat.title:
+        msg.chat.title = await mentions.name_of(
+            bot, msg.chat.id, username=msg.chat.username
+        )
+
+
 def _with_meta(msg: UbMessage) -> dict:
     """Снимок + название чата и автор (raw_json: по нему заголовки уведомлений и веб
     показывают чат, который бот сам не видит; шифруется, как и остальное содержимое)."""
@@ -128,6 +143,7 @@ async def handle_new(owner_id: int, msg: UbMessage) -> None:
     rule = await rules.rule_for(owner_id, msg.chat.id, msg.chat.kind, "userbot")
     if not rule.enabled:
         return
+    await _name_sender(msg)
     snap = _with_meta(msg)
     media, fetch = _media_plan(snap, rule)
     connection_id = userbot_connection_id(owner_id)
@@ -204,6 +220,7 @@ async def handle_edited(owner_id: int, msg: UbMessage) -> None:
     rule = await rules.rule_for(owner_id, msg.chat.id, msg.chat.kind, "userbot")
     if not rule.enabled or not await notices.archive_enabled(owner_id):
         return
+    await _name_sender(msg)
     snap = _with_meta(msg)
     connection_id = userbot_connection_id(owner_id)
     chat_id, message_id = msg.chat.id, msg.message_id

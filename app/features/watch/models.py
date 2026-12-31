@@ -29,6 +29,22 @@ class WatchedPerson(Model):
         unique_together = (("owner_id", "user_id"),)
 
 
+class WatchPhoto(Model):
+    """Миниатюра аватарки, снятая при обнаружении: после удаления фото его `file_id`
+    протухает (`FILE_REFERENCE_EXPIRED`). Шифруется vault."""
+
+    id = fields.IntField(pk=True)
+    owner_id = fields.BigIntField()
+    user_id = fields.BigIntField()
+    unique_id = fields.CharField(max_length=64)
+    data = fields.BinaryField(null=True)
+    enc_ver = fields.SmallIntField(null=True)
+
+    class Meta:
+        table = "watch_photos"
+        unique_together = (("owner_id", "user_id", "unique_id"),)
+
+
 class ProfileChange(Model):
     id = fields.IntField(pk=True)
     owner_id = fields.BigIntField()

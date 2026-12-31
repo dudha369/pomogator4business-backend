@@ -16,8 +16,10 @@ from aiogram.types import (
     RichTextMarked,
     RichTextSpoiler,
     RichTextStrikethrough,
+    RichTextTextMention,
     RichTextUnderline,
     RichTextUrl,
+    User,
 )
 
 _SIMPLE = {
@@ -50,6 +52,11 @@ def _wrap(tag, attrs, children):
         return _SIMPLE[tag](text=inner)
     if tag == "span" and "tg-spoiler" in (attrs.get("class") or ""):
         return RichTextSpoiler(text=inner)
+    if tag == "a" and (attrs.get("href") or "").startswith("tg://user?id="):
+        # ссылкой `tg://` в Rich не открыть профиль без username — нужно упоминание
+        user = User(id=int(attrs["href"].split("=", 1)[1]), is_bot=False,
+                    first_name=inner if isinstance(inner, str) else "?")  # fmt: skip
+        return RichTextTextMention(text=inner, user=user)
     if tag == "a" and attrs.get("href"):
         return RichTextUrl(text=inner, url=attrs["href"])
     if tag == "tg-emoji" and attrs.get("emoji-id"):
