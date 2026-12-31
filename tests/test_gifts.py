@@ -50,6 +50,8 @@ async def ready(connection, api_bot, monkeypatch):
     await _set_rights({"can_view_gifts_and_stars": True})
     service._videos.clear()
     monkeypatch.setattr(service, "_slot", __import__("asyncio").Semaphore(1))
+    # результат теста не должен зависеть от того, сколько памяти занял прогон
+    monkeypatch.setattr(service, "rss_mb", lambda: 0)
     return connection
 
 
