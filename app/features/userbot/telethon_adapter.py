@@ -107,6 +107,14 @@ class QrLoginGateway:
     def session_string(self) -> str:
         return self._client.session.save()
 
+    async def log_out(self) -> None:
+        try:
+            await self._client.log_out()
+        except Exception as exc:
+            logger.warning(
+                "log_out временного клиента не удался (%s)", type(exc).__name__
+            )
+
     async def close(self) -> None:
         try:
             await self._client.disconnect()

@@ -27,6 +27,7 @@ CATALOG: dict[str, AlertSpec] = {
     "data_key_missing": AlertSpec("state"),
     "userbot_disconnected": AlertSpec("state"),
     "userbot_session_revoked": AlertSpec("state"),
+    "userbot_logout_failed": AlertSpec("event"),
     "dangerous_link": AlertSpec("event", html=True),
     "dangerous_file": AlertSpec("event", html=True),
     "file_unchecked": AlertSpec("event", html=True),

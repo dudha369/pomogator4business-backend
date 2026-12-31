@@ -51,6 +51,17 @@ class SecretsFormatter(logging.Formatter):
         return redact_secrets(super().format(record))
 
 
+def _drop_telegram_noise(record: logging.LogRecord) -> bool:
+    """Сбой на стороне Telegram, Telethon повторяет запрос сам — не предупреждение."""
+    return "PersistentTimestampOutdatedError" not in record.getMessage()
+
+
+def quiet_telethon() -> None:
+    """INFO у Telethon — каждая догонка обновлений каналов; свои шаги пишем сами."""
+    logging.getLogger("telethon").setLevel(logging.WARNING)
+    logging.getLogger("telethon.client.users").addFilter(_drop_telegram_noise)
+
+
 def configure_logging(level: int = logging.INFO) -> None:
     handler = logging.StreamHandler()
     handler.addFilter(ContextFilter())
@@ -61,3 +72,4 @@ def configure_logging(level: int = logging.INFO) -> None:
         )
     )
     logging.basicConfig(level=level, handlers=[handler], force=True)
+    quiet_telethon()

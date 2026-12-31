@@ -184,6 +184,9 @@ class FakeGateway:
     def session_string(self):
         return SECRET
 
+    async def log_out(self):
+        pass
+
     async def close(self):
         self.closed = True
 
@@ -236,7 +239,7 @@ async def test_password_rejected_when_not_waiting(ub):
 
 
 async def test_login_timeout(ub, monkeypatch):
-    monkeypatch.setattr(login, "LOGIN_TTL", 0.1)
+    monkeypatch.setattr(login, "QR_TTL", 0.1)
     gw = FakeGateway(accept_after=5)
     flow = await run_login(gw)
     await until(lambda: flow.state == login.ERROR)

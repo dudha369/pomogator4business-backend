@@ -4,6 +4,7 @@
 попал бы в историю чата на серверах Telegram; для него кнопка мини-приложения."""
 
 import asyncio
+import contextlib
 import html
 import logging
 
@@ -32,7 +33,8 @@ from db.models.user_locale import get_locale
 logger = logging.getLogger("bot.userbot.chat")
 router = Router(name="userbot")
 
-POLL = 2  # секунд между проверками состояния входа
+# одно слежение за входом на владельца: (id исходного сообщения, задача)
+_followers: dict[int, tuple[int, asyncio.Task]] = {}
 
 
 def _btn(
@@ -69,12 +71,16 @@ async def status_view(owner_id: int, locale: str) -> tuple[str, InlineKeyboardMa
     status = state["status"]
     key = "none" if status == "login" else status
     text = t(f"userbot.status.{key}", locale, name=_name(state["username"]))
+    if state["error"]:
+        text += "\n" + t(f"userbot.why.{state['error']}", locale)
     if status in ("none", "revoked", "login"):
         rows = [[_btn(locale, "userbot.btn.connect", "ub:connect", "add", "primary")]]
     elif status == "removing":
         rows = []
     else:
         rows = [[_btn(locale, "userbot.btn.off", "ub:off", "power_off", "danger")]]
+    if status in ("connecting", "removing"):
+        rows.append([_btn(locale, "userbot.btn.refresh", "ub:menu", "refresh")])
     if status == "connected":
         rows.append([settings_button(locale, "menu.btn.devices", DEVICES, "app")])
     rows.append(_app_row(locale))
@@ -119,9 +125,21 @@ async def cb_agree(call: CallbackQuery, bot: Bot):
         await call.answer(t(f"userbot.unavailable.{reason}", locale), show_alert=True)
         return
     await call.answer()
-    spawn(
-        _follow_login(bot, call.message, owner_id, locale), name=f"ub-chat-{owner_id}"
+    _watch_login(bot, call.message, owner_id, locale)
+
+
+def _watch_login(bot: Bot, message: Message, owner_id: int, locale: str) -> None:
+    """Повторное «Согласен» на том же сообщении не плодит второй QR."""
+    if current := _followers.get(owner_id):
+        message_id, task = current
+        if not task.done():
+            if message_id == message.message_id:
+                return
+            task.cancel()
+    task = spawn(
+        _follow_login(bot, message, owner_id, locale), name=f"ub-chat-{owner_id}"
     )
+    _followers[owner_id] = (message.message_id, task)
 
 
 @router.callback_query(F.data == "ub:cancel")
@@ -145,23 +163,26 @@ async def cb_off(call: CallbackQuery):
 async def cb_off_yes(call: CallbackQuery, bot: Bot):
     locale = await get_locale(call.from_user.id)
     await call.answer()
-    await service.disconnect(call.from_user.id)
+    gone = await service.disconnect(call.from_user.id)
     text, markup = await status_view(call.from_user.id, locale)
-    text = t("userbot.off_done", locale) + "\n\n" + text
+    if gone:
+        text = t("userbot.off_done", locale) + "\n\n" + text
     await media.present(bot, call.message, "userbot", text, markup, edit=True)
 
 
-async def _edit(message: Message, text: str, markup) -> None:
+async def _edit(message: Message, text: str, markup) -> Message:
     """Экран заменяется на месте; сообщение с медиа (QR, оформление) пересоздаётся."""
     try:
         if media.has_media(message):
-            await message.answer(text, reply_markup=markup, parse_mode="html")
-            await message.delete()
-        else:
-            await message.edit_text(text, reply_markup=markup, parse_mode="html")
+            sent = await message.answer(text, reply_markup=markup, parse_mode="html")
+            with contextlib.suppress(TelegramBadRequest):
+                await message.delete()  # уже удалено — не повод бросать слежение
+            return sent
+        await message.edit_text(text, reply_markup=markup, parse_mode="html")
     except TelegramBadRequest as exc:
         if "not modified" not in str(exc):
             raise
+    return message
 
 
 async def _qr_markup(locale: str, url: str, with_link: bool) -> InlineKeyboardMarkup:
@@ -205,24 +226,27 @@ async def _show_qr(bot: Bot, message: Message, locale: str, url: str) -> Message
 
 
 async def _follow_login(bot: Bot, message: Message, owner_id: int, locale: str) -> None:
-    """Обновляет сообщение, пока идёт вход: QR, затем итог."""
-    shown = 0
+    """Обновляет сообщение, пока идёт вход: QR, пароль, затем итог."""
+    shown_qr = 0
+    shown_password: tuple | None = None  # ошибка, с которой просьба уже показана
     try:
         while True:
             flow = login.get(owner_id)
             if flow is None:
                 return
-            if flow.state == login.QR and flow.qr_version != shown:
-                shown = flow.qr_version
+            seen = flow.revision
+            if flow.state == login.QR and flow.qr_version != shown_qr:
+                shown_qr = flow.qr_version
                 message = await _show_qr(bot, message, locale, flow.qr_url)
-            elif flow.state == login.PASSWORD:
+            elif flow.state == login.PASSWORD and shown_password != (flow.error,):
+                shown_password = (flow.error,)
+                key = "userbot.password_wrong" if flow.error else "userbot.password"
                 markup = _kb(_app_row(locale)) if _app_row(locale) else None
-                await _edit(message, t("userbot.password", locale), markup)
-                shown = -1
+                message = await _edit(message, t(key, locale), markup)
             elif flow.state in (login.DONE, login.ERROR):
                 await _finish(bot, message, owner_id, locale, flow)
                 return
-            await asyncio.sleep(POLL)
+            await flow.wait_change(seen)
     except Exception:
         logger.exception("Не удалось показать ход входа юзербота")
 

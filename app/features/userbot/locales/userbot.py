@@ -1,4 +1,15 @@
 RU = {
+    "userbot.unavailable.already_connected": "Юзербот уже подключён.",
+    "userbot.unavailable.removing": "Идёт отключение. Попробуйте чуть позже.",
+    "userbot.status.paused": "🤖 <b>Юзербот</b>\n\n⏸ Приостановлен{name}: сейчас недоступен на вашем тарифе или выключен администратором. Сессия сохранена.",
+    "userbot.why.waiting_lock": "Ждём, пока освободится предыдущий запуск сервера.",
+    "userbot.why.timeout": "Telegram долго не отвечает. Попытки продолжаются.",
+    "userbot.why.network": "Нет связи с Telegram. Попытки продолжаются.",
+    "userbot.why.flood": "Telegram просит подождать.",
+    "userbot.why.other": "Не получается подключиться. Попытки продолжаются.",
+    "userbot.password_wrong": "❌ Пароль не подошёл. Введите его ещё раз в мини-приложении.",
+    "userbot.error.network": "❌ Нет связи с Telegram. Попробуйте ещё раз.",
+    "userbot.btn.refresh": "Обновить",
     "userbot.unavailable.plan_locked": "Юзербот недоступен на вашем тарифе. Он открывается с тарифа Max.",
     "userbot.unavailable.not_configured": "Юзербот на этом сервере не настроен.",
     "userbot.unavailable.no_encryption": "Юзербот недоступен: на сервере не включено шифрование (DATA_MASTER_KEYS). Строку сессии нельзя хранить открытым текстом.",
@@ -30,6 +41,17 @@ RU = {
 }
 
 EN = {
+    "userbot.unavailable.already_connected": "The userbot is already connected.",
+    "userbot.unavailable.removing": "Disconnecting. Try again a bit later.",
+    "userbot.status.paused": "🤖 <b>Userbot</b>\n\n⏸ Paused{name}: not available on your plan or turned off by the admin. The session is kept.",
+    "userbot.why.waiting_lock": "Waiting for the previous server instance to let go.",
+    "userbot.why.timeout": "Telegram is slow to respond. Still trying.",
+    "userbot.why.network": "No connection to Telegram. Still trying.",
+    "userbot.why.flood": "Telegram asks to wait.",
+    "userbot.why.other": "Cannot connect. Still trying.",
+    "userbot.password_wrong": "❌ Wrong password. Enter it again in the mini app.",
+    "userbot.error.network": "❌ No connection to Telegram. Try again.",
+    "userbot.btn.refresh": "Refresh",
     "userbot.unavailable.plan_locked": "The userbot is not available on your plan. It is included from the Max plan.",
     "userbot.unavailable.not_configured": "The userbot is not set up on this server.",
     "userbot.unavailable.no_encryption": "The userbot is unavailable: encryption (DATA_MASTER_KEYS) is not enabled on the server. The session string cannot be stored as plain text.",
@@ -61,6 +83,17 @@ EN = {
 }
 
 UK = {
+    "userbot.unavailable.already_connected": "Юзербота вже підключено.",
+    "userbot.unavailable.removing": "Триває відключення. Спробуйте трохи пізніше.",
+    "userbot.status.paused": "🤖 <b>Юзербот</b>\n\n⏸ Призупинено{name}: зараз недоступний на вашому тарифі або вимкнений адміністратором. Сесію збережено.",
+    "userbot.why.waiting_lock": "Чекаємо, поки звільниться попередній запуск сервера.",
+    "userbot.why.timeout": "Telegram довго не відповідає. Спроби тривають.",
+    "userbot.why.network": "Немає зв'язку з Telegram. Спроби тривають.",
+    "userbot.why.flood": "Telegram просить зачекати.",
+    "userbot.why.other": "Не вдається підключитися. Спроби тривають.",
+    "userbot.password_wrong": "❌ Пароль не підійшов. Введіть його ще раз у міні-застосунку.",
+    "userbot.error.network": "❌ Немає зв'язку з Telegram. Спробуйте ще раз.",
+    "userbot.btn.refresh": "Оновити",
     "userbot.unavailable.plan_locked": "Юзербот недоступний на вашому тарифі. Він відкривається з тарифу Max.",
     "userbot.unavailable.not_configured": "Юзербот на цьому сервері не налаштований.",
     "userbot.unavailable.no_encryption": "Юзербот недоступний: на сервері не ввімкнено шифрування (DATA_MASTER_KEYS). Рядок сесії не можна зберігати відкритим текстом.",

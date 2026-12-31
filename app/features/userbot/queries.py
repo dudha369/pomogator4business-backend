@@ -87,6 +87,11 @@ async def set_connected(
     )
 
 
+async def reset_connected() -> None:
+    """Зовётся взявшим блокировку: чужих работающих клиентов в этот момент нет."""
+    await UserbotSession.filter(connected=True).update(connected=False)
+
+
 async def delete_session(owner_id: int) -> None:
     await UserbotSession.filter(owner_id=owner_id).delete()
 

@@ -24,7 +24,9 @@ from app.platform.tasks import spawn
 
 logger = logging.getLogger("bot.userbot.login")
 
-LOGIN_TTL = 180  # весь вход, секунд
+STEP_TTL = 30  # один сетевой шаг: подключение, проверка пароля
+QR_TTL = 180  # ожидание сканирования
+PASSWORD_TTL = 180  # ввод пароля: свой срок, сканирование его не съедает
 QR_WAIT = 25  # QR-токен Telegram живёт около 30 с
 MAX_PASSWORD_TRIES = 3
 KEEP_FINISHED = 120  # сколько секунд показывать итог входа
@@ -39,14 +41,25 @@ class LoginFlow:
     consent_at: int
     state: str = STARTING
     qr_url: str | None = None
-    error: str | None = (
-        None  # код: invalid_password, flood, expired, storage, failed ...
-    )
+    # код: invalid_password, too_many_attempts, flood, expired, network, storage, failed
+    error: str | None = None
     started: float = field(default_factory=time.monotonic)
     finished_at: float | None = None
     task: asyncio.Task | None = None
     passwords: asyncio.Queue = field(default_factory=asyncio.Queue)
     qr_version: int = 0  # растёт при каждом новом QR (бот перерисовывает картинку)
+    checking: bool = False  # пароль отправлен в Telegram, ждём ответ
+    revision: int = 0  # растёт при любом изменении, которое стоит показать
+    _changed: asyncio.Event = field(default_factory=asyncio.Event)
+
+    def bump(self) -> None:
+        self.revision += 1
+        self._changed.set()
+        self._changed = asyncio.Event()
+
+    async def wait_change(self, seen: int) -> None:
+        if self.revision == seen:
+            await self._changed.wait()
 
     @property
     def active(self) -> bool:
@@ -57,6 +70,7 @@ class LoginFlow:
             "state": self.state,
             "qr_url": self.qr_url if self.state == QR else None,
             "error": self.error,
+            "checking": self.checking,
         }
 
 
@@ -105,8 +119,11 @@ async def submit_password(owner_id: int, password: str) -> bool:
     flow = get(owner_id)
     if not flow or flow.state != PASSWORD:
         return False
-    flow.error = None
+    if flow.checking:
+        return True  # повторное нажатие: попытку не тратим
+    flow.checking, flow.error = True, None
     flow.passwords.put_nowait(password)
+    flow.bump()
     return True
 
 
@@ -114,15 +131,41 @@ async def cancel(owner_id: int) -> None:
     flow = flows.pop(owner_id, None)
     if flow and flow.task and not flow.task.done():
         flow.task.cancel()
+    if flow:
+        flow.bump()  # наблюдатель в чате увидит, что входа больше нет
 
 
 def _finish(flow: LoginFlow, state: str, error: str | None = None) -> None:
     flow.state, flow.error, flow.finished_at = state, error, time.monotonic()
+    flow.checking = False
+    flow.bump()
+    logger.info(
+        "Вход %s: %s%s за %.1fс",
+        flow.owner_id,
+        state,
+        f" ({error})" if error else "",
+        flow.finished_at - flow.started,
+    )
+
+
+def _log_step(flow: LoginFlow, step: str) -> None:
+    """Шаг входа и время от начала. Ни пароля, ни QR, ни строки сессии."""
+    logger.info(
+        "Вход %s: %s (%.1fс)", flow.owner_id, step, time.monotonic() - flow.started
+    )
+
+
+async def _net(awaitable):
+    """Сетевой шаг с таймаутом: зависание — «нет связи», а не «время вышло»."""
+    try:
+        return await asyncio.wait_for(awaitable, timeout=STEP_TTL)
+    except TimeoutError:
+        raise ConnectionError("timeout") from None
 
 
 async def _run(flow: LoginFlow, gateway) -> None:
     try:
-        await asyncio.wait_for(_login(flow, gateway), timeout=LOGIN_TTL)
+        await _login(flow, gateway)
     except _Stop:
         pass
     except TimeoutError:
@@ -133,6 +176,8 @@ async def _run(flow: LoginFlow, gateway) -> None:
         _finish(flow, ERROR, "flood")
     except SessionRevoked:
         _finish(flow, ERROR, "failed")
+    except ConnectionError:
+        _finish(flow, ERROR, "network")
     except Exception as exc:
         # тип ошибки без текста: в сообщении исключения не должно быть ничего лишнего
         logger.error("Вход юзербота не удался (%s)", type(exc).__name__)
@@ -141,33 +186,45 @@ async def _run(flow: LoginFlow, gateway) -> None:
         await gateway.close()
 
 
+async def _scan(flow: LoginFlow, gateway) -> None:
+    while not await gateway.wait(QR_WAIT):
+        flow.qr_url = await _net(gateway.recreate())
+        flow.qr_version += 1
+        flow.bump()
+
+
 async def _login(flow: LoginFlow, gateway) -> None:
-    flow.qr_url = await gateway.start()
+    _log_step(flow, "подключение")
+    flow.qr_url = await _net(gateway.start())
     flow.state, flow.qr_version = QR, flow.qr_version + 1
+    flow.bump()
+    _log_step(flow, "QR готов")
     try:
-        while not await gateway.wait(QR_WAIT):
-            flow.qr_url = await gateway.recreate()
-            flow.qr_version += 1
+        await asyncio.wait_for(_scan(flow, gateway), timeout=QR_TTL)
     except PasswordNeeded:
-        await _password_step(flow, gateway)
+        _log_step(flow, "нужен пароль")
+        await asyncio.wait_for(_password_step(flow, gateway), timeout=PASSWORD_TTL)
+    _log_step(flow, "вход принят")
     await _save(flow, gateway)
 
 
 async def _password_step(flow: LoginFlow, gateway) -> None:
     flow.state = PASSWORD
+    flow.bump()
     for _ in range(MAX_PASSWORD_TRIES):
         password = await flow.passwords.get()
         try:
-            await gateway.password(password)
+            await _net(gateway.password(password))
             return
         except PasswordInvalid:
-            flow.error = "invalid_password"
+            flow.checking, flow.error = False, "invalid_password"
+            flow.bump()
     _finish(flow, ERROR, "too_many_attempts")
     raise _Stop
 
 
 async def _save(flow: LoginFlow, gateway) -> None:
-    user_id, username = await gateway.identity()
+    user_id, username = await _net(gateway.identity())
     ok = await queries.save_session(
         flow.owner_id,
         gateway.session_string(),
@@ -176,8 +233,11 @@ async def _save(flow: LoginFlow, gateway) -> None:
         consent_at=flow.consent_at,
     )
     if not ok:
+        await gateway.log_out()  # иначе в «Устройствах» останется сеанс без хозяина
         _finish(flow, ERROR, "storage")
         return
+    # сначала закрываем временного клиента: одна сессия не должна работать дважды
+    await gateway.close()
     _finish(flow, DONE)
     from app.features.userbot.manager import manager
 
