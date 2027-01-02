@@ -22,7 +22,7 @@ async def test_clock_tick_skips_paused_owner(monkeypatch):
     async def offsets(_owners):
         return {}
 
-    async def push(_bot, owner_id, _style, _time_key, _cache):
+    async def push(_bot, owner_id, _style, _time_key):
         pushed.append(owner_id)
 
     async def next_change(_now):
@@ -36,7 +36,7 @@ async def test_clock_tick_skips_paused_owner(monkeypatch):
     monkeypatch.setattr(snapshot, "get_active_emoji_status_settings", settings)
     monkeypatch.setattr(snapshot.gate, "paused", paused)
     monkeypatch.setattr(snapshot.gate, "next_change_at", next_change)
-    monkeypatch.setattr(snapshot, "get_timezone_offsets_for", offsets)
+    monkeypatch.setattr(snapshot, "get_timezones_for", offsets)
     monkeypatch.setattr(clock_bot, "_push_emoji_status", push)
 
     await clock_bot.emoji_clock_tick(object())

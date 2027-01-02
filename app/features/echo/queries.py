@@ -1,6 +1,8 @@
 from app.features.echo.models import EchoChat
+from app.platform.ttl_cache import cached
 
 
+@cached("echo_chats")
 async def is_echo_enabled(connection_id, chat_id):
     return await EchoChat.filter(connection_id=connection_id, chat_id=chat_id).exists()
 

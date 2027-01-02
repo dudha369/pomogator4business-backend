@@ -8,9 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.features.alerts import service as alerts_service
-from app.features.emoji_clock import STYLES, is_valid_style_id
+from app.features.emoji_clock import STYLES, ids, is_valid_style_id
 from app.features.emoji_clock import queries as status_db
-from app.features.emoji_clock.queries import get_clock_emojis_at, get_clock_pack_counts
 from app.features.emoji_clock.style import local_time_key
 from app.platform.api.deps import require_user
 from app.platform.api.schemas import EmojiStatusState
@@ -39,13 +38,13 @@ async def build_styles_payload(owner_id: int | None = None) -> list[dict]:
 
     С owner_id у каждого стиля есть `preview_emoji_id`: эмодзи текущей минуты в часовом
     поясе владельца (живое превью). Без owner_id превью не считается."""
-    ready = await get_clock_pack_counts()
+    ready = ids.pack_counts()
     previews = {}
     if owner_id is not None:
         time_key = local_time_key(
             datetime.now(UTC), await get_timezone_offset(owner_id)
         )
-        previews = await get_clock_emojis_at(time_key)
+        previews = ids.emojis_at(time_key)
     return [
         {
             "id": style.id,

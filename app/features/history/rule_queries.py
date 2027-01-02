@@ -3,12 +3,12 @@
 import time
 
 from app.features.history.models import ChatArchiveRule
-from app.platform.ttl_cache import ttl_cache
+from app.platform.ttl_cache import cached
 
 GROUP_KINDS = ("group", "supergroup", "channel")
 
 
-@ttl_cache
+@cached("chat_archive_rules")
 async def get_rule(owner_id: int, chat_id: int) -> dict | None:
     """Правило чата (кэш 5 с: читается на каждое сообщение). None — строки нет."""
     rows = await ChatArchiveRule.filter(owner_id=owner_id, chat_id=chat_id).values(

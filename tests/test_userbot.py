@@ -17,15 +17,17 @@ from app.features.history.rules import set_rule
 from app.features.history.service import get_history_entry
 from app.features.userbot import lock as lockmod
 from app.features.userbot import login, queries, service
+from app.features.userbot import manager as manager_module
 from app.features.userbot.errors import (
     PasswordInvalid,
     PasswordNeeded,
     SessionRevoked,
 )
-from app.features.userbot.manager import UserbotManager
+from app.features.userbot.manager import WAKE_TABLES, UserbotManager
 from app.features.userbot.models import UserbotSession
 from app.features.userbot.telethon_snapshot import build_snapshot, entities
 from app.features.vault import service as vault
+from app.platform import ttl_cache
 from app.platform.sources import (
     is_channel_peer,
     source_of,
@@ -821,3 +823,74 @@ async def test_lock_release_survives_broken_connection():
     lock._conn = conn
     await lock.release()
     assert conn.terminated
+
+
+# --- сверка по событию, а не по таймеру (задача 59) ---------------------------------
+
+
+@pytest.fixture
+async def running(ub, monkeypatch):
+    """Работающий цикл менеджера под StubLock и счётчик сверок."""
+    monkeypatch.setattr("app.features.userbot.manager.TICK", 0.02)
+    FakeClient.registry = []
+    mgr = UserbotManager(
+        client_factory=lambda s: FakeClient(s), lock_factory=lambda: StubLock()
+    )
+    calls = []
+    real = mgr.reconcile
+
+    async def counted():
+        calls.append(1)
+        await real()
+
+    monkeypatch.setattr(mgr, "reconcile", counted)
+    task = asyncio.create_task(mgr.run())
+    await until(lambda: calls)
+    yield mgr, calls
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_idle_manager_does_not_reconcile(running):
+    _, calls = running
+    await asyncio.sleep(0.15)  # несколько heartbeat
+    assert len(calls) == 1
+
+
+async def test_nudge_reconciles_at_once(running):
+    mgr, calls = running
+    await put_session()
+    mgr.nudge()
+    await until(lambda: mgr.is_running(OWNER_ID))
+
+
+def test_manager_wakes_on_writes_to_its_tables():
+    for table in WAKE_TABLES:
+        manager_module.manager._wake.clear()
+        ttl_cache._written(table)
+        assert manager_module.manager._wake.is_set(), table
+
+
+def test_next_due_is_the_nearest_retry(monkeypatch):
+    mgr = UserbotManager()
+    monkeypatch.setattr(manager_module.time, "monotonic", lambda: 1000.0)
+    assert mgr._next_due() == 1000.0 + manager_module.RECONCILE_EVERY
+    mgr._next_try = {1: 1005.0, 2: 900.0}  # прошедший повтор срок не назначает
+    assert mgr._next_due() == 1005.0
+
+
+async def test_failed_removal_waits_before_retry(make_manager, monkeypatch):
+    """Неудачное отключение само пишет в таблицу и будит сверку: без паузы — цикл."""
+    await put_session(status="removing")
+    mgr = make_manager()
+    attempts = []
+
+    async def broken(owner_id):
+        attempts.append(1)
+        raise RuntimeError("нет базы")
+
+    monkeypatch.setattr(mgr, "_remove", broken)
+    await mgr.reconcile()
+    await mgr.reconcile()
+    assert len(attempts) == 1

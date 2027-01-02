@@ -48,8 +48,13 @@ class RetentionRun(BaseModel):
 
 
 class QueryStats(BaseModel):
+    """Запросы к БД (`dbstats`): за час, за сутки и по операциям."""
+
     hour: dict[str, int]
     total: int
+    day: dict[str, int]
+    tables: dict[str, int]
+    hours: list[int]
 
 
 class HealthOut(BaseModel):

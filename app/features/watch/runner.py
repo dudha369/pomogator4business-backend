@@ -83,9 +83,11 @@ async def check_person(bot, row: dict) -> tuple | None:
     enrich.apply(old, new, changes, person["checked_at"])
     state = snapshot.merge(old, new)
     now = int(time.time())
-    if not await queries.save_state(person["id"], owner_id, state, now):
+    saved = await queries.save_check(
+        person["id"], owner_id, state, now, new["source"], missed
+    )
+    if not saved:
         return None  # не зашифровалось: не уведомляем о том, что не запомнили
-    await queries.record_success(person["id"], now, new["source"], missed)
     if changes:
         await queries.add_changes(owner_id, user_id, changes, now)
     return owner_id, user_id, state, changes
@@ -111,8 +113,10 @@ async def notify(bot, owner_id: int, user_id: int, state: dict, changes: list):
 async def check_stories(bot, owner_id: int, user_id: int) -> None:
     """Новые истории человека. Отметка о просмотре не отправляется."""
     client = manager.client(owner_id)
+    if client is None:
+        return
     person = await queries.person(owner_id, user_id)
-    if client is None or person is None or person["paused"] or not person["stories"]:
+    if person is None or person["paused"] or not person["stories"]:
         return
     if not await access.allowed(owner_id, "userbot_stories"):
         return

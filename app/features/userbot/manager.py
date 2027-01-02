@@ -23,13 +23,26 @@ from app.features.userbot import events, queries
 from app.features.userbot.errors import FloodWait, SessionRevoked
 from app.features.userbot.lock import make_lock
 from app.platform.tasks import spawn
+from app.platform.ttl_cache import on_clear, on_write
 from config import settings
 
 logger = logging.getLogger("bot.userbot")
 
 _DIALOGS_TTL = 120  # секунд: список диалогов для экрана выбора чатов
 LOCK_RETRY = 15  # пауза между попытками взять блокировку
-TICK = 10  # период сверки и heartbeat
+TICK = 10  # heartbeat блокировки (отдельное соединение, таблиц не читает)
+RECONCILE_EVERY = 300  # страховка; обычно сверку будит запись в таблицу (`WAKE_TABLES`)
+# от этих таблиц зависит, какие клиенты должны работать
+WAKE_TABLES = (
+    "userbot_sessions",
+    "bans",
+    "app_flags",
+    "admin_users",
+    "user_labels",
+    "owner_plans",
+    "plan_features",
+    "admin_test_state",
+)
 BACKOFF_MIN, BACKOFF_MAX = 5, 300
 ALERT_AFTER_FAILURES = 3  # столько подряд неудач — предупреждение владельцу
 CONNECT_TIMEOUT = 30
@@ -70,7 +83,7 @@ class UserbotManager:
         return slot.client if slot else None
 
     def nudge(self) -> None:
-        """Сверить БД сейчас, а не через TICK."""
+        """Сверить БД сейчас, а не ждать."""
         self._wake.set()
 
     async def run(self) -> None:
@@ -125,20 +138,32 @@ class UserbotManager:
     # --- цикл --------------------------------------------------------------------
 
     async def _serve(self, lock) -> None:
+        due = 0.0
         while True:
             if not await lock.check():
                 logger.warning("Блокировка юзербота потеряна: клиенты остановлены")
                 return
-            await self.reconcile()
-            self._wake.clear()
+            if self._wake.is_set() or time.monotonic() >= due:
+                self._wake.clear()  # до сверки: событие во время неё не потеряется
+                await self.reconcile()
+                due = self._next_due()
+            pause = min(TICK, max(due - time.monotonic(), 0.1))
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(self._wake.wait(), timeout=TICK)
+                await asyncio.wait_for(self._wake.wait(), timeout=pause)
+
+    def _next_due(self) -> float:
+        """Когда сверять без будильника: ближайший повтор после сбоя или страховка."""
+        now = time.monotonic()
+        retries = (at for at in self._next_try.values() if at > now)
+        return min([now + RECONCILE_EVERY, *retries])
 
     async def reconcile(self) -> None:
         wanted = set(await queries.owners_with_status("active"))
         for owner_id in await queries.owners_with_status("removing"):
-            self._run_job(owner_id, "remove", self._remove)
             wanted.discard(owner_id)
+            # после сбоя отключения ждём паузу: его же запись снова будит сверку
+            if time.monotonic() >= self._next_try.get(owner_id, 0):
+                self._run_job(owner_id, "remove", self._remove)
         removing = {o for o, (kind, _) in self._jobs.items() if kind == "remove"}
         wanted = {o for o in wanted if await self.allowed(o)}
         for owner_id, (kind, task) in list(self._jobs.items()):
@@ -366,3 +391,5 @@ async def _report(owner_id: int, code: str) -> None:
 
 
 manager = UserbotManager()
+on_write(WAKE_TABLES, manager.nudge)
+on_clear(manager.nudge)

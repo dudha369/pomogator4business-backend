@@ -14,7 +14,7 @@ from app.features.limits.plans import (
     period_start,
     set_db_limits,
 )
-from app.platform.ttl_cache import ttl_cache
+from app.platform.ttl_cache import cached, ttl_cache
 
 logger = logging.getLogger("limits")
 
@@ -51,7 +51,7 @@ async def refresh_db_limits(force: bool = False) -> None:
         logger.exception("plan_limits не прочитаны: остался прежний снимок")
 
 
-@ttl_cache
+@cached("owner_limit_overrides")
 async def _own_overrides(owner_id: int) -> dict:
     return await queries.owner_override_rows(owner_id)
 

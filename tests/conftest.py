@@ -69,6 +69,19 @@ async def database():
     await Tortoise.close_connections()
 
 
+@pytest.fixture
+def clock_file(tmp_path, monkeypatch):
+    """Пустой `emoji_ids.json` во временной папке вместо файла из репозитория."""
+    from app.features.emoji_clock import ids
+
+    path = tmp_path / "emoji_ids.json"
+    path.write_text('{"version": 1, "styles": {}}', encoding="utf-8")
+    monkeypatch.setattr(ids, "PATH", path)
+    ids.load.cache_clear()
+    yield path
+    ids.load.cache_clear()
+
+
 @pytest_asyncio.fixture
 async def connection(database):
     await upsert_connection(CONNECTION_ID, OWNER_ID, OWNER_ID, True)

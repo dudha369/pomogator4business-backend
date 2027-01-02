@@ -6,9 +6,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.features.emoji_clock.models import ClockEmoji
-from app.features.emoji_clock.queries import upsert_clock_pack
-from app.features.emoji_clock.style import all_time_keys, local_time_key
+from app.features.emoji_clock import all_time_keys, get_style, ids
+from app.features.emoji_clock.style import local_time_key
 from app.features.ui_stickers import api as ui_api
 from app.features.ui_stickers import bot as ui_bot
 from app.platform.media import MAX_CUSTOM_EMOJI_BYTES
@@ -182,35 +181,26 @@ def test_helpers_build_refs():
 # ------------------------- живое превью часов -----------------------------
 
 
-async def test_clock_style_preview_follows_current_minute(client):
+async def test_clock_style_preview_follows_current_minute(client, clock_file):
     h = client.owner
     # паков нет: превью нет
     info = (await client.get("/api/emoji-status", headers=h)).json()
     assert all(s["preview_emoji_id"] is None for s in info["styles"])
 
-    await ClockEmoji.bulk_create(
-        [
-            ClockEmoji(style="classic", time_key=key, pack_index=0, custom_emoji_id=key)
-            for key in all_time_keys()
-        ]
-    )
+    await add_style("classic")
     info = (await client.get("/api/emoji-status", headers=h)).json()
     by_style = {s["id"]: s["preview_emoji_id"] for s in info["styles"]}
-    assert by_style["classic"] in set(all_time_keys())  # id = минута (в тесте)
-    assert by_style["analog"] is None  # у остальных стилей строк нет
+    assert by_style["classic"].isdigit()  # id = номер минуты (в тесте)
+    assert by_style["analog"] is None  # остальных стилей в файле нет
 
     account = (await client.get("/api/account", headers=h)).json()
     assert {s["id"] for s in account["emoji_status"]["styles"]} == set(by_style)
     assert any(s["preview_emoji_id"] for s in account["emoji_status"]["styles"])
 
 
-async def test_style_switch_response_has_no_preview_cost(client):
+async def test_style_switch_response_has_no_preview_cost(client, clock_file):
     # выбор стиля не считает превью (owner_id не передаётся): ответ прежний
-    from app.features.emoji_clock import get_style
-
-    analog = get_style("analog")
-    for i in range(analog.pack_count):
-        await upsert_clock_pack(i, analog.pack_name(i, "bot"), 180, True, "analog")
+    await add_style("analog")
     response = await client.post(
         "/api/settings/emoji-status/style",
         headers=client.owner,
@@ -246,3 +236,10 @@ async def test_export_reports_failures_per_sticker(tmp_path, api_bot):
     result = await export(api_bot, tmp_path, [NAME])
     assert "нет в наборе" in result[NAME]
     assert list(tmp_path.iterdir()) == []
+
+
+async def add_style(style_id):
+    style = get_style(style_id)
+    packs = [(i, style.pack_name(i, "bot"), 180) for i in range(style.pack_count)]
+    rows = [(key, 0, str(i)) for i, key in enumerate(all_time_keys())]
+    await ids.swap_clock_style(style_id, packs, rows)

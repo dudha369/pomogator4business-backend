@@ -5,7 +5,7 @@ root — только `ADMIN_USER_IDS` (неснимаемые), admin и suppor
 
 from app.features.admin.models import AdminUser
 from app.features.limits.plans import admin_ids as _root_ids
-from app.platform.ttl_cache import ttl_cache
+from app.platform.ttl_cache import cached, ttl_cache
 
 ROOT, ADMIN, SUPPORT = "root", "admin", "support"
 ASSIGNABLE = (ADMIN, SUPPORT)
@@ -41,7 +41,7 @@ def root_ids() -> frozenset[int]:
     return _root_ids()
 
 
-@ttl_cache
+@cached("admin_users")
 async def _stored_role(user_id: int) -> str | None:
     row = await AdminUser.filter(user_id=user_id).values_list("role", flat=True)
     return row[0] if row else None

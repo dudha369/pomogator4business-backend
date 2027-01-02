@@ -1,13 +1,12 @@
-"""Синхронизация: приводит паки в Telegram и таблицу clock_emojis к стилям из кода.
+"""Синхронизация: приводит паки в Telegram и `emoji_ids.json` к стилям из кода.
 
 Для каждого стиля:
-  1. смотрит, из какой ревизии дизайна собраны паки, которые сейчас в БД;
+  1. смотрит, из какой ревизии дизайна собраны паки, которые сейчас в файле;
   2. если они устарели (или их нет) — собирает НОВЫЕ паки (имя содержит ревизию),
      не трогая старые; все паки стиля грузятся параллельно;
-  3. когда весь комплект готов — одной транзакцией переключает БД на него
-     (у пользователей нет «пустых» минут);
-  4. через delete_delay секунд (пока планировщик переключит всех) удаляет
-     старый комплект целиком.
+  3. когда весь комплект готов — записывает его id в файл;
+  4. старые паки НЕ трогает: прод живёт на старых id до деплоя. Их имена печатаются,
+     после деплоя они удаляются через `clock_sync.py --delete-packs`.
 Прерванную сборку можно просто запустить заново: готовое не перезагружается.
 """
 
@@ -21,14 +20,13 @@ from app.features.emoji_clock.sync.telegram import Telegram
 
 DEFAULT_OWNER_ID = 1218892156  # пользователь-владелец наборов (как и раньше)
 DEFAULT_CONCURRENCY = 8  # паков одновременно
-DEFAULT_DELETE_DELAY = 90  # сек до удаления старых паков после переключения
 TICK_SECONDS = 20  # как часто печатать общий прогресс
 
 
 @dataclass
 class Plan:
     style: object
-    live: list  # строки ClockPack, которые сейчас в БД
+    live: list  # паки стиля из файла
     action: str  # "skip" | "build"
     reason: str
 
@@ -82,8 +80,6 @@ async def run(
     owner_id=DEFAULT_OWNER_ID,
     concurrency=DEFAULT_CONCURRENCY,
     dry_run=False,
-    keep_old=False,
-    delete_delay=DEFAULT_DELETE_DELAY,
     retry_padding=1.0,
     log=print,
 ):
@@ -138,28 +134,14 @@ async def run(
             (i, names[i], len(style.pack_slots(i))) for i in range(style.pack_count)
         ]
         await db.swap_clock_style(style.id, packs, rows)
-        log(f"[{style.id}] переключено на новые паки ({len(rows)} минут)")
+        log(f"[{style.id}] id записаны в emoji_ids.json ({len(rows)} минут)")
 
         old_names = [r["pack_name"] for r in plan.live if r["pack_name"] not in names]
-        if not old_names:
-            return
-        if keep_old:
+        if old_names:
             log(
-                f"[{style.id}] старые паки оставлены (--keep-old): {', '.join(old_names)}"
+                f"[{style.id}] после деплоя удалите старые паки: "
+                f"uv run python scripts/clock_sync.py --delete-packs {' '.join(old_names)}"
             )
-            return
-        log(
-            f"[{style.id}] старых паков: {len(old_names)}, удалю через {delete_delay} с"
-        )
-        await asyncio.sleep(delete_delay)
-        for name in old_names:
-            try:
-                await tg.delete_set(name)
-                log(f"[{style.id}] удалён {name}")
-            except Exception as exc:
-                log(
-                    f"[{style.id}] не удалось удалить {name}: {exc!r} (удалите вручную в @Stickers)"
-                )
 
     ticker = asyncio.create_task(_ticker(progress, log))
     try:
@@ -176,3 +158,26 @@ async def run(
             f"Не завершены стили: {', '.join(failed)} — запустите команду ещё раз, она продолжит."
         )
     return not failed
+
+
+async def delete_packs(bot, db, names, *, retry_padding=1.0, log=print):
+    """Удалить ненужные паки. Паки из файла не удаляются. True — всё удалено."""
+    used = {
+        row["pack_name"]
+        for style in db.load()
+        for row in await db.get_clock_packs(style)
+    }
+    tg = Telegram(bot, retry_padding=retry_padding, log=log)
+    ok = True
+    for name in names:
+        if name in used:
+            log(f"{name}: используется в emoji_ids.json, не удаляю")
+            ok = False
+            continue
+        try:
+            await tg.delete_set(name)
+            log(f"удалён {name}")
+        except Exception as exc:
+            log(f"не удалось удалить {name}: {exc!r} (удалите вручную в @Stickers)")
+            ok = False
+    return ok

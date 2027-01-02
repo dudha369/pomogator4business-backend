@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.features.admin.models import AppFlag
-from app.platform.ttl_cache import clear_all, on_clear, ttl_cache
+from app.platform.ttl_cache import cached, clear_all
 from config import settings
 
 MAINTENANCE = "maintenance"
@@ -59,7 +59,7 @@ MAINTENANCE_MODES = ("soft", "full")
 ACCESS_MODES = ("open", "admins", "beta")
 
 
-@ttl_cache
+@cached("app_flags")
 async def get(key: str) -> dict:
     if settings.ADMIN_FLAGS_OFF:
         return {}
@@ -119,34 +119,15 @@ async def access() -> dict:
     return {"mode": mode, "new_per_day": raw.get("new_per_day")}
 
 
-# Снимок ВСЕХ `feature.*` одним запросом. Живёт до `clear_all()` (любая запись флага) или
-# `SNAPSHOT_SECONDS` (запись из соседнего процесса при деплое): циклы читают выключатель
-# без обращения к БД на каждый тик.
-SNAPSHOT_SECONDS = 300
-_snapshot: tuple[float, dict[str, dict]] | None = None
-
-
-def invalidate() -> None:
-    global _snapshot
-    _snapshot = None
-
-
-on_clear(invalidate)
-
-
+# все `feature.*` одним запросом: циклы читают выключатели из памяти
+@cached("app_flags")
 async def _features() -> dict[str, dict]:
-    global _snapshot
-    now = time.monotonic()
-    if _snapshot is not None and _snapshot[0] > now:
-        return _snapshot[1]
-    rows: dict[str, dict] = {}
-    if not settings.ADMIN_FLAGS_OFF:
-        found = await AppFlag.filter(key__startswith=FEATURE_PREFIX).values_list(
-            "key", "value"
-        )
-        rows = {key[len(FEATURE_PREFIX) :]: dict(value or {}) for key, value in found}
-    _snapshot = (now + SNAPSHOT_SECONDS, rows)
-    return rows
+    if settings.ADMIN_FLAGS_OFF:
+        return {}
+    found = await AppFlag.filter(key__startswith=FEATURE_PREFIX).values_list(
+        "key", "value"
+    )
+    return {key[len(FEATURE_PREFIX) :]: dict(value or {}) for key, value in found}
 
 
 async def feature(name: str) -> dict:

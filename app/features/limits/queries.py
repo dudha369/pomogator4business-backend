@@ -10,9 +10,10 @@ from app.features.limits.models import (
     PlanLimit,
     UsageCounter,
 )
-from app.platform.ttl_cache import clear_all
+from app.platform.ttl_cache import cached, clear_all
 
 
+@cached("owner_plans")
 async def get_plan(owner_id: int) -> dict | None:
     rows = await OwnerPlan.filter(owner_id=owner_id).values(
         "plan", "source", "expires_at"

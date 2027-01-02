@@ -1,7 +1,7 @@
 """Единая точка решений «можно ли этому пользователю/владельцу сейчас». Без aiogram.
 
 Используют: middleware бота (`admin/middleware.py`), `require_user` (REST), фоновые циклы,
-менеджеры юзербота и зеркал, kill-switch функций. Все чтения — через кэш 5 с."""
+менеджеры юзербота и зеркал, kill-switch функций. Чтения кэшируются и сбрасываются записью в таблицу."""
 
 import time
 from dataclasses import dataclass
@@ -12,7 +12,7 @@ from app.features.admin.models import Ban, UserFreeze, UserLabel
 from app.features.admin.roles import is_staff
 from app.features.menu.consent import has_consent
 from app.platform.api.errors import ApiErrorCode, api_error
-from app.platform.ttl_cache import ttl_cache
+from app.platform.ttl_cache import cached
 
 BETA = "beta"
 
@@ -24,23 +24,34 @@ class Block:
     until: int | None = None
 
 
-@ttl_cache
+@cached("bans")
+async def _open_bans() -> list[dict]:
+    return await Ban.filter(lifted_at=None).values("user_id", "reason", "until")
+
+
 async def active_bans() -> dict[int, dict]:
-    """user_id → {reason, until} по всем действующим банам (их единицы, один запрос на 5 с)."""
+    """user_id → {reason, until} по всем действующим банам (их единицы). Срок
+    проверяется при каждом вызове: кэш живёт долго."""
     now = time.time()
-    rows = await Ban.filter(lifted_at=None).values("user_id", "reason", "until")
-    return {r["user_id"]: r for r in rows if r["until"] is None or r["until"] > now}
+    return {
+        r["user_id"]: r
+        for r in await _open_bans()
+        if r["until"] is None or r["until"] > now
+    }
 
 
-@ttl_cache
+@cached("user_freezes")
+async def _open_freezes() -> list[dict]:
+    return await UserFreeze.filter(lifted_at=None).values("user_id", "reason", "until")
+
+
 async def active_freezes() -> dict[int, dict]:
     """user_id → {reason, until} по действующим заморозкам (как `active_bans`)."""
     now = time.time()
-    rows = await UserFreeze.filter(lifted_at=None).values("user_id", "reason", "until")
-    return {r["user_id"]: r for r in rows if r["until"] > now}
+    return {r["user_id"]: r for r in await _open_freezes() if r["until"] > now}
 
 
-@ttl_cache
+@cached("user_labels")
 async def labels_of(user_id: int) -> frozenset[str]:
     return frozenset(
         await UserLabel.filter(user_id=user_id).values_list("label", flat=True)

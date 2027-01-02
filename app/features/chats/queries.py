@@ -1,8 +1,10 @@
 from app.features.chats.models import ChatFlags, FavoriteChat, KnownChat
+from app.platform.ttl_cache import cached
 
 _NO_FLAGS = {"no_autoreply": False, "no_ai": False, "no_remind": False}
 
 
+@cached("chat_flags")
 async def get_chat_flags(owner_id, chat_id):
     rows = await ChatFlags.filter(owner_id=owner_id, chat_id=chat_id).values(
         "no_autoreply", "no_ai", "no_remind"
@@ -59,6 +61,7 @@ async def list_favorite_chat_ids(owner_id):
     return set(rows)
 
 
+@cached("known_chats")
 async def is_known_chat(owner_id, chat_id):
     return await KnownChat.filter(owner_id=owner_id, chat_id=chat_id).exists()
 
