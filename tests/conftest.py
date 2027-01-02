@@ -237,6 +237,14 @@ def fresh_security_state():
 
 
 @pytest.fixture(autouse=True)
+def no_memory_guard(monkeypatch):
+    """Карточка подарка не должна пропадать из-за памяти самого прогона тестов.
+
+    Тест самой защиты подменяет rss_mb заново."""
+    monkeypatch.setattr("app.features.gifts.service.rss_mb", lambda: 0)
+
+
+@pytest.fixture(autouse=True)
 def alerts_bot(monkeypatch):
     """Предупреждения владельцу уходят в FakeBot, а не в настоящий Telegram."""
     fake = FakeBot()
