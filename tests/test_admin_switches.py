@@ -6,9 +6,9 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from tortoise import Tortoise
 
 from app.features.admin import flags, gate, service
-from app.features.admin.models import AppFlag
 from app.features.broadcast import sender, wake
 from app.features.emoji_clock import bot as clock_bot
 from app.features.emoji_clock import snapshot
@@ -17,7 +17,7 @@ from app.features.ops import dbstats, features, health, state
 from app.features.ops.models import ErrorEvent
 from app.features.ops.notice import View
 from app.features.ops.rich import build
-from app.platform import emoji
+from app.platform import emoji, ttl_cache
 from app.platform.i18n import t
 from app.platform.telegram.registry import registry
 from app.platform.ttl_cache import clear_all
@@ -108,13 +108,15 @@ async def test_snapshot_is_one_query_and_reset_by_write(database):
 
 async def test_snapshot_expires_by_timer_for_other_process(database, monkeypatch):
     assert await flags.globally_on("broadcast")
-    await AppFlag.create(  # запись соседнего процесса: clear_all у нас не вызван
-        key="feature.broadcast", value={"mode": "off", "reason": "x"}
+    # запись соседнего процесса: execute_script проходит мимо `db_writes`
+    await Tortoise.get_connection("default").execute_script(
+        """INSERT INTO app_flags ("key", "value", "updated_by", "updated_at")
+        VALUES ('feature.broadcast', '{"mode": "off"}', 1, CURRENT_TIMESTAMP)"""
     )
     assert await flags.globally_on("broadcast")  # снимок ещё живёт
     real = time.monotonic()
     monkeypatch.setattr(
-        flags.time, "monotonic", lambda: real + flags.SNAPSHOT_SECONDS + 1
+        ttl_cache.time, "monotonic", lambda: real + ttl_cache.LONG_TTL + 1
     )
     assert not await flags.globally_on("broadcast")
 
@@ -126,7 +128,7 @@ async def test_snapshot_expires_by_timer_for_other_process(database, monkeypatch
 def pushes(monkeypatch):
     calls = []
 
-    async def push(_bot, owner_id, style, time_key, _cache):
+    async def push(_bot, owner_id, style, time_key):
         calls.append(owner_id)
 
     monkeypatch.setattr(clock_bot, "_push_emoji_status", push)

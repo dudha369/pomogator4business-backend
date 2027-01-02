@@ -1,7 +1,7 @@
 from tortoise import fields
 from tortoise.models import Model
 
-from app.platform.ttl_cache import clear_all, ttl_cache
+from app.platform.ttl_cache import cached, clear_all
 
 
 class Connection(Model):
@@ -42,7 +42,7 @@ async def upsert_connection(
     clear_all()
 
 
-@ttl_cache
+@cached("connections")
 async def get_connection(connection_id):
     rows = await Connection.filter(connection_id=connection_id).values()
     return rows[0] if rows else None

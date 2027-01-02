@@ -13,6 +13,7 @@ from app.features.admin import gate
 from app.features.admin import usage as admin_usage
 from app.features.broadcast.sender import run_worker as run_broadcasts
 from app.features.connection import live as live_connections
+from app.features.emoji_clock import ids as clock_ids
 from app.features.emoji_clock.bot import run_emoji_clock
 from app.features.mirror.manager import mirror_dispatcher, mirror_manager
 from app.features.ops import dbstats
@@ -33,6 +34,7 @@ from app.platform.loader import load_commands
 from app.platform.logging_config import configure_logging
 from app.platform.retention import run_retention_loop
 from app.platform.tasks import spawn
+from app.platform.ttl_cache import clear_all
 from app.platform.webhook import run_webhook_watchdog, set_webhook_retry
 from bot_instance import bot, dp
 from config import TORTOISE_ORM, settings
@@ -54,6 +56,16 @@ _WEBHOOK_ALLOWED_UPDATES = [
 ]
 
 
+_SETTLE_SECONDS = 180
+
+
+async def _settle() -> None:
+    """При деплое старый процесс ещё немного пишет в БД, а новый об этом не знает:
+    разовый сброс кэшей и пробуждение спящих циклов."""
+    await asyncio.sleep(_SETTLE_SECONDS)
+    clear_all()
+
+
 async def _set_webhook() -> None:
     if not settings.WEBHOOK_URL:
         logger.warning("WEBHOOK_BASE_URL не задан — вебхук не установлен")
@@ -73,6 +85,7 @@ async def lifespan(app: FastAPI):
     dbstats.install()
 
     load_commands()
+    clock_ids.load()  # битый файл id часов = приложение не стартует
     # любой сбой БД, миграций или ключей = приложение не стартует (Render оставит прежнюю
     # версию), а администраторы получают причину в личку: данные важнее работы бота
     stage = "db"
@@ -112,6 +125,7 @@ async def lifespan(app: FastAPI):
         spawn(security_signals.run_writer(), name="security_writer")
     )
 
+    _background_tasks.append(spawn(_settle(), name="settle"))
     await mirror_manager.start_all()
     _background_tasks.append(
         spawn(live_connections.reconcile_all(bot), name="connections_reconcile")

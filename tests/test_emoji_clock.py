@@ -12,17 +12,8 @@ from app.features.emoji_clock import (
     ClockStyle,
     all_time_keys,
     get_style,
+    ids,
     pack_revision,
-)
-from app.features.emoji_clock import queries as clock_db
-from app.features.emoji_clock.queries import (
-    count_clock_emojis,
-    get_clock_emoji,
-    get_clock_pack_counts,
-    get_clock_packs,
-    save_clock_emoji,
-    swap_clock_style,
-    upsert_clock_pack,
 )
 from app.features.emoji_clock.sync import runner
 from app.features.emoji_clock.sync.builder import emoji_rows
@@ -115,24 +106,36 @@ def test_digits_are_centered_horizontally(style_id):
     assert worst <= 1.0, f"{style_id}: цифры смещены на {worst}px"
 
 
-# ----------------------------------- БД -------------------------------------
+# ------------------------------- файл id ------------------------------------
 
 
-async def test_swap_replaces_a_style_atomically(database):
-    await upsert_clock_pack(0, "clock0_by_old", 180, True, "t")
-    await upsert_clock_pack(1, "clock1_by_old", 180, True, "t")
-    await save_clock_emoji("00:00", 0, "old-id", "t")
-    assert await get_clock_pack_counts() == {"t": 2}
+@pytest.mark.parametrize("style", STYLES, ids=lambda s: s.id)
+def test_repo_file_covers_every_minute(style):
+    ids.load.cache_clear()
+    entry = ids.load()[style.id]
+    assert len(entry["ids"]) == 1440 and all(i.isdigit() for i in entry["ids"])
+    assert len(entry["packs"]) == style.pack_count
+    assert {pack_revision(name) for name in entry["packs"]} == {style.revision}
+    if style.hours == 12:
+        assert entry["ids"][:720] == entry["ids"][720:]
 
-    emoji = [(tk, 0, f"new-{tk}") for tk in all_time_keys()]
-    await swap_clock_style("t", [(0, "clock_t_v1_0_by_bot", 180)], emoji)
 
-    assert [r["pack_name"] for r in await get_clock_packs("t")] == [
-        "clock_t_v1_0_by_bot"
-    ]
-    assert await get_clock_emoji("00:00", "t") == "new-00:00"
-    assert await count_clock_emojis("t") == 1440
-    assert await get_clock_emoji("00:00", "other") is None  # другие стили не тронуты
+def test_broken_style_in_file_is_rejected(clock_file):
+    clock_file.write_text('{"styles": {"t": {"packs": [], "ids": ["1"]}}}')
+    ids.load.cache_clear()
+    with pytest.raises(ValueError):
+        ids.load()
+
+
+async def test_swap_replaces_one_style(clock_file):
+    rows = [(key, 0, str(i)) for i, key in enumerate(all_time_keys())]
+    await ids.swap_clock_style("b", [(0, "clock_b_v1_0_by_bot", 180)], rows)
+    await ids.swap_clock_style("a", [(0, "clock_a_v1_0_by_bot", 180)], rows)
+
+    assert ids.emoji_id("b", "00:01") == "1" and ids.emoji_id("a", "23:59") == "1439"
+    assert ids.emoji_id("other", "00:00") is None
+    assert ids.pack_counts() == {"a": 1, "b": 1}
+    assert not clock_file.with_suffix(".tmp").exists()
 
 
 # -------------------------- синхронизация с Telegram -------------------------
@@ -153,7 +156,9 @@ class FakeStickerBot:
         self.n += 1
         slot = sticker.sticker.filename[:-4].replace("-", ":")
         return types.SimpleNamespace(
-            file_id=f"f{self.n}", custom_emoji_id=f"id{self.n}|{slot}", slot=slot
+            file_id=f"f{self.n}",
+            custom_emoji_id=f"{self.n}{slot.replace(':', '')}",  # хвост — слот
+            slot=slot,
         )
 
     async def _tick(self, kind, name):
@@ -216,44 +221,58 @@ def tiny_style(style_id, hours, revision=1):
 
 
 async def sync(bot, styles, **kwargs):
-    options = {"delete_delay": 0, "retry_padding": 0.0, "log": lambda *_: None}
+    options = {"retry_padding": 0.0, "log": lambda *_: None}
     options.update(kwargs)
-    return await runner.run(bot, clock_db, styles, **options)
+    return await runner.run(bot, ids, styles, **options)
+
+
+async def names_of(style_id):
+    return [r["pack_name"] for r in await ids.get_clock_packs(style_id)]
 
 
 async def seed_legacy(bot, style_id, count, owner="oldbot"):
     """Старые паки без ревизии в имени (как у уже работающих стилей)."""
-    for i in range(count):
-        name = f"clock_{style_id}{i}_by_{owner}"
-        bot.sets[name] = [
-            types.SimpleNamespace(
-                file_id="x", custom_emoji_id=f"legacy{i}-{j}", slot=""
-            )
-            for j in range(180)
-        ]
-        await upsert_clock_pack(i, name, 180, True, style_id)
-        await save_clock_emoji("00:00", i, f"legacy{i}", style_id)
+    names = [f"clock_{style_id}{i}_by_{owner}" for i in range(count)]
+    for name in names:
+        bot.sets[name] = []
+    rows = [(key, 0, "7") for key in all_time_keys()]
+    await ids.swap_clock_style(
+        style_id, [(i, name, 180) for i, name in enumerate(names)], rows
+    )
 
 
-async def test_sync_replaces_legacy_packs_and_deletes_old(database):
+async def test_sync_writes_new_packs_and_keeps_old_until_deploy(clock_file):
     style = tiny_style("t4", hours=4)  # 240 слотов = 2 пака (180 + 60)
-    bot = FakeStickerBot()
+    bot, lines = FakeStickerBot(), []
     await seed_legacy(bot, "t4", 2)
 
-    assert await sync(bot, [style]) is True
+    assert await sync(bot, [style], log=lines.append) is True
 
-    new_names = {style.pack_name(i, "testbot") for i in range(2)}
-    assert set(bot.sets) == new_names  # старые удалены полностью, новые на месте
-    assert [len(bot.sets[n]) for n in sorted(new_names)] == [180, 60]
+    new_names = [style.pack_name(i, "testbot") for i in range(2)]
+    assert "clock_t40_by_oldbot" in bot.sets  # прод ещё живёт на старых id
+    assert any("--delete-packs clock_t40_by_oldbot" in line for line in lines)
+    assert [len(bot.sets[n]) for n in new_names] == [180, 60]
     # каждая минута указывает на эмодзи ИМЕННО своего слота
     for time_key in all_time_keys():
-        emoji_id = await get_clock_emoji(time_key, "t4")
-        assert emoji_id.endswith("|" + style.slot_for(time_key)), time_key
-    assert await count_clock_emojis("t4") == 1440
-    assert await get_clock_pack_counts() == {"t4": 2}
+        slot = style.slot_for(time_key).replace(":", "")
+        assert ids.emoji_id("t4", time_key).endswith(slot), time_key
+    assert await names_of("t4") == new_names
 
 
-async def test_sync_is_idempotent_when_up_to_date(database):
+async def test_delete_packs_skips_the_ones_in_use(clock_file):
+    style, bot = tiny_style("t2", 2), FakeStickerBot()
+    await sync(bot, [style])
+    bot.sets["clock_old_by_testbot"] = []
+    used = style.pack_name(0, "testbot")
+
+    ok = await runner.delete_packs(
+        bot, ids, [used, "clock_old_by_testbot"], retry_padding=0, log=lambda *_: None
+    )
+
+    assert ok is False and set(bot.sets) == {used}
+
+
+async def test_sync_is_idempotent_when_up_to_date(clock_file):
     style, bot = tiny_style("t2", hours=2), FakeStickerBot()
     await sync(bot, [style])
     calls = len(bot.calls)
@@ -261,28 +280,25 @@ async def test_sync_is_idempotent_when_up_to_date(database):
     assert len(bot.calls) == calls  # ничего не трогали
 
 
-async def test_changing_revision_rebuilds_and_drops_previous(database):
+async def test_changing_revision_rebuilds(clock_file):
     bot = FakeStickerBot()
     await sync(bot, [tiny_style("t2", 2, revision=1)])
     await sync(bot, [tiny_style("t2", 2, revision=2)])
-    assert set(bot.sets) == {"clock_t2_v2_0_by_testbot"}
-    assert [r["pack_name"] for r in await get_clock_packs("t2")] == [
-        "clock_t2_v2_0_by_testbot"
-    ]
+    assert await names_of("t2") == ["clock_t2_v2_0_by_testbot"]
 
 
-async def test_analog_style_shares_emoji_between_am_and_pm(database):
+async def test_analog_style_shares_emoji_between_am_and_pm(clock_file):
     style, bot = (
         tiny_style("t1", hours=1),
         FakeStickerBot(),
     )  # 60 слотов: любой час -> 00:MM
     await sync(bot, [style])
-    assert await get_clock_emoji("05:07", "t1") == await get_clock_emoji("17:07", "t1")
-    assert (await get_clock_emoji("05:07", "t1")).endswith("|00:07")
+    assert ids.emoji_id("t1", "05:07") == ids.emoji_id("t1", "17:07")
+    assert ids.emoji_id("t1", "05:07").endswith("0007")
     assert sum(len(v) for v in bot.sets.values()) == 60  # загружено 60, а не 1440
 
 
-async def test_sync_resumes_partial_pack_without_duplicates(database):
+async def test_sync_resumes_partial_pack_without_duplicates(clock_file):
     style, bot = tiny_style("t4", hours=4), FakeStickerBot()
     name = style.pack_name(0, "testbot")
     first = [
@@ -301,41 +317,34 @@ async def test_sync_resumes_partial_pack_without_duplicates(database):
     assert bot.calls.count("create") == 1  # создан только второй пак
 
 
-async def test_failed_style_is_not_switched_and_can_be_resumed(database):
+async def test_failed_style_is_not_switched_and_can_be_resumed(clock_file):
     good, bad = tiny_style("g1", 1), tiny_style("b2", 4)
     bot = FakeStickerBot(fail_set_prefix="clock_b2")
     await seed_legacy(bot, "b2", 2)
 
     assert await sync(bot, [good, bad]) is False
-    assert await get_clock_pack_counts() == {
-        "b2": 2,
-        "g1": 1,
-    }  # g1 готов, b2 остался на старых
-    assert (await get_clock_emoji("00:00", "b2")).startswith("legacy")  # БД не тронута
-    assert "clock_b21_by_oldbot" in bot.sets  # старые паки не удалены
+    assert ids.pack_counts() == {"b2": 2, "g1": 1}  # g1 готов, b2 остался на старых
+    assert ids.emoji_id("b2", "00:00") == "7"  # файл по b2 не тронут
 
     bot.fail_set_prefix = None
     assert await sync(bot, [good, bad]) is True
-    assert "clock_b21_by_oldbot" not in bot.sets
-    assert (await get_clock_emoji("00:00", "b2")).endswith("|00:00")
+    assert ids.emoji_id("b2", "00:00").endswith("0000")
 
 
-async def test_flood_limit_pauses_and_recovers(database):
+async def test_flood_limit_pauses_and_recovers(clock_file):
     style, bot = tiny_style("t2", 2), FakeStickerBot(flood_once=True)
     assert await sync(bot, [style]) is True
     assert bot.flood_once is False  # flood-limit реально случился и был пережит
-    assert await count_clock_emojis("t2") == 1440
+    assert await names_of("t2") == [style.pack_name(0, "testbot")]
 
 
-async def test_dry_run_and_keep_old(database):
+async def test_dry_run_changes_nothing(clock_file):
     style, bot = tiny_style("t2", 2), FakeStickerBot()
     await seed_legacy(bot, "t2", 1)
+    before = clock_file.read_text()
 
     assert await sync(bot, [style], dry_run=True) is True
-    assert bot.calls == [] and "clock_t20_by_oldbot" in bot.sets
-
-    await sync(bot, [style], keep_old=True)
-    assert "clock_t20_by_oldbot" in bot.sets  # старый комплект оставлен
+    assert bot.calls == [] and clock_file.read_text() == before
 
 
 def test_emoji_rows_cover_all_minutes():
@@ -349,7 +358,14 @@ def test_emoji_rows_cover_all_minutes():
 # ----------------------------------- API ------------------------------------
 
 
-async def test_style_picker_api(client):
+async def add_style(style_id):
+    style = get_style(style_id)
+    packs = [(i, style.pack_name(i, "bot"), 180) for i in range(style.pack_count)]
+    rows = [(key, 0, str(i)) for i, key in enumerate(all_time_keys())]
+    await ids.swap_clock_style(style_id, packs, rows)
+
+
+async def test_style_picker_api(client, clock_file):
     h = client.owner
     # пока паков нет, выбирать нечего
     info = (await client.get("/api/emoji-status", headers=h)).json()
@@ -362,9 +378,7 @@ async def test_style_picker_api(client):
         )
     ).status_code == 400
 
-    analog = get_style("analog")
-    for i in range(analog.pack_count):
-        await upsert_clock_pack(i, analog.pack_name(i, "bot"), 180, True, "analog")
+    await add_style("analog")
 
     info = (await client.get("/api/emoji-status", headers=h)).json()
     assert [s["id"] for s in info["styles"] if s["available"]] == [

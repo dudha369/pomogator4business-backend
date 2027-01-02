@@ -1,7 +1,7 @@
 from tortoise import fields
 from tortoise.models import Model
 
-from app.platform.ttl_cache import clear_all, ttl_cache
+from app.platform.ttl_cache import cached, clear_all
 
 
 class DisabledModule(Model):
@@ -24,7 +24,7 @@ async def enable_module(connection_id, module):
     clear_all()
 
 
-@ttl_cache
+@cached("disabled_modules")
 async def list_disabled_modules(connection_id):
     modules = await DisabledModule.filter(connection_id=connection_id).values_list(
         "module", flat=True

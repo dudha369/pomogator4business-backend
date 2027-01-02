@@ -1,10 +1,10 @@
 from app.features.linkscan.models import LinkscanCache, LinkscanChat, LinkscanSettings
-from app.platform.ttl_cache import clear_all, ttl_cache
+from app.platform.ttl_cache import cached, clear_all
 
 _DEFAULTS = {"enabled": False, "scope": "all", "external": True}
 
 
-@ttl_cache
+@cached("linkscan_settings", "linkscan_chats")
 async def get_settings(owner_id):
     """Читается на каждое входящее сообщение, поэтому с коротким кэшем."""
     rows = await LinkscanSettings.filter(owner_id=owner_id).values(

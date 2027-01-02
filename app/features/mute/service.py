@@ -1,8 +1,10 @@
 """Бизнес-логика и запросы фичи «mute»."""
 
 from app.features.mute.models import Mute
+from app.platform.ttl_cache import cached
 
 
+@cached("mutes")
 async def get_mute(connection_id, chat_id):
     rows = await Mute.filter(connection_id=connection_id, chat_id=chat_id).values()
     return rows[0] if rows else None

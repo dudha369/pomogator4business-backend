@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from tortoise import fields
 from tortoise.models import Model
 
-from app.platform.ttl_cache import clear_all, ttl_cache
+from app.platform.ttl_cache import cached, clear_all
 
 _DEFAULT_TZ_OFFSET_MINUTES = 180
 
@@ -27,7 +27,7 @@ async def has_chosen_locale(owner_id):
     return bool(rows and rows[0]["language_chosen"])
 
 
-@ttl_cache
+@cached("user_locale")
 async def get_locale(owner_id):
     rows = await UserLocale.filter(owner_id=owner_id).values("locale")
     return rows[0]["locale"] if rows else "ru"
@@ -57,18 +57,23 @@ def effective_offset(timezone_name, fallback_minutes, now=None) -> int:
     return fallback_minutes
 
 
-async def get_timezone_offsets_for(owner_ids):
-    """{owner_id: текущее смещение в минутах}; для неизвестных — значение по умолчанию."""
+async def get_timezones_for(owner_ids):
+    """{owner_id: (IANA-имя | None, смещение в минутах)}; без строки владельца нет."""
     if not owner_ids:
         return {}
     rows = await UserLocale.filter(owner_id__in=owner_ids).values(
         "owner_id", "timezone", "timezone_offset_minutes"
     )
-    found = {
-        r["owner_id"]: effective_offset(r["timezone"], r["timezone_offset_minutes"])
-        for r in rows
+    return {r["owner_id"]: (r["timezone"], r["timezone_offset_minutes"]) for r in rows}
+
+
+async def get_timezone_offsets_for(owner_ids):
+    """{owner_id: текущее смещение в минутах}; для неизвестных — значение по умолчанию."""
+    found = await get_timezones_for(owner_ids)
+    return {
+        oid: effective_offset(*found.get(oid, (None, _DEFAULT_TZ_OFFSET_MINUTES)))
+        for oid in owner_ids
     }
-    return {oid: found.get(oid, _DEFAULT_TZ_OFFSET_MINUTES) for oid in owner_ids}
 
 
 async def get_timezone_offset(owner_id):

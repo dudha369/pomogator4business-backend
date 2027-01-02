@@ -138,7 +138,7 @@ async def test_state_is_encrypted(connection, monkeypatch):
     vault.configure(TEST_MASTER_KEYS)
     await queries.add(OWNER_ID, PERSON)
     row = await WatchedPerson.first()
-    await queries.save_state(row.id, OWNER_ID, profile(bio="secret"), 1)
+    await queries.save_check(row.id, OWNER_ID, profile(bio="secret"), 1, "bot", [])
     await queries.add_changes(
         OWNER_ID, PERSON, [{"field": "bio", "old": "secret", "new": "x"}], 1
     )

@@ -131,7 +131,7 @@ class ClockBot(FakeBot):
 
 @pytest.fixture
 async def clock_on(database, monkeypatch):
-    async def fake_id(cache, time_key, style):
+    def fake_id(time_key, style):
         return "emoji-1"
 
     monkeypatch.setattr(scheduler, "_emoji_id_for", fake_id)
@@ -140,7 +140,7 @@ async def clock_on(database, monkeypatch):
 
 
 async def _push(bot):
-    await scheduler._push_emoji_status(bot, OWNER_ID, "x", "12:00", {})
+    await scheduler._push_emoji_status(bot, OWNER_ID, "x", "12:00")
 
 
 async def test_clock_network_error_keeps_clock_enabled(clock_on):

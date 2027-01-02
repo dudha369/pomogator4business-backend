@@ -3,6 +3,7 @@ from datetime import datetime
 from tortoise.exceptions import IntegrityError
 
 from app.features.menu.models import BotAsset, BotUser
+from app.platform.ttl_cache import clear_all
 from db.models.connection import Connection
 
 
@@ -98,6 +99,7 @@ async def reset_consent(user_id: int) -> None:
     """Забывает согласие (режим тестирования администратора). `source` и `start_arg`
     не трогаем: это аналитика, она пишется один раз при создании строки."""
     await BotUser.filter(user_id=user_id).update(consent_version=None, consent_at=None)
+    clear_all()  # снимок часов и спящие циклы должны увидеть это сразу
 
 
 async def set_promo_opt_out(user_id: int, when: datetime | None) -> None:

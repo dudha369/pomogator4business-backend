@@ -1,9 +1,11 @@
 from app.features.ai.models import AiDraft, AiSettings
 from app.features.vault import service as vault
+from app.platform.ttl_cache import cached
 
 TABLE = "ai_drafts"
 
 
+@cached("ai_settings")
 async def get_ai_settings(owner_id):
     rows = await AiSettings.filter(owner_id=owner_id).values()
     return rows[0] if rows else None

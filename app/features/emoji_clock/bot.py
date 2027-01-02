@@ -13,9 +13,8 @@ from aiogram.exceptions import (
 from app.features.admin import gate
 from app.features.alerts.bot import report
 from app.features.emoji_clock import DEFAULT_STYLE_ID as DEFAULT_CLOCK_STYLE
-from app.features.emoji_clock import snapshot
+from app.features.emoji_clock import ids, snapshot
 from app.features.emoji_clock.queries import (
-    get_clock_emoji,
     get_emoji_status_style,
     set_emoji_status_enabled,
     set_emoji_status_granted,
@@ -26,16 +25,10 @@ from db.models.user_locale import get_timezone_offsets_for
 logger = logging.getLogger("bot.scheduler")
 
 
-async def _emoji_id_for(cache, time_key, style):
-    """custom_emoji_id для (стиль, минута). Если пак выбранного стиля ещё не
-    загружен/обновляется — подставляем стиль по умолчанию, чтобы статус не пропал."""
-    for candidate in (style, DEFAULT_CLOCK_STYLE):
-        key = (candidate, time_key)
-        if key not in cache:
-            cache[key] = await get_clock_emoji(time_key, candidate)
-        if cache[key]:
-            return cache[key]
-    return None
+def _emoji_id_for(time_key, style):
+    """custom_emoji_id для (стиль, минута). Если у выбранного стиля ещё нет паков,
+    берём стиль по умолчанию, чтобы статус не пропал."""
+    return ids.emoji_id(style, time_key) or ids.emoji_id(DEFAULT_CLOCK_STYLE, time_key)
 
 
 # Telegram отвечает BadRequest не только когда доступ отозван: битый emoji_id или
@@ -62,8 +55,8 @@ async def _disable_clock(owner_id):
     await report(owner_id, "emoji_access_revoked")
 
 
-async def _push_emoji_status(bot, owner_id, style, time_key, cache):
-    custom_emoji_id = await _emoji_id_for(cache, time_key, style)
+async def _push_emoji_status(bot, owner_id, style, time_key):
+    custom_emoji_id = _emoji_id_for(time_key, style)
     if not custom_emoji_id:
         return
 
@@ -101,9 +94,9 @@ async def emoji_clock_tick(bot):
     limiter = asyncio.Semaphore(_TICK_CONCURRENCY)
 
     async def push(owner_id, style):
-        time_key = _local_time_key(now_utc, snap.offsets.get(owner_id, 180))
+        time_key = _local_time_key(now_utc, snap.offset(owner_id, now_utc))
         async with limiter:
-            await _push_emoji_status(bot, owner_id, style, time_key, snap.emoji)
+            await _push_emoji_status(bot, owner_id, style, time_key)
 
     # return_exceptions: сбой одного владельца не должен ронять часы остальных
     await asyncio.gather(
@@ -120,7 +113,7 @@ async def refresh_emoji_status(bot, owner_id):
     style = await get_emoji_status_style(owner_id)
     offsets = await get_timezone_offsets_for([owner_id])
     time_key = _local_time_key(datetime.now(UTC), offsets.get(owner_id, 180))
-    await _push_emoji_status(bot, owner_id, style, time_key, {})
+    await _push_emoji_status(bot, owner_id, style, time_key)
 
 
 async def run_emoji_clock(bot):

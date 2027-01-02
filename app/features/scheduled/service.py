@@ -19,12 +19,22 @@ from app.features.scheduled.queries import (
 )
 from app.features.vault import service as vault
 from app.platform.telegram.self_actions import delete_own_messages
+from app.platform.ttl_cache import on_clear
 
 logger = logging.getLogger("bot.scheduled")
 
-_MAX_SLEEP = 60  # страховка: не спим дольше, даже если задач нет
+_MAX_SLEEP = 600  # страховка: задача из другого процесса (деплой)
+_HELD_SLEEP = 60  # просроченное ждёт конца паузы или включения функции, либо БД упала
 _MIN_SLEEP = 0.2
 _wake: asyncio.Event | None = None  # создаётся внутри цикла (привязка к его loop)
+
+
+def _nudge() -> None:
+    if _wake is not None:
+        _wake.set()
+
+
+on_clear(_nudge)  # бан, перерыв или выключатель сняты: ждущие задачи выполнить сразу
 
 
 async def schedule(
@@ -38,8 +48,7 @@ async def schedule(
         message_id=message_id,
         text=text,
     )
-    if _wake is not None:
-        _wake.set()
+    _nudge()
 
 
 async def _run_timer(bot, task):
@@ -87,19 +96,27 @@ async def process_due(bot, now=None) -> int:
     return done
 
 
+async def _step(bot) -> float:
+    """Один проход цикла. Возвращает, сколько спать до следующего."""
+    now = int(time.time())
+    await process_due(bot, now)
+    next_run = await next_scheduled_run_at()
+    if next_run is None:
+        return _MAX_SLEEP
+    if next_run <= now:  # его только что пропустили: без паузы цикл крутился бы впустую
+        return _HELD_SLEEP
+    return max(_MIN_SLEEP, min(_MAX_SLEEP, next_run - time.time()))
+
+
 async def run_scheduled_loop(bot):
     global _wake
     _wake = asyncio.Event()
     while True:
         _wake.clear()  # до запроса: schedule() во время обработки не потеряется
-        next_run = None
+        delay = _HELD_SLEEP
         try:
-            await process_due(bot)
-            next_run = await next_scheduled_run_at()
+            delay = await _step(bot)
         except Exception:
             logger.exception("Сбой цикла отложенных задач")
-        delay = _MAX_SLEEP
-        if next_run is not None:
-            delay = min(_MAX_SLEEP, next_run - time.time())
         with suppress(TimeoutError):
-            await asyncio.wait_for(_wake.wait(), max(_MIN_SLEEP, delay))
+            await asyncio.wait_for(_wake.wait(), delay)

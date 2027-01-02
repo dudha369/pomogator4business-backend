@@ -5,14 +5,14 @@
 `history.rules`, `platform.api.deps` и сегменты рассылок. Без aiogram."""
 
 from app.features.menu.models import BotUser
-from app.platform.ttl_cache import ttl_cache
+from app.platform.ttl_cache import cached
 from config import settings
 
 # поднять при изменении условий или политики: согласие спросят заново, а до него бот стоит
 CONSENT_VERSION = 2
 
 
-@ttl_cache
+@cached("bot_users")
 async def _accepted_version(user_id: int) -> int:
     rows = await BotUser.filter(user_id=user_id).values_list(
         "consent_version", flat=True

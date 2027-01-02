@@ -3,8 +3,10 @@ from app.features.autoresponder.models import (
     AutoresponderSettings,
     KeywordReply,
 )
+from app.platform.ttl_cache import cached
 
 
+@cached("autoresponder_settings")
 async def get_autoresponder_settings(owner_id):
     rows = await AutoresponderSettings.filter(owner_id=owner_id).values()
     return rows[0] if rows else None
@@ -14,6 +16,7 @@ async def upsert_autoresponder_settings(owner_id, **fields):
     await AutoresponderSettings.update_or_create(owner_id=owner_id, defaults=fields)
 
 
+@cached("keyword_replies")
 async def list_keyword_replies(owner_id):
     return await KeywordReply.filter(owner_id=owner_id).order_by("keyword").values()
 

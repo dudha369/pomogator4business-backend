@@ -3,16 +3,17 @@
     uv run python scripts/clock_sync.py                       # все стили
     uv run python scripts/clock_sync.py --style analog_disc   # только эти стили
     uv run python scripts/clock_sync.py --dry-run             # показать план, ничего не менять
-    uv run python scripts/clock_sync.py --preview             # картинка-превью (без Telegram и БД)
+    uv run python scripts/clock_sync.py --preview             # картинка-превью (без Telegram)
+    uv run python scripts/clock_sync.py --delete-packs ИМЯ…   # после деплоя: убрать старые
     uv run python scripts/clock_sync.py --export-samples DIR  # PNG-превью стилей для мини-приложения
 
 Что делает: проверяет каждый стиль; если паков нет или они собраны из старой
-версии дизайна (revision), собирает новые (все паки стиля параллельно), одним
-действием переключает на них базу и удаляет старые. Прервали — запустите ещё
+версии дизайна (revision), собирает новые (все паки стиля параллельно) и записывает их
+id в app/features/emoji_clock/emoji_ids.json. База не нужна. Прервали — запустите ещё
 раз, продолжит с того же места. Если всё актуально, ничего не делает.
 
-Изменили дизайн стиля? Увеличьте revision в app/features/emoji_clock/styles/<стиль>.py и
-запустите команду. Остальное она сделает сама.
+Изменили дизайн стиля? Увеличьте revision в app/features/emoji_clock/styles/<стиль>.py,
+запустите команду, закоммитьте emoji_ids.json, выложите и только потом удалите старые паки.
 """
 
 import argparse
@@ -38,7 +39,7 @@ def parse_args():
         nargs="?",
         const="emoji_clock_preview.png",
         metavar="ФАЙЛ",
-        help="сохранить контрольный лист стилей и выйти (Telegram и БД не нужны)",
+        help="сохранить контрольный лист стилей и выйти (Telegram не нужен)",
     )
     parser.add_argument(
         "--export-samples",
@@ -46,10 +47,7 @@ def parse_args():
         help="сохранить по PNG на стиль (для public/clock-styles во фронтенде) и выйти",
     )
     parser.add_argument(
-        "--keep-old", action="store_true", help="не удалять старые паки"
-    )
-    parser.add_argument(
-        "--delete-delay", type=int, default=None, help="сек до удаления старых паков"
+        "--delete-packs", nargs="+", metavar="ИМЯ", help="удалить старые паки и выйти"
     )
     parser.add_argument(
         "--concurrency",
@@ -65,33 +63,26 @@ def parse_args():
 
 async def sync(styles, args):
     from aiogram import Bot
-    from tortoise import Tortoise
 
-    from app.features.emoji_clock import queries as clock_db
+    from app.features.emoji_clock import ids
     from app.features.emoji_clock.sync import runner
-    from config import TORTOISE_ORM, settings
+    from config import settings
 
-    await Tortoise.init(config=TORTOISE_ORM)
     bot = Bot(token=settings.BOT_TOKEN)
     try:
+        if args.delete_packs:
+            return await runner.delete_packs(bot, ids, args.delete_packs)
         return await runner.run(
             bot,
-            clock_db,
+            ids,
             styles,
             owner_id=args.owner_id
             or int(os.getenv("CLOCK_OWNER_ID", runner.DEFAULT_OWNER_ID)),
             concurrency=args.concurrency or runner.DEFAULT_CONCURRENCY,
             dry_run=args.dry_run,
-            keep_old=args.keep_old,
-            delete_delay=(
-                runner.DEFAULT_DELETE_DELAY
-                if args.delete_delay is None
-                else args.delete_delay
-            ),
         )
     finally:
         await bot.session.close()
-        await Tortoise.close_connections()
 
 
 def main():

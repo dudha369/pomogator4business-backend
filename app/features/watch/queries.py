@@ -9,7 +9,7 @@ from app.features.watch.models import (
     WatchedPerson,
     WatchPhoto,
 )
-from app.platform.ttl_cache import clear_all, ttl_cache
+from app.platform.ttl_cache import cached, clear_all, ttl_cache
 
 PEOPLE, CHANGES, PHOTOS = "watched_people", "profile_changes", "watch_photos"
 MAX_PHOTOS = 20  # копий на человека; старые вытесняются
@@ -26,7 +26,7 @@ async def person(owner_id: int, user_id: int) -> dict | None:
     return await vault.open_row(PEOPLE, owner_id, rows[0]) if rows else None
 
 
-@ttl_cache
+@cached("watched_people")
 async def watched_ids(owner_id: int) -> frozenset[int]:
     ids = await WatchedPerson.filter(owner_id=owner_id).values_list(
         "user_id", flat=True
@@ -89,16 +89,6 @@ async def retry_failed(owner_id: int, user_id: int, older_than: int) -> int:
     ).update(next_check_at=0)
 
 
-async def record_success(row_id: int, now: int, source: str, missed: list) -> None:
-    await WatchedPerson.filter(id=row_id).update(
-        attempted_at=now,
-        source=source,
-        missed=",".join(missed) or None,
-        error=None,
-        fails=0,
-    )
-
-
 async def record_failure(row_id: int, now: int, error: str, fails: int, retry_at: int):
     await WatchedPerson.filter(id=row_id).update(
         attempted_at=now, error=error[:128], fails=fails, next_check_at=retry_at
@@ -152,11 +142,22 @@ async def claim_story(row_id: int, story_id: int) -> bool:
     )
 
 
-async def save_state(row_id: int, owner_id: int, state: dict, now: int) -> bool:
+async def save_check(
+    row_id: int, owner_id: int, state: dict, now: int, source: str, missed: list
+) -> bool:
+    """Удачная проверка одним обновлением. False — не зашифровалось, не записано ничего."""
     sealed = await vault.seal_values(PEOPLE, owner_id, {"state": state})
     if sealed is None:
         return False
-    await WatchedPerson.filter(id=row_id).update(**sealed, checked_at=now)
+    await WatchedPerson.filter(id=row_id).update(
+        **sealed,
+        checked_at=now,
+        attempted_at=now,
+        source=source,
+        missed=",".join(missed) or None,
+        error=None,
+        fails=0,
+    )
     return True
 
 
